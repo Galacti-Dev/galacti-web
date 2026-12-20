@@ -1,6 +1,7 @@
 import { LocateFixed, MapPin, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation } from '../../hooks/useLocation';
+import { fetchOpenMeteoTimezone } from '../../lib/api/openMeteo';
 import { DEFAULT_LOCATION, PRESET_LOCATIONS } from '../../lib/constants';
 import { Modal } from '../ui/Modal';
 
@@ -16,8 +17,10 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
   const [lon, setLon] = useState(String(location.lon));
   const [bortle, setBortle] = useState(String(location.bortle));
   const [sqm, setSqm] = useState(String(location.sqm));
+  const [pendingTimezone, setPendingTimezone] = useState<string | null>(null);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -26,11 +29,13 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
       setLon(location.lon.toFixed(2));
       setBortle(String(location.bortle));
       setSqm(location.sqm.toFixed(2));
+      setPendingTimezone(null);
       setGeoStatus(null);
+      setSaving(false);
     }
   }, [open, location]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const parsedLat = Number.parseFloat(lat);
     const parsedLon = Number.parseFloat(lon);
@@ -49,13 +54,31 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
       return;
     }
 
+    const roundedLat = Math.round(parsedLat * 10000) / 10000;
+    const roundedLon = Math.round(parsedLon * 10000) / 10000;
+    let resolvedTz = pendingTimezone ?? location.timezone ?? 'Europe/Warsaw';
+
+    const coordsChanged =
+      Math.abs(roundedLat - location.lat) > 0.005 ||
+      Math.abs(roundedLon - location.lon) > 0.005;
+
+    if (!pendingTimezone && coordsChanged) {
+      setSaving(true);
+      setGeoStatus('Ustalanie strefy czasowej dla współrzędnych…');
+      const meteoTz = await fetchOpenMeteoTimezone(roundedLat, roundedLon);
+      if (meteoTz) {
+        resolvedTz = meteoTz;
+      }
+      setSaving(false);
+    }
+
     setLocation({
       name: name.trim() || 'Własna lokalizacja',
-      lat: Math.round(parsedLat * 10000) / 10000,
-      lon: Math.round(parsedLon * 10000) / 10000,
+      lat: roundedLat,
+      lon: roundedLon,
       bortle: parsedBortle,
       sqm: Math.round(parsedSqm * 100) / 100,
-      timezone: location.timezone ?? 'Europe/Warsaw',
+      timezone: resolvedTz,
     });
     onClose();
   };
@@ -69,11 +92,14 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
     setGeoStatus('Pobieranie lokalizacji…');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        const gpsTz =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Warsaw';
         setName('Moja lokalizacja (GPS)');
         setLat(pos.coords.latitude.toFixed(4));
         setLon(pos.coords.longitude.toFixed(4));
+        setPendingTimezone(gpsTz);
         setGeoLoading(false);
-        setGeoStatus('Pobrano współrzędne GPS. Kliknij „Zapisz”.');
+        setGeoStatus(`Pobrano GPS (${gpsTz}). Kliknij „Zapisz”.`);
       },
       () => {
         setGeoLoading(false);
@@ -150,7 +176,10 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
                 min="-90"
                 max="90"
                 value={lat}
-                onChange={(e) => setLat(e.target.value)}
+                onChange={(e) => {
+                  setLat(e.target.value);
+                  setPendingTimezone(null);
+                }}
                 className="font-mono-tabular w-full rounded-[14px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)] px-4 py-2.5 text-[14px] text-[var(--g-on-surface)] outline-none focus:border-[var(--g-primary)]"
               />
             </div>
@@ -168,7 +197,10 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
                 min="-180"
                 max="180"
                 value={lon}
-                onChange={(e) => setLon(e.target.value)}
+                onChange={(e) => {
+                  setLon(e.target.value);
+                  setPendingTimezone(null);
+                }}
                 className="font-mono-tabular w-full rounded-[14px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)] px-4 py-2.5 text-[14px] text-[var(--g-on-surface)] outline-none focus:border-[var(--g-primary)]"
               />
             </div>
@@ -231,9 +263,10 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
             </button>
             <button
               type="submit"
-              className="cursor-pointer rounded-full bg-[var(--g-primary)] px-6 py-2.5 text-[13px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90"
+              disabled={saving}
+              className="cursor-pointer rounded-full bg-[var(--g-primary)] px-6 py-2.5 text-[13px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              Zapisz lokalizację
+              {saving ? 'Zapisuję…' : 'Zapisz lokalizację'}
             </button>
           </div>
         </form>

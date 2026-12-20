@@ -23,7 +23,7 @@ export const CatalogRow = memo(function CatalogRow({
   return (
     <Card
       variant="list"
-      className="flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--g-surface-container-high)] sm:gap-3.5 sm:px-4 sm:py-3.5"
+      className="flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--g-surface-container-high)] [contain-intrinsic-size:0_76px] [content-visibility:auto] sm:gap-3.5 sm:px-4 sm:py-3.5"
     >
       <button
         type="button"

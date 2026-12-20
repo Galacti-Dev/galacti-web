@@ -1,35 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { AstronomicalNightCard } from '../components/today/AstronomicalNightCard';
 import { IssBanner } from '../components/today/IssBanner';
 import { KpIndexCard } from '../components/today/KpIndexCard';
 import { MoonCard } from '../components/today/MoonCard';
 import { NextLaunchCard } from '../components/today/NextLaunchCard';
 import { SeeingCard } from '../components/today/SeeingCard';
+import { TodayFeedCards } from '../components/today/TodayFeedCards';
 import { useLocation } from '../hooks/useLocation';
+import { useNow } from '../hooks/useNow';
 import { computeMoonInfo } from '../lib/astro/moon';
 import { computeAstronomicalNight } from '../lib/astro/twilight';
 
 export function TodayPage() {
   const { location } = useLocation();
-  const [now, setNow] = useState(() => new Date());
-
-  // Refresh clock every 30 seconds so the "teraz" marker stays current
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
+  const now = useNow(30_000);
 
   const timeZone = location.timezone ?? 'Europe/Warsaw';
+  const minuteBucket = Math.floor(now.getTime() / 60_000);
 
   const nightInfo = useMemo(
-    () => computeAstronomicalNight(now, location.lat, location.lon),
-    // Recompute every minute or when location changes
-    [Math.floor(now.getTime() / 60_000), location.lat, location.lon],
+    () => computeAstronomicalNight(new Date(minuteBucket * 60_000), location.lat, location.lon),
+    [minuteBucket, location.lat, location.lon],
   );
 
   const moonInfo = useMemo(
-    () => computeMoonInfo(now, location.lat, location.lon),
-    [Math.floor(now.getTime() / 60_000), location.lat, location.lon],
+    () => computeMoonInfo(new Date(minuteBucket * 60_000), location.lat, location.lon),
+    [minuteBucket, location.lat, location.lon],
   );
 
   return (
@@ -47,6 +43,8 @@ export function TodayPage() {
 
         <NextLaunchCard />
       </div>
+
+      <TodayFeedCards />
     </div>
   );
 }

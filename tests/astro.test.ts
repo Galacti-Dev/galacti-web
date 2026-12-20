@@ -9,16 +9,19 @@ import {
   computeCatalogItem,
   computeDetailedCatalogItem,
   computeNightWindowBounds,
+  getTargetEquatorial,
   raDecToAltAz,
 } from '../src/lib/astro/catalog';
-import { calculateExposure } from '../src/lib/astro/exposure';
+import { calculateExposure, formatExposureSeconds } from '../src/lib/astro/exposure';
 import { computeMoonInfo, getPolishMoonPhaseName } from '../src/lib/astro/moon';
 import { generateSessionPlan, OPTICS_PRESETS } from '../src/lib/astro/sessionPlanner';
 import catalogRaw from '../src/data/catalog.json';
 import type { CatalogItem } from '../src/types';
 import {
   getSunAltitudeDeg,
+  getTleAgeDays,
   isSatelliteSunlit,
+  parseTleEpoch,
   parseTleFromText,
   predictSatellitePasses,
   selectBestIssPass,
@@ -31,6 +34,7 @@ import {
   formatDuration,
   formatLaunchTitle,
   formatRelativeHoursAgo,
+  formatTime,
 } from '../src/lib/format';
 
 const PEWEL_LAT = 49.68;
@@ -460,5 +464,51 @@ describe('session planner (port of session_planner.dart)', () => {
       expect(t.score).toBeLessThanOrEqual(100);
       expect(t.maxAltitudeDeg).toBeGreaterThanOrEqual(20);
     }
+  });
+});
+
+describe('final polish checks (A1, A3, A4, A5)', () => {
+  it('computes Moon position per sample and matches rise/set via SearchRiseSet (±3 min)', () => {
+    const moonItem = (catalogRaw as CatalogItem[]).find((c) => c.isMoon)!;
+    const detailed = computeDetailedCatalogItem(moonItem, REF_TIME, PEWEL_LAT, PEWEL_LON);
+
+    expectTimeWithinMinutes(detailed.riseTime, '2026-12-20T11:29:00Z', 3); // 12:29 CET
+    expectTimeWithinMinutes(detailed.setTime, '2026-12-21T03:34:00Z', 3); // 21.12 04:34 CET
+    expect(detailed.isCircumpolar).toBe(false);
+    expect(detailed.neverRises).toBe(false);
+
+    // Moon RA must move noticeably across the sunset -> sunrise window
+    const observer = new Observer(PEWEL_LAT, PEWEL_LON, 0);
+    const eqStart = getTargetEquatorial(moonItem, detailed.windowStart, observer);
+    const eqEnd = getTargetEquatorial(moonItem, detailed.windowEnd, observer);
+    expect(Math.abs(eqEnd.raHours - eqStart.raHours)).toBeGreaterThan(0.2);
+  });
+
+  it('rounds exposure seconds without producing 1m 60s', () => {
+    expect(formatExposureSeconds(59.5)).toBe('59.5 s');
+    expect(formatExposureSeconds(60)).toBe('1m 0s');
+    expect(formatExposureSeconds(119.6)).toBe('2m 0s');
+    expect(formatExposureSeconds(120)).toBe('2m 0s');
+  });
+
+  it('parses TLE epoch (cols 19-32) and calculates age in days', () => {
+    const tle = parseTleFromText(SAMPLE_ISS_TLE, 'ISS')!;
+    const epoch = parseTleEpoch(tle.line1);
+    expect(epoch).not.toBeNull();
+    // 26354.50000000 -> 2026-12-20 12:00:00 UTC
+    expectTimeWithinMinutes(epoch, '2026-12-20T12:00:00Z', 1);
+
+    const freshAge = getTleAgeDays(tle.line1, new Date('2026-12-22T12:00:00Z'));
+    expect(freshAge).toBeCloseTo(2.0, 2);
+
+    const staleAge = getTleAgeDays(tle.line1, new Date('2026-12-30T12:00:00Z'));
+    expect(staleAge).toBeCloseTo(10.0, 2);
+    expect(staleAge!).toBeGreaterThan(7);
+  });
+
+  it('formats time correctly across two different timezones', () => {
+    // 2026-12-20 20:46 UTC -> 21:46 CET (Europe/Warsaw), 15:46 EST (America/New_York)
+    expect(formatTime(REF_TIME, 'Europe/Warsaw')).toBe('21:46');
+    expect(formatTime(REF_TIME, 'America/New_York')).toBe('15:46');
   });
 });

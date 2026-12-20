@@ -6,31 +6,79 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 
 - **Frontend**: Vite 8, React 19, TypeScript (strict), Tailwind CSS v4, React Router, TanStack Query, `lucide-react`
 - **Obliczenia astronomiczne**: `astronomy-engine` (zmierzchy, noc astronomiczna, Księżyc, planety, transformacje RA/Dec → Alt/Az), `satellite.js` (przeloty ISS z TLE)
+- **PWA**: `manifest.webmanifest` (`display: standalone`, ikony PNG 192×192, 512×512 i maskable), minimalny Service Worker (`public/sw.js`)
 - **Podział paczek (code splitting)**: leniwe ładowanie stron (`React.lazy` + `Suspense`) oraz osobne chunki `astronomy` i `satellite`
-- **Testy**: Vitest (`tests/astro.test.ts`)
+- **Testy i CI**: Vitest (`tests/astro.test.ts`), GitHub Actions (`.github/workflows/ci.yml`)
 - **Proxy serwerowe**: Vercel Functions (`api/proxy.ts`) z cache `s-maxage` (5 min–1 h)
 
 ## Ekrany i funkcje
 
 1. **Dzisiaj (`/`)**:
    - Baner najbliższego widocznego przelotu ISS (18 h, kulminacja ≥ 15°, oświetlony przez Słońce, Słońce < -6°).
-   - Karta *Noc astronomiczna* (zachód, północ, wschód, okno ciemności, przycisk **Planuj** → `/narzedzia?tool=planner`).
+   - Karta *Noc astronomiczna* (zachód, północ, wschód, okno ciemności, czasy zmierzchów na desktopie, przycisk **Planuj** → `/narzedzia?tool=planner`).
    - Karta *Księżyca* (faza rysowana na SVG, % oświetlenia, wschód i zachód po wschodzie).
    - Karta *Seeing (szac.)* (Open-Meteo: zachmurzenie, wiatr, szacunkowa ocena).
    - Karta *Indeks Kp* (NOAA SWPC, ścisły parser obu formatów JSON, 6 kropek).
    - Karta *Najbliższy start* (Launch Library 2, live odliczanie).
+   - Na desktopie (≥ 1024 px): podgląd *Najnowsze aktualności* (3) i *Najbliższe starty* (3) współdzielący cache TanStack Query.
 2. **Kosmos (`/kosmos/:tab`)**:
-   - *Aktualności* (Spaceflight News API v4),
-   - *Starty* (Launch Library 2, live odliczanie `T-hh:mm:ss`, przypomnienia przez Service Worker `showNotification` — działają, gdy strona jest otwarta),
+   - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
+   - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia przez Service Worker `showNotification`),
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**:
-   - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG i modal szczegółów (gęste próbkowanie co ~5 min, okno od zachodu do wschodu Słońca).
+   - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
    - *Dziennik Obserwacji* (pełny CRUD w `localStorage`, filtrowanie, eksport JSON).
 4. **Narzędzia (`/narzedzia`)**:
-   - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, zapis zaznaczeń w `localStorage`, eksport do dziennika),
+   - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, preset *Własny sprzęt*, zapis zaznaczeń w `localStorage`, eksport do dziennika),
    - *Wykres wysokości* (`?tool=altitude&object=KOD`, interaktywny wykres SVG na całą noc z separacją od Księżyca),
-   - *Przeloty ISS* (`?tool=satellites`, widoczne przeloty na 48 h),
+   - *Przeloty ISS* (`?tool=satellites`, widoczne przeloty na 48 h, epoka/wiek TLE i ostrzeżenie powyżej 7 dni),
    - *Kalkulator ekspozycji* (`?tool=exposure`, formuły NPF, reguła 500, skala obrazu, smużenie w pikselach — port 1:1 z aplikacji mobilnej).
+
+## Struktura projektu
+
+```text
+galacti-web/
+├── api/
+│   └── proxy.ts                  # Proxy Vercel (CelesTrak, LL2, NOAA, APOD, APOD RSS)
+├── public/
+│   ├── favicon.svg
+│   ├── icon-192.png
+│   ├── icon-512.png
+│   ├── icon-512-maskable.png
+│   ├── manifest.webmanifest
+│   └── sw.js                     # Minimalny Service Worker dla showNotification
+├── src/
+│   ├── app/                      # App.tsx (providery + ErrorBoundary), router.tsx (lazy + tytuły + 404)
+│   ├── components/
+│   │   ├── layout/               # AppShell, TopBar, LocationModal, SettingsModal
+│   │   ├── ui/                   # Card, PillTabs, FilterChip, Modal, Skeleton, ErrorState, ErrorBoundary
+│   │   ├── today/                # Karty ekranu Dzisiaj + TodayFeedCards (desktop)
+│   │   ├── space/                # NewsTab, LaunchesTab, ApodTab
+│   │   ├── catalogs/             # CatalogRow, AltitudeCharts, ObjectDetailModal, JournalTab
+│   │   └── tools/                # ElevationTool, SatellitesTool, ExposureCalculatorTool, SessionPlannerTool
+│   ├── data/
+│   │   └── catalog.json          # 128 obiektów (Messier, Caldwell, Układ Słoneczny)
+│   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useNow
+│   ├── lib/
+│   │   ├── api/                  # spaceflightNews, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
+│   │   ├── astro/                # twilight, moon, catalog, satellites, exposure, sessionPlanner
+│   │   ├── constants.ts
+│   │   └── format.ts
+│   ├── pages/                    # TodayPage, SpacePage, CatalogsPage, ToolsPage, NotFoundPage
+│   ├── styles/index.css          # Tokeny obu motywów, typografia, reduced-motion
+│   └── types/index.ts
+├── tests/
+│   └── astro.test.ts             # Testy jednostkowe Vitest
+├── .github/workflows/ci.yml      # CI (npm ci, npm test, npm run build)
+└── vercel.json                   # Nagłówki bezpieczeństwa i rewrites
+```
+
+## Znane ograniczenia
+
+- **Przypomnienia o startach**: działają wyłącznie, gdy strona jest otwarta w przeglądarce (brak backendu Web Push z harmonogramem).
+- **Seeing (szac.)**: Open-Meteo nie udostępnia bezpośrednio seeingu astronomicznego — wyświetlana wartość w sekundach łuku (`"`) jest szacunkiem heurystycznym z zachmurzenia, wiatru i porywów.
+- **Przeloty ISS (TLE)**: dokładność predykcji zależy od świeżości elementów orbitalnych TLE z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
+- **NASA APOD**: publiczne API `api.nasa.gov` bywa przeciążone lub zwraca timeout; w razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`.
 
 ## Uruchomienie lokalne
 
@@ -41,7 +89,7 @@ npm run dev
 
 Pozostałe komendy:
 
-- `npm test` — testy jednostkowe Vitest (efemerydy, Księżyc, przeloty ISS, parsery NOAA Kp i NASA APOD, transformacje RA/Dec → Alt/Az, kalkulator ekspozycji NPF/500, planer sesji)
+- `npm test` — testy jednostkowe Vitest
 - `npm run build` — sprawdzanie typów (`tsc -b`) i build produkcyjny (`vite build`)
 - `npm run preview` — lokalny podgląd zbudowanej aplikacji
 
@@ -50,4 +98,4 @@ Pozostałe komendy:
 1. Podłącz repozytorium do Vercel (framework preset: **Vite**, output directory: `dist`).
 2. W ustawieniach projektu (*Environment Variables*) dodaj zmienną **serwerową** (bez prefiksu `VITE_`, aby klucz nie trafił do kodu w przeglądarce):
    - `NASA_API_KEY` — klucz z [api.nasa.gov](https://api.nasa.gov/) używany przez funkcję [`api/proxy.ts`](api/proxy.ts) na trasie `/api/proxy/apod` (cache 1 h). W razie braku ustawienia proxy używa `DEMO_KEY`, a w razie awarii `api.nasa.gov` aplikacja automatycznie przełącza się na kanał RSS `/api/proxy/apod-rss`.
-3. Plik [`vercel.json`](vercel.json) konfiguruje rewrites dla `/api/proxy/*` (NOAA Kp 5 min, Launch Library 2 10 min, CelesTrak TLE 15 min, APOD/RSS 1 h) oraz fallback SPA na `/index.html`.
+3. Plik [`vercel.json`](vercel.json) konfiguruje nagłówki bezpieczeństwa (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`), rewrites dla `/api/proxy/*` oraz fallback SPA na `/index.html`.

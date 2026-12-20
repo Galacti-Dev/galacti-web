@@ -18,8 +18,8 @@ export function NewsTab() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} variant="card" className="overflow-hidden">
             <Skeleton className="aspect-[16/10] w-full rounded-none" />
             <div className="space-y-2.5 p-5">
@@ -48,7 +48,7 @@ export function NewsTab() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
       {articles.map((article) => {
         const showImage = article.imageUrl && !failedImages[article.id];
         return (

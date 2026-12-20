@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw, Satellite } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Satellite } from 'lucide-react';
 import { useMemo } from 'react';
 import { useLocation } from '../../hooks/useLocation';
+import { useNow } from '../../hooks/useNow';
 import { fetchIssTle } from '../../lib/api/celestrak';
-import { predictSatellitePasses } from '../../lib/astro/satellites';
+import {
+  getTleAgeDays,
+  predictSatellitePasses,
+} from '../../lib/astro/satellites';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
@@ -15,8 +19,17 @@ function formatPassDuration(sec: number): string {
   return `${m}m ${String(s).padStart(2, '0')}s`;
 }
 
+function formatTleAge(ageDays: number | null): string {
+  if (ageDays === null) return 'Wiek TLE nieznany';
+  const rounded = Math.max(0, Math.floor(ageDays));
+  if (rounded === 0) return 'TLE sprzed < 1 dnia';
+  if (rounded === 1) return 'TLE sprzed 1 dnia';
+  return `TLE sprzed ${rounded} dni`;
+}
+
 export function SatellitesTool() {
   const { location } = useLocation();
+  const now = useNow(60_000);
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
   const { data: tle, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -28,8 +41,14 @@ export function SatellitesTool() {
 
   const passes = useMemo(() => {
     if (!tle) return [];
-    return predictSatellitePasses(tle, location.lat, location.lon, new Date(), 48, 10, 30);
-  }, [tle, location.lat, location.lon]);
+    return predictSatellitePasses(tle, location.lat, location.lon, now, 48, 10, 30);
+  }, [tle, location.lat, location.lon, now]);
+
+  const tleAgeDays = useMemo(
+    () => (tle ? getTleAgeDays(tle.line1, now) : null),
+    [tle, now],
+  );
+  const isTleStale = tleAgeDays !== null && tleAgeDays > 7;
 
   if (isLoading) {
     return (
@@ -100,8 +119,24 @@ export function SatellitesTool() {
             <p className="font-mono-tabular mt-1 truncate text-[15px] font-bold text-[var(--g-on-surface)]">
               {tle.name}
             </p>
+            <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--g-on-surface-variant)]">
+              {formatTleAge(tleAgeDays)}
+            </p>
           </Card>
         </div>
+
+        {isTleStale && (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2.5 rounded-[14px] border border-[var(--g-outline)] bg-[var(--g-error-container)] px-3.5 py-2.5 text-[12px] text-[var(--g-on-error-container)]"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              Dane orbitalne TLE mają ponad 7 dni ({Math.floor(tleAgeDays)} dni) — godziny
+              przelotów mogą być mniej dokładne. Spróbuj odświeżyć dane.
+            </p>
+          </div>
+        )}
       </Card>
 
       {passes.length === 0 ? (
@@ -120,7 +155,7 @@ export function SatellitesTool() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-mono-tabular text-[15px] font-bold text-[var(--g-on-surface)]">
-                    {formatRelativePassDay(pass.maxTime, new Date(), timeZone)}
+                    {formatRelativePassDay(pass.maxTime, now, timeZone)}
                   </p>
                   <p className="font-mono-tabular mt-1 text-[12px] text-[var(--g-on-surface-variant)]">
                     {formatTime(pass.startTime, timeZone)} – {formatTime(pass.endTime, timeZone)} •{' '}

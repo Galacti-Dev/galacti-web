@@ -1,10 +1,12 @@
-import { Body, Equator, Horizon, Observer } from 'astronomy-engine';
+import { Horizon, Observer } from 'astronomy-engine';
 import { useMemo, useState } from 'react';
 import catalogRaw from '../../data/catalog.json';
 import { useLocation } from '../../hooks/useLocation';
+import { useNow } from '../../hooks/useNow';
 import {
   angularSeparationDeg,
   computeDetailedCatalogItem,
+  getTargetEquatorial,
 } from '../../lib/astro/catalog';
 import { azimuthToCompass, formatTime } from '../../lib/format';
 import type { CatalogItem } from '../../types';
@@ -14,6 +16,7 @@ import { FilterChip } from '../ui/FilterChip';
 
 const catalogItems = catalogRaw as CatalogItem[];
 const QUICK_TARGETS = ['JUP', 'SAT', 'MAR', 'VEN', 'M42', 'M31', 'M45', 'M13', 'MOON'];
+const MOON_ITEM = catalogItems.find((c) => c.isMoon)!;
 
 interface ElevationToolProps {
   initialObjectId?: string | null;
@@ -28,7 +31,7 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
       : 'JUP',
   );
   const [cursorMs, setCursorMs] = useState<number | null>(null);
-  const [now] = useState(() => new Date());
+  const now = useNow(60_000);
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
   const target = useMemo(
@@ -51,28 +54,30 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
 
   const readout = useMemo(() => {
     const observer = new Observer(location.lat, location.lon, 0);
+    const activeEq = getTargetEquatorial(target, activeTime, observer);
     const hor = Horizon(
       activeTime,
       observer,
-      detailed.equatorial.raHours,
-      detailed.equatorial.decDeg,
+      activeEq.raHours,
+      activeEq.decDeg,
       'normal',
     );
     const az = ((hor.azimuth % 360) + 360) % 360;
-    const moonEq = Equator(Body.Moon, activeTime, observer, true, true);
+    const moonEq = getTargetEquatorial(MOON_ITEM, activeTime, observer);
     const moonSep = target.isMoon
       ? 0
-      : angularSeparationDeg(detailed.equatorial, {
-          raHours: moonEq.ra,
-          decDeg: moonEq.dec,
+      : angularSeparationDeg(activeEq, {
+          raHours: moonEq.raHours,
+          decDeg: moonEq.decDeg,
         });
     return {
       altDeg: hor.altitude,
       azDeg: az,
       compass: azimuthToCompass(az),
+      magnitude: activeEq.magnitude,
       moonSepDeg: moonSep,
     };
-  }, [activeTime, detailed.equatorial, location.lat, location.lon, target.isMoon]);
+  }, [activeTime, location.lat, location.lon, target]);
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
@@ -148,7 +153,7 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
 
         <p className="mt-1.5 text-[13px] text-[var(--g-on-surface-variant)]">
           Przeciągnij lub kliknij wykres, aby sprawdzić pozycję w nocy • Mag{' '}
-          <span className="font-mono-tabular">{detailed.equatorial.magnitude.toFixed(1)}</span>
+          <span className="font-mono-tabular">{readout.magnitude.toFixed(1)}</span>
           {!target.isMoon && (
             <>
               {' '}

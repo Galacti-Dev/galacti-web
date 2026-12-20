@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           manualChunks(id: string) {
+            if (id.includes('preload-helper') || id.includes('\0vite/')) return 'rolldown-runtime';
             if (id.includes('node_modules/astronomy-engine')) return 'astronomy';
             if (id.includes('node_modules/satellite.js')) return 'satellite';
             if (

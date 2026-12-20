@@ -7,6 +7,7 @@ export interface SeeingData {
   windGustsKmh: number;
   temperatureC: number;
   humidityPct: number;
+  timezone?: string;
   fetchedAt: string;
 }
 
@@ -34,6 +35,25 @@ export function estimateSeeing(
   return { arcsec, label };
 }
 
+export async function fetchOpenMeteoTimezone(
+  lat: number,
+  lon: number,
+): Promise<string | null> {
+  try {
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat.toFixed(4))}` +
+      `&longitude=${encodeURIComponent(lon.toFixed(4))}&timezone=auto&forecast_days=1`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { timezone?: string };
+    return typeof data.timezone === 'string' && data.timezone.length > 0
+      ? data.timezone
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchOpenMeteoSeeing(
   lat: number,
   lon: number,
@@ -49,6 +69,7 @@ export async function fetchOpenMeteoSeeing(
     throw new Error(`Open-Meteo HTTP ${res.status}`);
   }
   const data = (await res.json()) as {
+    timezone?: string;
     current?: {
       time?: string;
       temperature_2m?: number;
@@ -79,6 +100,7 @@ export async function fetchOpenMeteoSeeing(
     windGustsKmh,
     temperatureC,
     humidityPct,
+    timezone: typeof data.timezone === 'string' ? data.timezone : undefined,
     fetchedAt: c.time ?? new Date().toISOString(),
   };
 }

@@ -1,6 +1,7 @@
-import { Body, Equator, Horizon, Illumination, Observer } from 'astronomy-engine';
+import { Body, Equator, Horizon, Illumination, Observer, SiderealTime } from 'astronomy-engine';
 import type { CatalogItem, SolarPlanetId } from '../../types';
 import { azimuthToCompass } from '../format';
+import { computeMoonInfo } from './moon';
 import { computeAstronomicalNight } from './twilight';
 
 const PLANET_BODY_MAP: Record<SolarPlanetId, Body> = {
@@ -128,8 +129,9 @@ export function computeNightWindowBounds(
 
 /**
  * Computes position, night altitude curve, rise, culmination, and set for one catalog target.
- * Use sparse `samples` (~25) for list rows, or dense (~5 min step via `computeDetailedCatalogItem`)
- * for the Object Detail Modal and Elevation Chart tool.
+ * For Solar System bodies (Moon & planets), equatorial coordinates are recomputed at EVERY
+ * sample timestamp so orbital motion (especially the Moon's ~0.5°/h) is accurate.
+ * Moonrise and moonset use `SearchRiseSet` (via `computeMoonInfo`).
  */
 export function computeCatalogItem(
   item: CatalogItem,
@@ -141,6 +143,7 @@ export function computeCatalogItem(
   samples = 25,
 ): CatalogComputedItem {
   const observer = new Observer(lat, lon, 0);
+  const isSolarSystem = Boolean(item.isMoon || item.planet);
   const equatorial = getTargetEquatorial(item, now, observer);
   const horNow = Horizon(now, observer, equatorial.raHours, equatorial.decDeg, 'normal');
   const azimuthDeg = ((horNow.azimuth % 360) + 360) % 360;
@@ -165,7 +168,8 @@ export function computeCatalogItem(
 
   for (let i = 0; i < safeSamples; i++) {
     const t = new Date(startMs + (spanMs * i) / (safeSamples - 1));
-    const h = Horizon(t, observer, equatorial.raHours, equatorial.decDeg, 'normal');
+    const sampleEq = isSolarSystem ? getTargetEquatorial(item, t, observer) : equatorial;
+    const h = Horizon(t, observer, sampleEq.raHours, sampleEq.decDeg, 'normal');
     const alt = h.altitude;
     curve.push({ time: t, altitudeDeg: alt });
 
@@ -175,7 +179,7 @@ export function computeCatalogItem(
       culminationTime = t;
     }
 
-    if (prevAlt !== null && prevTime !== null) {
+    if (!item.isMoon && prevAlt !== null && prevTime !== null) {
       if (prevAlt < 0 && alt >= 0 && !riseTime) {
         const frac = -prevAlt / (alt - prevAlt);
         riseTime = new Date(prevTime.getTime() + frac * (t.getTime() - prevTime.getTime()));
@@ -187,6 +191,19 @@ export function computeCatalogItem(
 
     prevAlt = alt;
     prevTime = t;
+  }
+
+  let isCircumpolar = minAlt >= 0;
+  let neverRises = maxAlt < 0;
+
+  if (item.isMoon) {
+    const moon = computeMoonInfo(now, lat, lon);
+    riseTime = moon.moonrise;
+    setTime = moon.moonset;
+    if (riseTime || setTime) {
+      isCircumpolar = false;
+      neverRises = false;
+    }
   }
 
   return {
@@ -204,8 +221,8 @@ export function computeCatalogItem(
     culminationTime,
     culminationAltDeg: maxAlt,
     setTime,
-    isCircumpolar: minAlt >= 0,
-    neverRises: maxAlt < 0,
+    isCircumpolar,
+    neverRises,
   };
 }
 
@@ -247,3 +264,179 @@ export function angularSeparationDeg(
   );
   return Math.acos(cosSep) / toRad;
 }
+
+/**
+ * Fast batch calculation for the 128-object catalog list:
+ * - Reuses a single Observer and precomputes LST for each curve sample timestamp (25 calls instead of ~3200).
+ * - Uses exact per-sample `getTargetEquatorial` + `Horizon` for Solar System bodies and `SearchRiseSet` for the Moon.
+ * - Uses geometric spherical altitude/azimuth for fixed DSOs on the mini sparkline (detail modal uses `computeDetailedCatalogItem`).
+ */
+export function computeCatalogBatch(
+  items: CatalogItem[],
+  now: Date,
+  lat: number,
+  lon: number,
+  windowStart: Date,
+  windowEnd: Date,
+  samples = 25,
+): CatalogComputedItem[] {
+  const observer = new Observer(lat, lon, 0);
+  const startMs = windowStart.getTime();
+  const spanMs = Math.max(60_000, windowEnd.getTime() - startMs);
+  const safeSamples = Math.max(2, samples);
+  const toRad = Math.PI / 180;
+  const toDeg = 180 / Math.PI;
+  const latRad = lat * toRad;
+  const sinLat = Math.sin(latRad);
+  const cosLat = Math.cos(latRad);
+
+  const sampleDates: Date[] = [];
+  const sampleLstHours: number[] = [];
+  for (let i = 0; i < safeSamples; i++) {
+    const t = new Date(startMs + (spanMs * i) / (safeSamples - 1));
+    sampleDates.push(t);
+    sampleLstHours.push(SiderealTime(t) + lon / 15);
+  }
+  const nowLstHours = SiderealTime(now) + lon / 15;
+  const moonInfo = items.some((it) => it.isMoon) ? computeMoonInfo(now, lat, lon) : null;
+
+  return items.map((item) => {
+    const isSolarSystem = Boolean(item.isMoon || item.planet);
+    if (isSolarSystem) {
+      const equatorial = getTargetEquatorial(item, now, observer);
+      const horNow = Horizon(now, observer, equatorial.raHours, equatorial.decDeg, 'normal');
+      const azimuthDeg = ((horNow.azimuth % 360) + 360) % 360;
+      const curve: AltitudePoint[] = [];
+      let minAlt = Infinity;
+      let maxAlt = -Infinity;
+      let culminationTime: Date | null = null;
+      let riseTime: Date | null = null;
+      let setTime: Date | null = null;
+      let prevAlt: number | null = null;
+      let prevTime: Date | null = null;
+
+      for (let i = 0; i < safeSamples; i++) {
+        const t = sampleDates[i];
+        const sampleEq = getTargetEquatorial(item, t, observer);
+        const h = Horizon(t, observer, sampleEq.raHours, sampleEq.decDeg, 'normal');
+        const alt = h.altitude;
+        curve.push({ time: t, altitudeDeg: alt });
+        if (alt < minAlt) minAlt = alt;
+        if (alt > maxAlt) {
+          maxAlt = alt;
+          culminationTime = t;
+        }
+        if (!item.isMoon && prevAlt !== null && prevTime !== null) {
+          if (prevAlt < 0 && alt >= 0 && !riseTime) {
+            const frac = -prevAlt / (alt - prevAlt);
+            riseTime = new Date(prevTime.getTime() + frac * (t.getTime() - prevTime.getTime()));
+          } else if (prevAlt >= 0 && alt < 0 && !setTime) {
+            const frac = prevAlt / (prevAlt - alt);
+            setTime = new Date(prevTime.getTime() + frac * (t.getTime() - prevTime.getTime()));
+          }
+        }
+        prevAlt = alt;
+        prevTime = t;
+      }
+
+      let isCircumpolar = minAlt >= 0;
+      let neverRises = maxAlt < 0;
+      if (item.isMoon && moonInfo) {
+        riseTime = moonInfo.moonrise;
+        setTime = moonInfo.moonset;
+        if (riseTime || setTime) {
+          isCircumpolar = false;
+          neverRises = false;
+        }
+      }
+
+      return {
+        item,
+        equatorial,
+        horizontal: {
+          altitudeDeg: horNow.altitude,
+          azimuthDeg,
+          compass: azimuthToCompass(azimuthDeg),
+        },
+        curve,
+        windowStart,
+        windowEnd,
+        riseTime,
+        culminationTime,
+        culminationAltDeg: maxAlt,
+        setTime,
+        isCircumpolar,
+        neverRises,
+      };
+    }
+
+    const equatorial: EquatorialPosition = {
+      raHours: item.raHours,
+      decDeg: item.decDegrees,
+      magnitude: item.magnitude,
+    };
+    const decRad = equatorial.decDeg * toRad;
+    const sinDec = Math.sin(decRad);
+    const cosDec = Math.cos(decRad);
+
+    const nowHaRad = (nowLstHours - equatorial.raHours) * 15 * toRad;
+    const sinNowAlt = Math.max(-1, Math.min(1, sinLat * sinDec + cosLat * cosDec * Math.cos(nowHaRad)));
+    const nowAltDeg = Math.asin(sinNowAlt) * toDeg;
+    const azY = -cosDec * Math.sin(nowHaRad);
+    const azX = sinDec * cosLat - cosDec * sinLat * Math.cos(nowHaRad);
+    const azimuthDeg = ((Math.atan2(azY, azX) * toDeg) % 360 + 360) % 360;
+
+    const curve: AltitudePoint[] = [];
+    let minAlt = Infinity;
+    let maxAlt = -Infinity;
+    let culminationTime: Date | null = null;
+    let riseTime: Date | null = null;
+    let setTime: Date | null = null;
+    let prevAlt: number | null = null;
+    let prevTime: Date | null = null;
+
+    for (let i = 0; i < safeSamples; i++) {
+      const t = sampleDates[i];
+      const haRad = (sampleLstHours[i] - equatorial.raHours) * 15 * toRad;
+      const sinAlt = Math.max(-1, Math.min(1, sinLat * sinDec + cosLat * cosDec * Math.cos(haRad)));
+      const alt = Math.asin(sinAlt) * toDeg;
+      curve.push({ time: t, altitudeDeg: alt });
+      if (alt < minAlt) minAlt = alt;
+      if (alt > maxAlt) {
+        maxAlt = alt;
+        culminationTime = t;
+      }
+      if (prevAlt !== null && prevTime !== null) {
+        if (prevAlt < 0 && alt >= 0 && !riseTime) {
+          const frac = -prevAlt / (alt - prevAlt);
+          riseTime = new Date(prevTime.getTime() + frac * (t.getTime() - prevTime.getTime()));
+        } else if (prevAlt >= 0 && alt < 0 && !setTime) {
+          const frac = prevAlt / (prevAlt - alt);
+          setTime = new Date(prevTime.getTime() + frac * (t.getTime() - prevTime.getTime()));
+        }
+      }
+      prevAlt = alt;
+      prevTime = t;
+    }
+
+    return {
+      item,
+      equatorial,
+      horizontal: {
+        altitudeDeg: nowAltDeg,
+        azimuthDeg,
+        compass: azimuthToCompass(azimuthDeg),
+      },
+      curve,
+      windowStart,
+      windowEnd,
+      riseTime,
+      culminationTime,
+      culminationAltDeg: maxAlt,
+      setTime,
+      isCircumpolar: minAlt >= 0,
+      neverRises: maxAlt < 0,
+    };
+  });
+}
+

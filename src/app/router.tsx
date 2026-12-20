@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { Card } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -16,6 +16,43 @@ const ToolsPage = lazy(() =>
 const CatalogsPage = lazy(() =>
   import('../pages/CatalogsPage').then((m) => ({ default: m.CatalogsPage })),
 );
+const NotFoundPage = lazy(() =>
+  import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+
+function RouteTitleUpdater() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    let title = 'Galacti — Astronomia i Kosmos';
+
+    if (pathname === '/') {
+      title = 'Dzisiaj • Galacti';
+    } else if (pathname.startsWith('/kosmos/starty')) {
+      title = 'Starty • Kosmos • Galacti';
+    } else if (pathname.startsWith('/kosmos/apod')) {
+      title = 'APOD • Kosmos • Galacti';
+    } else if (pathname.startsWith('/kosmos')) {
+      title = 'Aktualności • Kosmos • Galacti';
+    } else if (pathname.startsWith('/katalogi')) {
+      title = 'Katalogi • Galacti';
+    } else if (pathname.startsWith('/narzedzia')) {
+      const tool = params.get('tool');
+      if (tool === 'planner') title = 'Planer Sesji • Narzędzia • Galacti';
+      else if (tool === 'altitude') title = 'Wykres wysokości • Narzędzia • Galacti';
+      else if (tool === 'satellites') title = 'Przeloty ISS • Narzędzia • Galacti';
+      else if (tool === 'exposure') title = 'Kalkulator ekspozycji • Narzędzia • Galacti';
+      else title = 'Narzędzia • Galacti';
+    } else {
+      title = 'Nie znaleziono strony • Galacti';
+    }
+
+    document.title = title;
+  }, [pathname, search]);
+
+  return null;
+}
 
 function PageFallback() {
   return (
@@ -33,6 +70,7 @@ function PageFallback() {
 export function AppRouter() {
   return (
     <AppShell>
+      <RouteTitleUpdater />
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<TodayPage />} />
@@ -40,7 +78,7 @@ export function AppRouter() {
           <Route path="/kosmos/:tab" element={<SpacePage />} />
           <Route path="/narzedzia" element={<ToolsPage />} />
           <Route path="/katalogi" element={<CatalogsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </AppShell>

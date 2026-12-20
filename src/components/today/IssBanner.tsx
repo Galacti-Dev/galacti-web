@@ -27,7 +27,7 @@ export function IssBanner() {
       now,
       18,
       15,
-      30,
+      60,
     );
     return selectBestIssPass(passes, now.getTime(), 18, 15);
   }, [tle, location.lat, location.lon]);

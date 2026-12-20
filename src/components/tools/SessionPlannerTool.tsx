@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import catalogRaw from '../../data/catalog.json';
 import { useJournal } from '../../hooks/useJournal';
 import { useLocation } from '../../hooks/useLocation';
+import { useNow } from '../../hooks/useNow';
 import {
   generateSessionPlan,
   OPTICS_PRESETS,
+  type OpticsPreset,
   type SessionMode,
 } from '../../lib/astro/sessionPlanner';
 import { STORAGE_KEYS } from '../../lib/constants';
@@ -17,10 +19,25 @@ import { PillTabs } from '../ui/PillTabs';
 
 const catalogItems = catalogRaw as CatalogItem[];
 
+interface CustomEquipment {
+  focalLengthMm: number;
+  apertureMm: number;
+  eyepieceFovDeg: number;
+  sensorWidthMm: number;
+}
+
+const DEFAULT_CUSTOM_EQUIPMENT: CustomEquipment = {
+  focalLengthMm: 750,
+  apertureMm: 150,
+  eyepieceFovDeg: 1.5,
+  sensorWidthMm: 23.5,
+};
+
 interface StoredPlanState {
   mode: SessionMode;
   opticsId: string;
   checkedIds: string[];
+  customEquipment: CustomEquipment;
 }
 
 function readPlanState(): StoredPlanState {
@@ -28,32 +45,56 @@ function readPlanState(): StoredPlanState {
     const raw = localStorage.getItem(STORAGE_KEYS.sessionPlan);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<StoredPlanState>;
+      const validIds = [...OPTICS_PRESETS.map((o) => o.id), 'custom'];
+      const ce = parsed.customEquipment;
       return {
         mode: parsed.mode === 'astrophoto' ? 'astrophoto' : 'visual',
         opticsId:
-          typeof parsed.opticsId === 'string' &&
-          OPTICS_PRESETS.some((o) => o.id === parsed.opticsId)
+          typeof parsed.opticsId === 'string' && validIds.includes(parsed.opticsId)
             ? parsed.opticsId
             : OPTICS_PRESETS[1].id,
         checkedIds: Array.isArray(parsed.checkedIds)
           ? parsed.checkedIds.filter((x): x is string => typeof x === 'string')
           : [],
+        customEquipment: {
+          focalLengthMm:
+            typeof ce?.focalLengthMm === 'number' && ce.focalLengthMm > 0
+              ? ce.focalLengthMm
+              : DEFAULT_CUSTOM_EQUIPMENT.focalLengthMm,
+          apertureMm:
+            typeof ce?.apertureMm === 'number' && ce.apertureMm > 0
+              ? ce.apertureMm
+              : DEFAULT_CUSTOM_EQUIPMENT.apertureMm,
+          eyepieceFovDeg:
+            typeof ce?.eyepieceFovDeg === 'number' && ce.eyepieceFovDeg > 0
+              ? ce.eyepieceFovDeg
+              : DEFAULT_CUSTOM_EQUIPMENT.eyepieceFovDeg,
+          sensorWidthMm:
+            typeof ce?.sensorWidthMm === 'number' && ce.sensorWidthMm > 0
+              ? ce.sensorWidthMm
+              : DEFAULT_CUSTOM_EQUIPMENT.sensorWidthMm,
+        },
       };
     }
   } catch {
     // Ignore storage errors
   }
-  return { mode: 'visual', opticsId: OPTICS_PRESETS[1].id, checkedIds: [] };
+  return {
+    mode: 'visual',
+    opticsId: OPTICS_PRESETS[1].id,
+    checkedIds: [],
+    customEquipment: DEFAULT_CUSTOM_EQUIPMENT,
+  };
 }
 
 export function SessionPlannerTool() {
   const { location } = useLocation();
   const { addEntry } = useJournal();
+  const now = useNow(60_000);
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
   const [state, setState] = useState<StoredPlanState>(readPlanState);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  const [now] = useState(() => new Date());
 
   useEffect(() => {
     try {
@@ -69,8 +110,30 @@ export function SessionPlannerTool() {
     return () => window.clearTimeout(t);
   }, [savedNotice]);
 
-  const optics =
-    OPTICS_PRESETS.find((o) => o.id === state.opticsId) ?? OPTICS_PRESETS[1];
+  const optics: OpticsPreset = useMemo(() => {
+    if (state.opticsId === 'custom') {
+      const c = state.customEquipment;
+      const safeF = Math.max(20, c.focalLengthMm);
+      if (state.mode === 'visual') {
+        const refFovArcmin = Math.max(5, c.eyepieceFovDeg * 60);
+        const approxMag = Math.max(5, Math.round(safeF / Math.max(4, Math.min(35, refFovArcmin / 15))));
+        return {
+          id: 'custom',
+          label: `Własny (${Math.round(c.apertureMm)}/${Math.round(safeF)} mm)`,
+          refFovArcmin,
+          magnification: approxMag,
+        };
+      }
+      const sensorFovDeg = 2 * Math.atan(c.sensorWidthMm / (2 * safeF)) * (180 / Math.PI);
+      return {
+        id: 'custom',
+        label: `Własny (${Math.round(safeF)} mm, ${c.sensorWidthMm.toFixed(1)} mm)`,
+        refFovArcmin: Math.max(5, sensorFovDeg * 60),
+        magnification: 1,
+      };
+    }
+    return OPTICS_PRESETS.find((o) => o.id === state.opticsId) ?? OPTICS_PRESETS[1];
+  }, [state.opticsId, state.customEquipment, state.mode]);
 
   const plan = useMemo(
     () =>
@@ -96,6 +159,13 @@ export function SessionPlannerTool() {
     }));
   };
 
+  const updateCustom = (patch: Partial<CustomEquipment>) => {
+    setState((prev) => ({
+      ...prev,
+      customEquipment: { ...prev.customEquipment, ...patch },
+    }));
+  };
+
   const handleSaveToJournal = () => {
     const checked = plan.targets.filter((t) => state.checkedIds.includes(t.item.id));
     if (checked.length === 0) {
@@ -103,9 +173,7 @@ export function SessionPlannerTool() {
       return;
     }
 
-    const summary = checked
-      .map((t) => `${t.item.id} (${t.item.name})`)
-      .join(', ');
+    const summary = checked.map((t) => `${t.item.id} (${t.item.name})`).join(', ');
     addEntry({
       objectId: checked[0].item.id,
       objectName:
@@ -171,7 +239,103 @@ export function SessionPlannerTool() {
               {preset.label}
             </FilterChip>
           ))}
+          <FilterChip
+            active={state.opticsId === 'custom'}
+            onClick={() => setState((prev) => ({ ...prev, opticsId: 'custom' }))}
+          >
+            Własny sprzęt
+          </FilterChip>
         </div>
+
+        {state.opticsId === 'custom' && (
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-[20px] bg-[var(--g-surface-container)] p-4 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="cust-focal"
+                className="mb-1 block text-[11px] font-medium text-[var(--g-on-surface-variant)]"
+              >
+                Ogniskowa (mm)
+              </label>
+              <input
+                id="cust-focal"
+                type="number"
+                min={20}
+                max={6000}
+                step={5}
+                value={state.customEquipment.focalLengthMm}
+                onChange={(e) =>
+                  updateCustom({ focalLengthMm: Number.parseFloat(e.target.value) || 750 })
+                }
+                className="font-mono-tabular w-full rounded-[12px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] px-3 py-2 text-[13px] text-[var(--g-on-surface)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="cust-ap"
+                className="mb-1 block text-[11px] font-medium text-[var(--g-on-surface-variant)]"
+              >
+                Średnica (mm)
+              </label>
+              <input
+                id="cust-ap"
+                type="number"
+                min={10}
+                max={1000}
+                step={5}
+                value={state.customEquipment.apertureMm}
+                onChange={(e) =>
+                  updateCustom({ apertureMm: Number.parseFloat(e.target.value) || 150 })
+                }
+                className="font-mono-tabular w-full rounded-[12px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] px-3 py-2 text-[13px] text-[var(--g-on-surface)]"
+              />
+            </div>
+
+            {state.mode === 'visual' ? (
+              <div className="col-span-2 sm:col-span-1">
+                <label
+                  htmlFor="cust-fov"
+                  className="mb-1 block text-[11px] font-medium text-[var(--g-on-surface-variant)]"
+                >
+                  FOV okularu (°)
+                </label>
+                <input
+                  id="cust-fov"
+                  type="number"
+                  min={0.1}
+                  max={10}
+                  step={0.1}
+                  value={state.customEquipment.eyepieceFovDeg}
+                  onChange={(e) =>
+                    updateCustom({ eyepieceFovDeg: Number.parseFloat(e.target.value) || 1.5 })
+                  }
+                  className="font-mono-tabular w-full rounded-[12px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] px-3 py-2 text-[13px] text-[var(--g-on-surface)]"
+                />
+              </div>
+            ) : (
+              <div className="col-span-2 sm:col-span-1">
+                <label
+                  htmlFor="cust-sensor"
+                  className="mb-1 block text-[11px] font-medium text-[var(--g-on-surface-variant)]"
+                >
+                  Rozmiar matrycy (mm)
+                </label>
+                <input
+                  id="cust-sensor"
+                  type="number"
+                  min={3}
+                  max={60}
+                  step={0.1}
+                  value={state.customEquipment.sensorWidthMm}
+                  onChange={(e) =>
+                    updateCustom({ sensorWidthMm: Number.parseFloat(e.target.value) || 23.5 })
+                  }
+                  className="font-mono-tabular w-full rounded-[12px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] px-3 py-2 text-[13px] text-[var(--g-on-surface)]"
+                />
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
       {savedNotice && (
@@ -203,15 +367,11 @@ export function SessionPlannerTool() {
         </button>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         {plan.targets.map((t) => {
           const checked = state.checkedIds.includes(t.item.id);
           return (
-            <Card
-              key={t.item.id}
-              variant="list"
-              className="flex items-start gap-3 p-4"
-            >
+            <Card key={t.item.id} variant="list" className="flex items-start gap-3 p-4">
               <button
                 type="button"
                 onClick={() => toggleChecked(t.item.id)}

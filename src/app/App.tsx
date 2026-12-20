@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { LocationProvider } from '../hooks/useLocation';
 import { SettingsProvider } from '../hooks/useSettings';
 import { ThemeProvider } from '../hooks/useTheme';
@@ -18,16 +19,18 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <LocationProvider>
-          <SettingsProvider>
-            <BrowserRouter>
-              <AppRouter />
-            </BrowserRouter>
-          </SettingsProvider>
-        </LocationProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <LocationProvider>
+            <SettingsProvider>
+              <BrowserRouter>
+                <AppRouter />
+              </BrowserRouter>
+            </SettingsProvider>
+          </LocationProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

@@ -107,8 +107,9 @@ export function calculateExposure(input: ExposureInput): ExposureResult {
 
 export function formatExposureSeconds(sec: number): string {
   if (sec >= 60.0) {
-    const m = Math.floor(sec / 60);
-    const s = Math.round(sec % 60);
+    const total = Math.round(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
     return `${m}m ${s}s`;
   }
   if (sec >= 10.0) return `${sec.toFixed(1)} s`;

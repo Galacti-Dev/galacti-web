@@ -62,6 +62,10 @@ export function AstronomicalNightCard({
       <div className="mt-6">
         <div
           className="flex items-center gap-1.5 sm:gap-2"
+          role="progressbar"
+          aria-valuenow={Math.round(info.progress * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
           aria-label={`Postęp nocy astronomicznej: ${Math.round(info.progress * 100)}%`}
         >
           <span className="h-3 w-3 rounded-full bg-[var(--g-surface-container-highest)] sm:h-3.5 sm:w-3.5" />
@@ -84,6 +88,28 @@ export function AstronomicalNightCard({
           <span>{formatTime(info.sunset, timeZone)} Zachód</span>
           <span>{formatTime(info.midnight, timeZone)} Północ</span>
           <span>{formatTime(info.sunrise, timeZone)} Wschód</span>
+        </div>
+
+        {/* Desktop-only twilight schedule to balance hero card height */}
+        <div className="mt-5 hidden grid-cols-3 gap-2.5 border-t border-[var(--g-outline-variant)] pt-4 lg:grid">
+          <div className="rounded-[14px] bg-[var(--g-surface-container-high)] px-3 py-2.5">
+            <p className="text-[11px] text-[var(--g-on-surface-variant)]">Zmierzch / świt cywilny</p>
+            <p className="font-mono-tabular mt-1 text-[12.5px] font-semibold text-[var(--g-on-surface)]">
+              {formatTime(info.civilDusk, timeZone)} • {formatTime(info.civilDawn, timeZone)}
+            </p>
+          </div>
+          <div className="rounded-[14px] bg-[var(--g-surface-container-high)] px-3 py-2.5">
+            <p className="text-[11px] text-[var(--g-on-surface-variant)]">Zmierzch / świt żeglarski</p>
+            <p className="font-mono-tabular mt-1 text-[12.5px] font-semibold text-[var(--g-on-surface)]">
+              {formatTime(info.nauticalDusk, timeZone)} • {formatTime(info.nauticalDawn, timeZone)}
+            </p>
+          </div>
+          <div className="rounded-[14px] bg-[var(--g-surface-container-high)] px-3 py-2.5">
+            <p className="text-[11px] text-[var(--g-on-surface-variant)]">Noc astronomiczna</p>
+            <p className="font-mono-tabular mt-1 text-[12.5px] font-semibold text-[var(--g-on-surface)]">
+              {formatTime(info.astroDusk, timeZone)} • {formatTime(info.astroDawn, timeZone)}
+            </p>
+          </div>
         </div>
       </div>
     </Card>

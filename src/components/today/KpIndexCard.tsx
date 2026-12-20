@@ -46,6 +46,7 @@ export function KpIndexCard() {
               </p>
               <div
                 className="mb-1.5 flex shrink-0 items-center gap-1"
+                role="img"
                 aria-label={`Skala Kp: ${filledDots} z 6 kropek`}
               >
                 {Array.from({ length: 6 }).map((_, i) => (

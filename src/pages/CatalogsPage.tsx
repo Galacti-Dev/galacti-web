@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CatalogRow } from '../components/catalogs/CatalogRow';
 import { JournalTab } from '../components/catalogs/JournalTab';
 import { ObjectDetailModal } from '../components/catalogs/ObjectDetailModal';
@@ -9,8 +9,9 @@ import { PillTabs } from '../components/ui/PillTabs';
 import catalogRaw from '../data/catalog.json';
 import { useFavorites } from '../hooks/useFavorites';
 import { useLocation } from '../hooks/useLocation';
+import { useNow } from '../hooks/useNow';
 import {
-  computeCatalogItem,
+  computeCatalogBatch,
   computeNightWindowBounds,
   type CatalogComputedItem,
 } from '../lib/astro/catalog';
@@ -30,22 +31,14 @@ export function CatalogsPage() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prefillObject, setPrefillObject] = useState<{ id: string; name: string } | null>(null);
-  const [now, setNow] = useState(() => new Date());
-
-  // Recompute catalog ephemeris once per minute for smooth performance
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+  const now = useNow(60_000);
 
   const minuteBucket = Math.floor(now.getTime() / 60_000);
 
   const computedCatalog = useMemo(() => {
     const refDate = new Date(minuteBucket * 60_000);
     const { start, end } = computeNightWindowBounds(refDate, location.lat, location.lon);
-    return catalogItems.map((item) =>
-      computeCatalogItem(item, refDate, location.lat, location.lon, start, end, 25),
-    );
+    return computeCatalogBatch(catalogItems, refDate, location.lat, location.lon, start, end, 25);
   }, [minuteBucket, location.lat, location.lon]);
 
   const filtered = useMemo(() => {
@@ -163,7 +156,7 @@ export function CatalogsPage() {
               </p>
             </Card>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {filtered.map((entry) => (
                 <CatalogRow
                   key={entry.item.id}

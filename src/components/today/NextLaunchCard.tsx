@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { fetchUpcomingLaunches } from '../../lib/api/launchLibrary';
-import { formatCountdown, formatDateShort } from '../../lib/format';
+import { formatCountdown, formatDateShort, formatLaunchTitle } from '../../lib/format';
 import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -53,7 +53,7 @@ export function NextLaunchCard() {
         ) : (
           <>
             <p className="mt-2 line-clamp-2 text-[19px] font-bold leading-snug tracking-[-0.02em] text-[var(--g-on-surface)] sm:text-[21px]">
-              {nextLaunch.name}
+              {formatLaunchTitle(nextLaunch.name)}
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--g-on-surface-variant)]">
               <span className="font-mono-tabular font-semibold text-[var(--g-on-surface)]">

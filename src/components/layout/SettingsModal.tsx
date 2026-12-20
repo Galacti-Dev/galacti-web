@@ -72,8 +72,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               { value: 'red-light', label: 'Red Light (Nocny)' },
             ]}
           />
-          <p className="text-[12px] text-[var(--g-on-surface-variant)]">
-            Tryb Red Light ogranicza emisję światła do czerwieni, chroniąc adaptację wzroku do ciemności.
+          <p className="text-[12px] leading-relaxed text-[var(--g-on-surface-variant)]">
+            Tryb Red Light ogranicza emisję światła do czerwieni. Do pełnej ochrony nocnego widzenia użyj systemowego przyciemnienia lub filtra czerwonego telefonu.
           </p>
         </div>
 

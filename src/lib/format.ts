@@ -108,3 +108,7 @@ export function formatWind(speedKmh: number, unit: 'km/h' | 'm/s'): string {
   }
   return `${Math.round(speedKmh)} km/h`;
 }
+
+export function formatLaunchTitle(name: string): string {
+  return name.replace(/\s*\|\s*/g, ' • ').trim();
+}

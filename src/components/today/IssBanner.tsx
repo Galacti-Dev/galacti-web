@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { fetchIssTle } from '../../lib/api/celestrak';
-import { predictSatellitePasses } from '../../lib/astro/satellites';
+import { predictSatellitePasses, selectBestIssPass } from '../../lib/astro/satellites';
 import { formatRelativePassDay } from '../../lib/format';
 
 export function IssBanner() {
@@ -17,46 +17,47 @@ export function IssBanner() {
     retry: 1,
   });
 
-  const nextPass = useMemo(() => {
+  const bestPass = useMemo(() => {
     if (!tle) return null;
+    const now = new Date();
     const passes = predictSatellitePasses(
       tle,
       location.lat,
       location.lon,
-      new Date(),
-      48,
-      10,
+      now,
+      18,
+      15,
       30,
     );
-    return passes[0] ?? null;
+    return selectBestIssPass(passes, now.getTime(), 18, 15);
   }, [tle, location.lat, location.lon]);
 
-  let label = 'Brak widocznego przelotu ISS (48h)';
+  let label = 'Brak przelotu ISS ≥15° (18h)';
   if (isLoading) {
-    label = 'Obliczanie najbliższego przelotu ISS…';
+    label = 'Szukam przelotów ISS…';
   } else if (isError) {
-    label = 'Przeloty ISS — chwilowo niedostępne';
-  } else if (nextPass) {
+    label = 'Przeloty ISS niedostępne';
+  } else if (bestPass) {
     const when = formatRelativePassDay(
-      nextPass.maxTime,
+      bestPass.maxTime,
       new Date(),
       location.timezone ?? 'Europe/Warsaw',
     );
-    label = `Przelot ISS ${when} • ${nextPass.maxElevationDeg}° • ${nextPass.approxMagnitude.toFixed(1)} mag`;
+    label = `Przelot ISS ${when} • ${bestPass.maxElevationDeg}° • ${bestPass.approxMagnitude.toFixed(1)} mag`;
   }
 
   return (
     <Link
       to="/narzedzia?tool=satellites"
-      className="flex h-11 items-center justify-between gap-2 rounded-full bg-[var(--g-surface-container)] px-3.5 transition-colors hover:bg-[var(--g-surface-container-high)] sm:h-12 sm:gap-3 sm:px-4"
+      className="flex h-11 items-center justify-between gap-1.5 rounded-full bg-[var(--g-surface-container)] px-3 transition-colors hover:bg-[var(--g-surface-container-high)] sm:h-12 sm:gap-3 sm:px-4"
     >
-      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-        <Satellite className="h-4 w-4 shrink-0 text-[var(--g-on-surface)]" />
-        <span className="font-mono-tabular truncate text-[11.5px] font-medium text-[var(--g-on-surface)] sm:text-[13px]">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <Satellite className="h-3.5 w-3.5 shrink-0 text-[var(--g-on-surface)] sm:h-4 sm:w-4" />
+        <span className="font-mono-tabular whitespace-nowrap text-[10.5px] font-medium tracking-[-0.02em] text-[var(--g-on-surface)] sm:text-[13px] sm:tracking-normal">
           {label}
         </span>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--g-on-surface-variant)]" />
+      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--g-on-surface-variant)] sm:h-4 sm:w-4" />
     </Link>
   );
 }

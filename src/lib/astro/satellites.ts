@@ -231,3 +231,39 @@ export function predictSatellitePasses(
   flushPass();
   return passes;
 }
+
+/**
+ * Selects the best upcoming satellite pass matching the mobile app rule:
+ * - within the next `windowHours` (default 18h)
+ * - max elevation >= `minElevationDeg` (default 15°)
+ * - prefer ISS passes when available
+ * - choose the brightest (lowest approxMagnitude; tie-break: higher elevation, then earlier)
+ */
+export function selectBestIssPass(
+  passes: SatellitePass[],
+  nowMs = Date.now(),
+  windowHours = 18,
+  minElevationDeg = 15,
+): SatellitePass | null {
+  const maxMs = nowMs + windowHours * 3600 * 1000;
+  const candidates = passes.filter(
+    (p) =>
+      p.maxTime.getTime() >= nowMs &&
+      p.maxTime.getTime() <= maxMs &&
+      p.maxElevationDeg >= minElevationDeg,
+  );
+  if (candidates.length === 0) return null;
+
+  const issCandidates = candidates.filter((p) => p.name.toUpperCase().includes('ISS'));
+  const pool = issCandidates.length > 0 ? issCandidates : candidates;
+
+  return [...pool].sort((a, b) => {
+    if (a.approxMagnitude !== b.approxMagnitude) {
+      return a.approxMagnitude - b.approxMagnitude;
+    }
+    if (a.maxElevationDeg !== b.maxElevationDeg) {
+      return b.maxElevationDeg - a.maxElevationDeg;
+    }
+    return a.maxTime.getTime() - b.maxTime.getTime();
+  })[0];
+}

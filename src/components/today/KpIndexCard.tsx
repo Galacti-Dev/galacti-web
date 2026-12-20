@@ -4,7 +4,7 @@ import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 
 export function KpIndexCard() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['noaa-kp'],
     queryFn: fetchNoaaKp,
     staleTime: 5 * 60 * 1000,
@@ -26,24 +26,18 @@ export function KpIndexCard() {
             <Skeleton className="h-4 w-full" />
           </div>
         ) : isError || !data ? (
-          <>
-            <div className="flex items-end justify-between gap-1.5">
-              <p className="whitespace-nowrap text-[30px] font-bold leading-none text-[var(--g-on-surface)] tabular-nums">
-                --
-              </p>
-              <div className="mb-1 flex shrink-0 items-center gap-1">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="h-2 w-2 rounded-full bg-[var(--g-surface-container-highest)]"
-                  />
-                ))}
-              </div>
-            </div>
-            <p className="mt-2 text-[12px] leading-snug text-[var(--g-on-surface-variant)]">
-              Brak danych NOAA
+          <div className="space-y-2">
+            <p className="text-[12px] font-medium leading-snug text-[var(--g-error)]">
+              Błąd odczytu NOAA Kp
             </p>
-          </>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="cursor-pointer rounded-full bg-[var(--g-surface-container-high)] px-3 py-1 text-[11px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+            >
+              Ponów
+            </button>
+          </div>
         ) : (
           <>
             <div className="flex items-end justify-between gap-1.5">

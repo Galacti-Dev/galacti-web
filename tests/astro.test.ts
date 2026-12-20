@@ -1,7 +1,7 @@
 import { Body, GeoVector, Observer } from 'astronomy-engine';
 import * as satellite from 'satellite.js';
 import { describe, expect, it } from 'vitest';
-import { describeKp } from '../src/lib/api/noaaKp';
+import { describeKp, parseNoaaKpPayload } from '../src/lib/api/noaaKp';
 import { estimateSeeing } from '../src/lib/api/openMeteo';
 import { computeMoonInfo, getPolishMoonPhaseName } from '../src/lib/astro/moon';
 import {
@@ -9,12 +9,15 @@ import {
   isSatelliteSunlit,
   parseTleFromText,
   predictSatellitePasses,
+  selectBestIssPass,
+  type SatellitePass,
 } from '../src/lib/astro/satellites';
 import { computeAstronomicalNight } from '../src/lib/astro/twilight';
 import {
   azimuthToCompass,
   formatCountdown,
   formatDuration,
+  formatLaunchTitle,
   formatRelativeHoursAgo,
 } from '../src/lib/format';
 
@@ -146,6 +149,77 @@ describe('seeing and Kp helpers', () => {
     expect(describeKp(5.2).description).toContain('G1');
     expect(describeKp(9.0).filledDots).toBe(6);
   });
+
+  it('parses both NOAA Kp response formats strictly', () => {
+    // Format 1: array of arrays with header row
+    const legacy = [
+      ['time_tag', 'Kp', 'a_running', 'station_count'],
+      ['2026-12-20 18:00:00.000', '1.33', '5', '7'],
+    ];
+    expect(parseNoaaKpPayload(legacy).value).toBe(1.3);
+    expect(parseNoaaKpPayload(legacy).observedAt).toBe('2026-12-20 18:00:00.000');
+
+    // Format 2: array of objects (current live NOAA format)
+    const modern = [
+      { time_tag: '2026-12-20T15:00:00', Kp: 1.0, a_running: 4, station_count: 7 },
+      { time_tag: '2026-12-20T18:00:00', Kp: 1.33, a_running: 5, station_count: 7 },
+    ];
+    expect(parseNoaaKpPayload(modern).value).toBe(1.3);
+    expect(parseNoaaKpPayload(modern).observedAt).toBe('2026-12-20T18:00:00');
+  });
+
+  it('throws when Kp field is missing or invalid instead of defaulting to 0', () => {
+    expect(() =>
+      parseNoaaKpPayload([{ time_tag: '2026-12-20T18:00:00' }]),
+    ).toThrow();
+    expect(() =>
+      parseNoaaKpPayload([
+        ['time_tag', 'a_running'],
+        ['2026-12-20 18:00:00', '5'],
+      ]),
+    ).toThrow();
+    expect(() =>
+      parseNoaaKpPayload([{ time_tag: '2026-12-20T18:00:00', Kp: null }]),
+    ).toThrow();
+  });
+});
+
+describe('selectBestIssPass', () => {
+  it('picks brightest ISS pass within 18h and >= 15 deg elevation', () => {
+    const nowMs = Date.parse('2026-12-20T20:00:00Z');
+    const makePass = (
+      name: string,
+      offsetHours: number,
+      maxElevationDeg: number,
+      approxMagnitude: number,
+    ): SatellitePass => ({
+      name,
+      startTime: new Date(nowMs + offsetHours * 3600_000 - 120_000),
+      maxTime: new Date(nowMs + offsetHours * 3600_000),
+      endTime: new Date(nowMs + offsetHours * 3600_000 + 120_000),
+      maxElevationDeg,
+      startAzimuthDeg: 220,
+      maxAzimuthDeg: 180,
+      endAzimuthDeg: 90,
+      durationSec: 240,
+      approxMagnitude,
+      sunAltitudeDeg: -15,
+    });
+
+    const passes: SatellitePass[] = [
+      makePass('TIANGONG', 2, 65, -4.0), // brighter but not ISS
+      makePass('ISS (ZARYA)', 3, 14, -3.5), // too low (< 15 deg)
+      makePass('ISS (ZARYA)', 4, 25, -1.2), // valid, dimmer
+      makePass('ISS (ZARYA)', 8, 59, -3.7), // valid, brightest ISS!
+      makePass('ISS (ZARYA)', 22, 80, -4.2), // beyond 18h window
+    ];
+
+    const best = selectBestIssPass(passes, nowMs, 18, 15);
+    expect(best).not.toBeNull();
+    expect(best?.name).toBe('ISS (ZARYA)');
+    expect(best?.approxMagnitude).toBe(-3.7);
+    expect(best?.maxElevationDeg).toBe(59);
+  });
 });
 
 describe('format helpers', () => {
@@ -157,10 +231,13 @@ describe('format helpers', () => {
     expect(azimuthToCompass(315)).toBe('NW');
   });
 
-  it('formats durations, countdowns, and relative hours', () => {
+  it('formats durations, countdowns, relative hours, and launch titles', () => {
     expect(formatDuration(715)).toBe('11h 55m');
     const nowMs = Date.parse('2026-12-20T21:00:00Z');
     expect(formatCountdown('2026-12-20T21:24:11Z', nowMs)).toBe('T-00:24:11');
     expect(formatRelativeHoursAgo('2026-12-20T15:00:00Z', nowMs)).toBe('6h temu');
+    expect(formatLaunchTitle('Long March 8A | SatNet LEO Group')).toBe(
+      'Long March 8A • SatNet LEO Group',
+    );
   });
 });

@@ -61,7 +61,8 @@ export function computeMoonInfo(now: Date, lat: number, lon: number): MoonInfo {
   }
 
   try {
-    const s = SearchRiseSet(Body.Moon, observer, -1, dayStart, 1.5);
+    const setStart = moonrise ?? dayStart;
+    const s = SearchRiseSet(Body.Moon, observer, -1, setStart, 1.5);
     moonset = s ? s.date : null;
   } catch {
     moonset = null;

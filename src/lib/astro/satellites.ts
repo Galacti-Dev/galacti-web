@@ -1,3 +1,4 @@
+import { Body, Equator, GeoVector, Horizon, Observer } from 'astronomy-engine';
 import * as satellite from 'satellite.js';
 
 export interface TleRecord {
@@ -17,7 +18,11 @@ export interface SatellitePass {
   endAzimuthDeg: number;
   durationSec: number;
   approxMagnitude: number;
+  /** Sun altitude at observer at maximum elevation (guaranteed < -6° for visible passes) */
+  sunAltitudeDeg: number;
 }
+
+const EARTH_RADIUS_KM = 6371.0;
 
 /**
  * Parses a 3-line or 2-line TLE text response and extracts a satellite by name match
@@ -31,15 +36,51 @@ export function parseTleFromText(text: string, nameQuery = 'ISS'): TleRecord | n
 
   for (let i = 0; i < lines.length - 1; i++) {
     if (lines[i].startsWith('1 ') && lines[i + 1].startsWith('2 ')) {
-      const name = i > 0 && !lines[i - 1].startsWith('1 ') && !lines[i - 1].startsWith('2 ')
-        ? lines[i - 1]
-        : 'ISS (ZARYA)';
+      const name =
+        i > 0 && !lines[i - 1].startsWith('1 ') && !lines[i - 1].startsWith('2 ')
+          ? lines[i - 1]
+          : 'ISS (ZARYA)';
       if (!nameQuery || name.toUpperCase().includes(nameQuery.toUpperCase())) {
         return { name, line1: lines[i], line2: lines[i + 1] };
       }
     }
   }
   return null;
+}
+
+/**
+ * Computes the observer's solar altitude in degrees at the given time.
+ */
+export function getSunAltitudeDeg(date: Date, observer: Observer): number {
+  const eq = Equator(Body.Sun, date, observer, true, true);
+  const hor = Horizon(date, observer, eq.ra, eq.dec, 'normal');
+  return hor.altitude;
+}
+
+/**
+ * Determines whether a satellite at ECI position `satPosKm` is illuminated by the Sun
+ * (outside Earth's cylindrical shadow).
+ */
+export function isSatelliteSunlit(satPosKm: { x: number; y: number; z: number }, date: Date): boolean {
+  const sunVec = GeoVector(Body.Sun, date, true);
+  const sunNorm = Math.hypot(sunVec.x, sunVec.y, sunVec.z);
+  if (sunNorm === 0) return false;
+
+  const ux = sunVec.x / sunNorm;
+  const uy = sunVec.y / sunNorm;
+  const uz = sunVec.z / sunNorm;
+
+  // Projection of satellite position onto Earth->Sun unit vector
+  const proj = satPosKm.x * ux + satPosKm.y * uy + satPosKm.z * uz;
+  if (proj > 0) {
+    // Satellite is on the sunlit side of Earth
+    return true;
+  }
+
+  // Distance from satellite to the anti-solar shadow axis
+  const satNormSq = satPosKm.x * satPosKm.x + satPosKm.y * satPosKm.y + satPosKm.z * satPosKm.z;
+  const perpSq = Math.max(0, satNormSq - proj * proj);
+  return Math.sqrt(perpSq) > EARTH_RADIUS_KM;
 }
 
 function estimateIssMagnitude(rangeKm: number, elevationDeg: number): number {
@@ -49,8 +90,19 @@ function estimateIssMagnitude(rangeKm: number, elevationDeg: number): number {
   return Math.round((baseMag + extinction) * 10) / 10;
 }
 
+export interface PredictPassOptions {
+  hoursAhead?: number;
+  minElevationDeg?: number;
+  stepSec?: number;
+  /** Maximum solar altitude for optical visibility (default -6°, civil twilight) */
+  maxSunAltitudeDeg?: number;
+  /** Require satellite to be illuminated by the Sun (outside Earth's shadow) */
+  requireSunlit?: boolean;
+}
+
 /**
- * Predicts upcoming satellite passes above `minElevationDeg` over the next `hoursAhead` hours.
+ * Predicts upcoming visible satellite passes where the satellite is above the horizon,
+ * illuminated by the Sun (outside Earth's shadow), and the Sun is below -6° at the observer.
  */
 export function predictSatellitePasses(
   tle: TleRecord,
@@ -60,8 +112,11 @@ export function predictSatellitePasses(
   hoursAhead = 48,
   minElevationDeg = 10,
   stepSec = 30,
+  maxSunAltitudeDeg = -6,
+  requireSunlit = true,
 ): SatellitePass[] {
   const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
+  const observer = new Observer(lat, lon, 0);
   const observerGd = {
     longitude: satellite.degreesToRadians(lon),
     latitude: satellite.degreesToRadians(lat),
@@ -71,15 +126,61 @@ export function predictSatellitePasses(
   const endMs = startFrom.getTime() + hoursAhead * 3600 * 1000;
   const passes: SatellitePass[] = [];
 
-  let inPass = false;
+  let inVisiblePass = false;
   let passStart: Date | null = null;
   let passStartAz = 0;
   let passMaxTime: Date | null = null;
   let passMaxEl = -90;
   let passMaxAz = 0;
   let passMaxRange = 1000;
-  let lastAboveTime: Date | null = null;
-  let lastAboveAz = 0;
+  let passMaxSunAlt = 0;
+  let lastVisibleTime: Date | null = null;
+  let lastVisibleAz = 0;
+
+  // Cache solar altitude for 60s buckets to avoid redundant ephemeris calls
+  let lastSunBucket = -1;
+  let cachedSunAlt = 0;
+
+  const getCachedSunAlt = (dt: Date): number => {
+    const bucket = Math.floor(dt.getTime() / 60_000);
+    if (bucket !== lastSunBucket) {
+      cachedSunAlt = getSunAltitudeDeg(dt, observer);
+      lastSunBucket = bucket;
+    }
+    return cachedSunAlt;
+  };
+
+  const flushPass = () => {
+    if (
+      inVisiblePass &&
+      passStart &&
+      passMaxTime &&
+      lastVisibleTime &&
+      passMaxEl >= minElevationDeg
+    ) {
+      const durationSec = Math.max(
+        stepSec,
+        Math.round((lastVisibleTime.getTime() - passStart.getTime()) / 1000),
+      );
+      passes.push({
+        name: tle.name,
+        startTime: passStart,
+        maxTime: passMaxTime,
+        endTime: lastVisibleTime,
+        maxElevationDeg: Math.round(passMaxEl),
+        startAzimuthDeg: Math.round(passStartAz),
+        maxAzimuthDeg: Math.round(passMaxAz),
+        endAzimuthDeg: Math.round(lastVisibleAz),
+        durationSec,
+        approxMagnitude: estimateIssMagnitude(passMaxRange, passMaxEl),
+        sunAltitudeDeg: Math.round(passMaxSunAlt * 10) / 10,
+      });
+    }
+    inVisiblePass = false;
+    passStart = null;
+    passMaxTime = null;
+    passMaxEl = -90;
+  };
 
   for (let ms = startFrom.getTime(); ms <= endMs; ms += stepSec * 1000) {
     const dt = new Date(ms);
@@ -91,51 +192,42 @@ export function predictSatellitePasses(
     const look = satellite.ecfToLookAngles(observerGd, posEcf);
 
     const elDeg = satellite.radiansToDegrees(look.elevation);
-    const azDeg = (satellite.radiansToDegrees(look.azimuth) + 360) % 360;
-    const rangeKm = look.rangeSat;
+    if (elDeg < 0) {
+      flushPass();
+      continue;
+    }
 
-    if (elDeg >= 0) {
-      if (!inPass) {
-        inPass = true;
+    const sunAlt = getCachedSunAlt(dt);
+    const darkEnough = sunAlt < maxSunAltitudeDeg;
+    const sunlit = !requireSunlit || isSatelliteSunlit(pv.position, dt);
+
+    if (darkEnough && sunlit) {
+      const azDeg = (satellite.radiansToDegrees(look.azimuth) + 360) % 360;
+      const rangeKm = look.rangeSat;
+
+      if (!inVisiblePass) {
+        inVisiblePass = true;
         passStart = dt;
         passStartAz = azDeg;
         passMaxEl = elDeg;
         passMaxAz = azDeg;
         passMaxTime = dt;
         passMaxRange = rangeKm;
+        passMaxSunAlt = sunAlt;
       } else if (elDeg > passMaxEl) {
         passMaxEl = elDeg;
         passMaxAz = azDeg;
         passMaxTime = dt;
         passMaxRange = rangeKm;
+        passMaxSunAlt = sunAlt;
       }
-      lastAboveTime = dt;
-      lastAboveAz = azDeg;
-    } else if (inPass) {
-      if (passStart && passMaxTime && lastAboveTime && passMaxEl >= minElevationDeg) {
-        const durationSec = Math.max(
-          stepSec,
-          Math.round((lastAboveTime.getTime() - passStart.getTime()) / 1000),
-        );
-        passes.push({
-          name: tle.name,
-          startTime: passStart,
-          maxTime: passMaxTime,
-          endTime: lastAboveTime,
-          maxElevationDeg: Math.round(passMaxEl),
-          startAzimuthDeg: Math.round(passStartAz),
-          maxAzimuthDeg: Math.round(passMaxAz),
-          endAzimuthDeg: Math.round(lastAboveAz),
-          durationSec,
-          approxMagnitude: estimateIssMagnitude(passMaxRange, passMaxEl),
-        });
-      }
-      inPass = false;
-      passStart = null;
-      passMaxTime = null;
-      passMaxEl = -90;
+      lastVisibleTime = dt;
+      lastVisibleAz = azDeg;
+    } else {
+      flushPass();
     }
   }
 
+  flushPass();
   return passes;
 }

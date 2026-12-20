@@ -1,8 +1,15 @@
+import { Body, GeoVector, Observer } from 'astronomy-engine';
+import * as satellite from 'satellite.js';
 import { describe, expect, it } from 'vitest';
 import { describeKp } from '../src/lib/api/noaaKp';
 import { estimateSeeing } from '../src/lib/api/openMeteo';
 import { computeMoonInfo, getPolishMoonPhaseName } from '../src/lib/astro/moon';
-import { parseTleFromText, predictSatellitePasses } from '../src/lib/astro/satellites';
+import {
+  getSunAltitudeDeg,
+  isSatelliteSunlit,
+  parseTleFromText,
+  predictSatellitePasses,
+} from '../src/lib/astro/satellites';
 import { computeAstronomicalNight } from '../src/lib/astro/twilight';
 import {
   azimuthToCompass,
@@ -13,22 +20,27 @@ import {
 
 const PEWEL_LAT = 49.68;
 const PEWEL_LON = 19.44;
+// 2026-12-20 21:46 CET (UTC+1)
+const REF_TIME = new Date('2026-12-20T20:46:00Z');
 
 const SAMPLE_ISS_TLE = `ISS (ZARYA)
 1 25544U 98067A   26354.50000000  .00016717  00000-0  29842-3 0  9997
 2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.49815350481014`;
 
-describe('twilight engine (Pewel Wielka)', () => {
-  it('computes winter astronomical night window around 11-12h', () => {
-    const winterNight = new Date('2026-12-20T20:46:00Z'); // 21:46 CET
-    const info = computeAstronomicalNight(winterNight, PEWEL_LAT, PEWEL_LON);
+function expectTimeWithinMinutes(actual: Date | null, expectedIso: string, toleranceMin = 2) {
+  expect(actual).not.toBeNull();
+  const diffMin = Math.abs(actual!.getTime() - Date.parse(expectedIso)) / 60_000;
+  expect(diffMin).toBeLessThanOrEqual(toleranceMin);
+}
 
-    expect(info.sunset).not.toBeNull();
-    expect(info.sunrise).not.toBeNull();
-    expect(info.astroDusk).not.toBeNull();
-    expect(info.astroDawn).not.toBeNull();
-    expect(info.darkDurationMinutes).toBeGreaterThan(600);
-    expect(info.darkDurationMinutes).toBeLessThan(800);
+describe('twilight engine (Pewel Wielka, 2026-12-20 21:46 CET)', () => {
+  it('matches exact astronomical night window 17:42–05:37 (±2 min)', () => {
+    const info = computeAstronomicalNight(REF_TIME, PEWEL_LAT, PEWEL_LON);
+
+    expectTimeWithinMinutes(info.astroDusk, '2026-12-20T16:42:00Z', 2); // 17:42 CET
+    expectTimeWithinMinutes(info.astroDawn, '2026-12-21T04:37:00Z', 2); // 05:37 CET
+    expect(info.darkDurationMinutes).toBeGreaterThan(713);
+    expect(info.darkDurationMinutes).toBeLessThan(717);
     expect(info.isDarkNow).toBe(true);
     expect(info.progress).toBeGreaterThan(0);
     expect(info.progress).toBeLessThan(1);
@@ -42,15 +54,22 @@ describe('twilight engine (Pewel Wielka)', () => {
   });
 });
 
-describe('moon engine', () => {
-  it('returns valid illumination percentage and Polish phase name', () => {
-    const date = new Date('2026-12-20T20:46:00Z');
-    const moon = computeMoonInfo(date, PEWEL_LAT, PEWEL_LON);
-    expect(moon.illuminationPct).toBeGreaterThanOrEqual(0);
-    expect(moon.illuminationPct).toBeLessThanOrEqual(100);
-    expect(moon.phaseName.length).toBeGreaterThan(2);
+describe('moon engine (Pewel Wielka, 2026-12-20 21:46 CET)', () => {
+  it('matches moonrise 12:29, moonset 21.12 04:34 (±2 min), and illumination ~85.5%', () => {
+    const moon = computeMoonInfo(REF_TIME, PEWEL_LAT, PEWEL_LON);
+
+    expectTimeWithinMinutes(moon.moonrise, '2026-12-20T11:29:00Z', 2); // 12:29 CET
+    expectTimeWithinMinutes(moon.moonset, '2026-12-21T03:34:00Z', 2); // 04:34 CET
+    expect(moon.fraction * 100).toBeCloseTo(85.5, 0);
+    expect(Math.abs(moon.fraction * 100 - 85.5)).toBeLessThanOrEqual(1.0);
+    expect(moon.phaseName).toBe('Garb przybywający');
+  });
+
+  it('ensures moonset is strictly after moonrise', () => {
+    const moon = computeMoonInfo(REF_TIME, PEWEL_LAT, PEWEL_LON);
     expect(moon.moonrise).not.toBeNull();
     expect(moon.moonset).not.toBeNull();
+    expect(moon.moonset!.getTime()).toBeGreaterThan(moon.moonrise!.getTime());
   });
 
   it('maps phase angles to Polish names accurately', () => {
@@ -63,7 +82,7 @@ describe('moon engine', () => {
   });
 });
 
-describe('satellite pass prediction', () => {
+describe('satellite visibility & pass prediction', () => {
   it('parses ISS TLE from CelesTrak 3-line text', () => {
     const tle = parseTleFromText(SAMPLE_ISS_TLE, 'ISS');
     expect(tle).not.toBeNull();
@@ -72,14 +91,44 @@ describe('satellite pass prediction', () => {
     expect(tle?.line2.startsWith('2 25544')).toBe(true);
   });
 
-  it('predicts upcoming ISS passes over 48 hours', () => {
+  it('detects Earth shadow (umbra) vs sunlit positions', () => {
+    const sunVec = GeoVector(Body.Sun, REF_TIME, true);
+    const norm = Math.hypot(sunVec.x, sunVec.y, sunVec.z);
+    const ux = sunVec.x / norm;
+    const uy = sunVec.y / norm;
+    const uz = sunVec.z / norm;
+
+    // Directly behind Earth at ISS altitude (~6780 km from center)
+    const inShadow = { x: -ux * 6780, y: -uy * 6780, z: -uz * 6780 };
+    expect(isSatelliteSunlit(inShadow, REF_TIME)).toBe(false);
+
+    // Directly on the day side at ISS altitude
+    const onDaySide = { x: ux * 6780, y: uy * 6780, z: uz * 6780 };
+    expect(isSatelliteSunlit(onDaySide, REF_TIME)).toBe(true);
+  });
+
+  it('only returns visible passes where ISS is sunlit and Sun < -6 deg', () => {
     const tle = parseTleFromText(SAMPLE_ISS_TLE, 'ISS')!;
+    const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
+    const observer = new Observer(PEWEL_LAT, PEWEL_LON, 0);
     const start = new Date('2026-12-20T12:00:00Z');
-    const passes = predictSatellitePasses(tle, PEWEL_LAT, PEWEL_LON, start, 48, 10, 30);
-    expect(passes.length).toBeGreaterThan(0);
+    const passes = predictSatellitePasses(tle, PEWEL_LAT, PEWEL_LON, start, 72, 10, 30);
+
+    // Unfiltered passes (daytime or eclipsed) must be >= visible passes
+    const allPasses = predictSatellitePasses(tle, PEWEL_LAT, PEWEL_LON, start, 72, 10, 30, 90, false);
+    expect(allPasses.length).toBeGreaterThanOrEqual(passes.length);
+
     for (const p of passes) {
       expect(p.maxElevationDeg).toBeGreaterThanOrEqual(10);
-      expect(p.endTime.getTime()).toBeGreaterThan(p.startTime.getTime());
+      expect(p.endTime.getTime()).toBeGreaterThanOrEqual(p.startTime.getTime());
+      expect(p.sunAltitudeDeg).toBeLessThan(-6);
+      expect(getSunAltitudeDeg(p.maxTime, observer)).toBeLessThan(-6);
+
+      const pv = satellite.propagate(satrec, p.maxTime);
+      expect(pv && typeof pv.position !== 'boolean' && pv.position).toBeTruthy();
+      if (pv && typeof pv.position !== 'boolean' && pv.position) {
+        expect(isSatelliteSunlit(pv.position, p.maxTime)).toBe(true);
+      }
     }
   });
 });

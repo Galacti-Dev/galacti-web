@@ -31,7 +31,7 @@ export function IssBanner() {
     return passes[0] ?? null;
   }, [tle, location.lat, location.lon]);
 
-  let label = 'Przeloty ISS — brak przelotu >10° w 48h';
+  let label = 'Brak widocznego przelotu ISS (48h)';
   if (isLoading) {
     label = 'Obliczanie najbliższego przelotu ISS…';
   } else if (isError) {

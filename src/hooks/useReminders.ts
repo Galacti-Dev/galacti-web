@@ -14,6 +14,24 @@ function readReminders(): LaunchReminder[] {
   }
 }
 
+async function showLaunchNotification(title: string, body: string): Promise<void> {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    return;
+  }
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(title, {
+        body,
+        icon: '/favicon.svg',
+        tag: `galacti-launch-${title}`,
+      });
+    }
+  } catch {
+    // Never let notification errors break the reminder interval
+  }
+}
+
 export function useReminders() {
   const [reminders, setReminders] = useState<LaunchReminder[]>(readReminders);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -28,32 +46,35 @@ export function useReminders() {
 
   useEffect(() => {
     if (!feedback) return;
-    const t = window.setTimeout(() => setFeedback(null), 4000);
+    const t = window.setTimeout(() => setFeedback(null), 4500);
     return () => window.clearTimeout(t);
   }, [feedback]);
 
-  // Periodically check active reminders while the app tab is open
+  // Periodically check active reminders while the page is open
   useEffect(() => {
     if (reminders.length === 0) return;
     const id = window.setInterval(() => {
-      const nowMs = Date.now();
-      let changed = false;
-      const updated = reminders.map((r) => {
-        if (r.notified) return r;
-        const launchMs = Date.parse(r.net);
-        const triggerMs = launchMs - r.minutesBefore * 60_000;
-        if (Number.isFinite(launchMs) && nowMs >= triggerMs && nowMs < launchMs + 5 * 60_000) {
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification('Galacti — zbliża się start!', {
-              body: `${formatLaunchTitle(r.name)} za ok. ${r.minutesBefore} min`,
-            });
+      try {
+        const nowMs = Date.now();
+        let changed = false;
+        const updated = reminders.map((r) => {
+          if (r.notified) return r;
+          const launchMs = Date.parse(r.net);
+          const triggerMs = launchMs - r.minutesBefore * 60_000;
+          if (Number.isFinite(launchMs) && nowMs >= triggerMs && nowMs < launchMs + 5 * 60_000) {
+            void showLaunchNotification(
+              'Galacti — zbliża się start!',
+              `${formatLaunchTitle(r.name)} za ok. ${r.minutesBefore} min`,
+            );
+            changed = true;
+            return { ...r, notified: true };
           }
-          changed = true;
-          return { ...r, notified: true };
-        }
-        return r;
-      });
-      if (changed) setReminders(updated);
+          return r;
+        });
+        if (changed) setReminders(updated);
+      } catch {
+        // Keep interval alive
+      }
     }, 30_000);
 
     return () => window.clearInterval(id);
@@ -76,7 +97,7 @@ export function useReminders() {
       try {
         await Notification.requestPermission();
       } catch {
-        // Proceed with localStorage reminder even if permission prompt is dismissed
+        // Keep localStorage reminder even if prompt is dismissed
       }
     }
 
@@ -92,11 +113,15 @@ export function useReminders() {
     ]);
 
     if (typeof Notification === 'undefined') {
-      setFeedback('Zapisano lokalnie (przeglądarka nie wspiera Web Notifications).');
+      setFeedback('Zapisano lokalnie. Przeglądarka nie obsługuje powiadomień.');
     } else if (Notification.permission === 'denied') {
-      setFeedback('Zapisano lokalnie. Powiadomienia są zablokowane w ustawieniach przeglądarki.');
+      setFeedback(
+        'Zapisano lokalnie (powiadomienia są zablokowane w ustawieniach przeglądarki).',
+      );
     } else {
-      setFeedback(`Ustawiono przypomnienie ${minutesBefore} min przed startem.`);
+      setFeedback(
+        `Zapisano przypomnienie (${minutesBefore} min przed startem) — działa, gdy strona jest otwarta.`,
+      );
     }
   };
 

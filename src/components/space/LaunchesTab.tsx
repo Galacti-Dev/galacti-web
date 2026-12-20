@@ -66,6 +66,10 @@ export function LaunchesTab() {
 
   return (
     <div className="space-y-3">
+      <p className="text-[12px] text-[var(--g-on-surface-variant)]">
+        Przypomnienie działa, gdy strona jest otwarta.
+      </p>
+
       {feedback && (
         <div
           role="status"

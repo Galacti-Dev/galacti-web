@@ -1,9 +1,19 @@
-import { Search, Star } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CatalogRow } from '../components/catalogs/CatalogRow';
+import { JournalTab } from '../components/catalogs/JournalTab';
+import { ObjectDetailModal } from '../components/catalogs/ObjectDetailModal';
 import { Card } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
 import { PillTabs } from '../components/ui/PillTabs';
 import catalogRaw from '../data/catalog.json';
+import { useFavorites } from '../hooks/useFavorites';
+import { useLocation } from '../hooks/useLocation';
+import {
+  computeCatalogItem,
+  computeNightWindowBounds,
+  type CatalogComputedItem,
+} from '../lib/astro/catalog';
 import type { CatalogItem } from '../types';
 
 type CatalogTab = 'katalog' | 'dziennik';
@@ -12,17 +22,42 @@ type CatalogFilter = 'visible' | 'Messier' | 'Caldwell' | 'SolarSystem' | 'favor
 const catalogItems = catalogRaw as CatalogItem[];
 
 export function CatalogsPage() {
+  const { location } = useLocation();
+  const { isFavorite, toggleFavorite } = useFavorites();
+
   const [tab, setTab] = useState<CatalogTab>('katalog');
-  const [filter, setFilter] = useState<CatalogFilter>('Messier');
+  const [filter, setFilter] = useState<CatalogFilter>('visible');
   const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [prefillObject, setPrefillObject] = useState<{ id: string; name: string } | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  // Recompute catalog ephemeris once per minute for smooth performance
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const minuteBucket = Math.floor(now.getTime() / 60_000);
+
+  const computedCatalog = useMemo(() => {
+    const refDate = new Date(minuteBucket * 60_000);
+    const { start, end } = computeNightWindowBounds(refDate);
+    return catalogItems.map((item) =>
+      computeCatalogItem(item, refDate, location.lat, location.lon, start, end, 25),
+    );
+  }, [minuteBucket, location.lat, location.lon]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalogItems.filter((item) => {
+    const list = computedCatalog.filter((entry) => {
+      const { item, horizontal } = entry;
+      if (filter === 'visible' && horizontal.altitudeDeg <= 0) return false;
       if (filter === 'Messier' && item.catalog !== 'Messier') return false;
       if (filter === 'Caldwell' && item.catalog !== 'Caldwell') return false;
       if (filter === 'SolarSystem' && item.catalog !== 'SolarSystem') return false;
-      if (filter === 'favorites' && !item.defaultFavorite) return false;
+      if (filter === 'favorites' && !isFavorite(item.id)) return false;
+
       if (q) {
         return (
           item.id.toLowerCase().includes(q) ||
@@ -33,7 +68,31 @@ export function CatalogsPage() {
       }
       return true;
     });
-  }, [filter, query]);
+
+    // Sort "Widoczne teraz" descending by current altitude (matches 04-katalogi.png)
+    if (filter === 'visible' || filter === 'favorites') {
+      return [...list].sort(
+        (a, b) => b.horizontal.altitudeDeg - a.horizontal.altitudeDeg,
+      );
+    }
+
+    return list;
+  }, [computedCatalog, filter, query, isFavorite]);
+
+  const selectedEntry = useMemo(
+    () => (selectedId ? computedCatalog.find((e) => e.item.id === selectedId) ?? null : null),
+    [selectedId, computedCatalog],
+  );
+
+  const handleSelect = useCallback((entry: CatalogComputedItem) => {
+    setSelectedId(entry.item.id);
+  }, []);
+
+  const handleLogObservation = useCallback((objectId: string, objectName: string) => {
+    setSelectedId(null);
+    setPrefillObject({ id: objectId, name: objectName });
+    setTab('dziennik');
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -94,56 +153,44 @@ export function CatalogsPage() {
             </FilterChip>
           </div>
 
-          <p className="font-mono-tabular text-[12px] text-[var(--g-on-surface-variant)]">
-            {filtered.length} / {catalogItems.length} obiektów (efemerydy Alt/Az i wykresy w Etapie 4)
-          </p>
-
-          <div className="space-y-3">
-            {filtered.slice(0, 12).map((item) => (
-              <Card
-                key={item.id}
-                variant="list"
-                className="flex items-center gap-3.5 px-4 py-3.5"
-              >
-                <div className="font-mono-tabular flex h-12 w-14 shrink-0 items-center justify-center rounded-[14px] bg-[var(--g-surface-container-high)] text-[14px] font-semibold text-[var(--g-on-surface)]">
-                  {item.id}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[16px] font-bold text-[var(--g-on-surface)]">
-                    {item.name}
-                  </p>
-                  <p className="truncate text-[13px] text-[var(--g-on-surface-variant)]">
-                    {item.objectType} • {item.constellation}
-                  </p>
-                </div>
-                <div className="hidden shrink-0 text-right sm:block">
-                  <p className="font-mono-tabular text-[13px] text-[var(--g-on-surface)]">
-                    {item.magnitude.toFixed(1)} mag
-                  </p>
-                  <p className="text-[11px] text-[var(--g-on-surface-variant)]">
-                    RA {item.raHours.toFixed(1)}h
-                  </p>
-                </div>
-                <Star
-                  className={`h-5 w-5 shrink-0 ${
-                    item.defaultFavorite
-                      ? 'fill-[var(--g-on-surface)] text-[var(--g-on-surface)]'
-                      : 'text-[var(--g-on-surface-variant)]'
-                  }`}
+          {filtered.length === 0 ? (
+            <Card variant="card" className="p-6 text-center">
+              <p className="text-[15px] font-semibold text-[var(--g-on-surface)]">
+                Brak obiektów spełniających kryteria
+              </p>
+              <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
+                Spróbuj zmienić filtr lub wyszukiwaną frazę.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map((entry) => (
+                <CatalogRow
+                  key={entry.item.id}
+                  entry={entry}
+                  favorite={isFavorite(entry.item.id)}
+                  onToggleFavorite={toggleFavorite}
+                  onSelect={handleSelect}
                 />
-              </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
+
+          <ObjectDetailModal
+            entry={selectedEntry}
+            now={now}
+            timeZone={location.timezone ?? 'Europe/Warsaw'}
+            favorite={selectedEntry ? isFavorite(selectedEntry.item.id) : false}
+            onClose={() => setSelectedId(null)}
+            onToggleFavorite={toggleFavorite}
+            onLogObservation={handleLogObservation}
+          />
         </>
       ) : (
-        <Card variant="card" className="p-6">
-          <h2 className="text-[18px] font-bold text-[var(--g-on-surface)]">
-            Dziennik Obserwacji
-          </h2>
-          <p className="mt-2 text-[14px] text-[var(--g-on-surface-variant)]">
-            Pełny dziennik obserwacji z zapisem w localStorage (dodawanie, edycja, filtrowanie, eksport JSON) zostanie wdrożony w Etapie 4.
-          </p>
-        </Card>
+        <JournalTab
+          prefillObject={prefillObject}
+          onClearPrefill={() => setPrefillObject(null)}
+        />
       )}
     </div>
   );

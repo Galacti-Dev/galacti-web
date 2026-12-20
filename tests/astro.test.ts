@@ -1,8 +1,10 @@
 import { Body, GeoVector, Observer } from 'astronomy-engine';
 import * as satellite from 'satellite.js';
 import { describe, expect, it } from 'vitest';
+import { parseApodJson, parseApodRss } from '../src/lib/api/nasaApod';
 import { describeKp, parseNoaaKpPayload } from '../src/lib/api/noaaKp';
 import { estimateSeeing } from '../src/lib/api/openMeteo';
+import { computeCatalogItem, raDecToAltAz } from '../src/lib/astro/catalog';
 import { computeMoonInfo, getPolishMoonPhaseName } from '../src/lib/astro/moon';
 import {
   getSunAltitudeDeg,
@@ -225,10 +227,15 @@ describe('selectBestIssPass', () => {
 describe('format helpers', () => {
   it('converts azimuth to compass direction', () => {
     expect(azimuthToCompass(0)).toBe('N');
+    expect(azimuthToCompass(45)).toBe('NE');
     expect(azimuthToCompass(90)).toBe('E');
+    expect(azimuthToCompass(135)).toBe('SE');
     expect(azimuthToCompass(180)).toBe('S');
+    expect(azimuthToCompass(225)).toBe('SW');
     expect(azimuthToCompass(270)).toBe('W');
     expect(azimuthToCompass(315)).toBe('NW');
+    expect(azimuthToCompass(360)).toBe('N');
+    expect(azimuthToCompass(-90)).toBe('W');
   });
 
   it('formats durations, countdowns, relative hours, and launch titles', () => {
@@ -239,5 +246,103 @@ describe('format helpers', () => {
     expect(formatLaunchTitle('Long March 8A | SatNet LEO Group')).toBe(
       'Long March 8A • SatNet LEO Group',
     );
+  });
+});
+
+describe('APOD JSON and RSS parsers', () => {
+  it('parses NASA APOD JSON response strictly', () => {
+    const apod = parseApodJson({
+      title: 'Solstice Sunsets',
+      date: '2026-12-20',
+      explanation: 'Monthly sunset directions.',
+      url: 'https://apod.nasa.gov/apod/image/test.jpg',
+      hdurl: 'https://apod.nasa.gov/apod/image/test_hd.jpg',
+      media_type: 'image',
+      copyright: 'Aaron Wilhelm',
+    });
+    expect(apod.title).toBe('Solstice Sunsets');
+    expect(apod.source).toBe('nasa-api');
+    expect(apod.hdurl).toContain('test_hd.jpg');
+    expect(() => parseApodJson({ date: '2026-12-20' })).toThrow();
+  });
+
+  it('parses official NASA APOD Basic RSS XML feed', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:apod="https://science.nasa.gov/apod/">
+  <channel>
+    <item>
+      <title>Solstice: A Year of California Sunsets</title>
+      <pubDate>Sun, 20 Dec 2026 05:05:00 +0000</pubDate>
+      <apod:hdurl>https://assets.science.nasa.gov/SunsetsCal.jpg</apod:hdurl>
+      <apod:copyright><![CDATA[<a href="https://example.com">Aaron Wilhelm</a>]]></apod:copyright>
+      <apod:explanation><![CDATA[<strong>Explanation:</strong> Does the Sun always set in the same direction?]]></apod:explanation>
+    </item>
+  </channel>
+</rss>`;
+    const apod = parseApodRss(xml);
+    expect(apod.title).toBe('Solstice: A Year of California Sunsets');
+    expect(apod.date).toBe('2026-12-20');
+    expect(apod.url).toBe('https://assets.science.nasa.gov/SunsetsCal.jpg');
+    expect(apod.copyright).toBe('Aaron Wilhelm');
+    expect(apod.explanation).toBe('Does the Sun always set in the same direction?');
+    expect(apod.source).toBe('nasa-rss');
+    expect(() => parseApodRss('<rss><channel></channel></rss>')).toThrow();
+  });
+});
+
+describe('catalog RA/Dec -> Alt/Az and curve calculation', () => {
+  it('places Polaris near observer latitude and due North', () => {
+    // Polaris J2000: RA ~2.5303h, Dec ~89.2641°
+    const hor = raDecToAltAz(2.5303, 89.2641, REF_TIME, PEWEL_LAT, PEWEL_LON);
+    expect(Math.abs(hor.altitudeDeg - PEWEL_LAT)).toBeLessThan(1.5);
+    expect(hor.compass).toBe('N');
+  });
+
+  it('computes night altitude curve and live planet coordinates', () => {
+    const m34 = computeCatalogItem(
+      {
+        id: 'M34',
+        name: 'Gromada M34',
+        objectType: 'Gromada otwarta',
+        constellation: 'Perseusz',
+        catalog: 'Messier',
+        raHours: 2.7,
+        decDegrees: 42.7833,
+        magnitude: 5.5,
+        angularMajorArcmin: 35,
+        angularMinorArcmin: 35,
+        positionAngleDeg: 0,
+        defaultFavorite: false,
+      },
+      REF_TIME,
+      PEWEL_LAT,
+      PEWEL_LON,
+    );
+    expect(m34.curve.length).toBe(25);
+    expect(m34.culminationAltDeg).toBeGreaterThanOrEqual(m34.horizontal.altitudeDeg - 1);
+    expect(m34.horizontal.altitudeDeg).toBeGreaterThan(50);
+
+    const jupiter = computeCatalogItem(
+      {
+        id: 'JUP',
+        name: 'Jowisz',
+        objectType: 'Planeta',
+        constellation: 'Układ Słoneczny',
+        catalog: 'SolarSystem',
+        raHours: 0,
+        decDegrees: 0,
+        magnitude: -2.6,
+        angularMajorArcmin: 0.78,
+        angularMinorArcmin: 0.73,
+        positionAngleDeg: 0,
+        defaultFavorite: true,
+        planet: 'jupiter',
+      },
+      REF_TIME,
+      PEWEL_LAT,
+      PEWEL_LON,
+    );
+    expect(jupiter.equatorial.raHours).toBeGreaterThan(0);
+    expect(jupiter.equatorial.magnitude).toBeLessThan(0);
   });
 });

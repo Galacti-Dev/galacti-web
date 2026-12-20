@@ -13,6 +13,14 @@
       "destination": "/api/proxy?service=noaa"
     },
     {
+      "source": "/api/proxy/apod-rss",
+      "destination": "/api/proxy?service=apod-rss"
+    },
+    {
+      "source": "/api/proxy/apod",
+      "destination": "/api/proxy?service=apod"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }

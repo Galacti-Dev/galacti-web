@@ -19,7 +19,7 @@ const RADIUS_CLASS: Record<CardVariant, string> = {
 const TONE_CLASS: Record<CardTone, string> = {
   default: 'bg-[var(--g-surface-container)]',
   high: 'bg-[var(--g-surface-container-high)]',
-  low: 'bg-[var(--g-surface-container-low)]',
+  low: 'bg-[var(--g-surface-low)]',
 };
 
 export function Card({

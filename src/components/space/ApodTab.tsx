@@ -1,17 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, ImageOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { fetchNasaApod } from '../../lib/api/nasaApod';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function ApodTab() {
+  const [imgFailed, setImgFailed] = useState(false);
   const { data: apod, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['nasa-apod'],
     queryFn: fetchNasaApod,
     staleTime: 60 * 60 * 1000,
     retry: 1,
   });
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [apod?.url]);
 
   if (isLoading) {
     return (
@@ -35,7 +41,7 @@ export function ApodTab() {
         message={
           error instanceof Error
             ? error.message
-            : 'Sprawdź połączenie lub ustaw własny klucz VITE_NASA_API_KEY w pliku .env.'
+            : 'Brak odpowiedzi z serwera NASA APOD i kanału RSS. Spróbuj ponownie za chwilę.'
         }
         onRetry={() => refetch()}
       />
@@ -53,11 +59,17 @@ export function ApodTab() {
             className="h-full w-full border-0"
           />
         </div>
+      ) : imgFailed ? (
+        <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 bg-[var(--g-surface-container-high)] px-4 text-center text-[13px] text-[var(--g-on-surface-variant)]">
+          <ImageOff className="h-6 w-6 opacity-60" />
+          <span>Nie udało się wczytać zdjęcia z serwera NASA. Użyj linku „Pełna rozdzielczość”.</span>
+        </div>
       ) : (
         <div className="w-full overflow-hidden bg-[var(--g-surface-container-high)]">
           <img
             src={apod.url}
             alt={apod.title}
+            onError={() => setImgFailed(true)}
             className="max-h-[70vh] w-full object-cover"
           />
         </div>

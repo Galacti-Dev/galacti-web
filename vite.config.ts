@@ -1,12 +1,17 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  worker: {
-    format: 'es',
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '');
+  const nasaKey = env.NASA_API_KEY?.trim() || 'DEMO_KEY';
+
+  return {
+    plugins: [react(), tailwindcss()],
+    worker: {
+      format: 'es',
+    },
   server: {
     port: 5173,
     host: true,
@@ -26,10 +31,21 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/proxy\/noaa/, ''),
       },
+      '/api/proxy/apod-rss': {
+        target: 'https://science.nasa.gov',
+        changeOrigin: true,
+        rewrite: () => '/feed/apod-basic/',
+      },
+      '/api/proxy/apod': {
+        target: 'https://api.nasa.gov',
+        changeOrigin: true,
+        rewrite: () => `/planetary/apod?api_key=${encodeURIComponent(nasaKey)}`,
+      },
     },
   },
-  test: {
-    environment: 'node',
-    globals: true,
-  },
+    test: {
+      environment: 'node',
+      globals: true,
+    },
+  };
 });

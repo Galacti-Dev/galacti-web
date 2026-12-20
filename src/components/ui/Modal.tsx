@@ -43,7 +43,7 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`flex max-h-[90dvh] w-full flex-col rounded-t-[28px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-low)] sm:rounded-[28px] ${maxWidthClass}`}
+        className={`flex max-h-[90dvh] w-full flex-col rounded-t-[28px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-low)] sm:rounded-[28px] ${maxWidthClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--g-outline-variant)] px-6 py-5">

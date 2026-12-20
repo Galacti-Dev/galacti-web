@@ -1,6 +1,10 @@
 import { BookPlus, LineChart, Star } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import type { CatalogComputedItem } from '../../lib/astro/catalog';
+import {
+  computeDetailedCatalogItem,
+  type CatalogComputedItem,
+} from '../../lib/astro/catalog';
 import { formatTime } from '../../lib/format';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
@@ -9,6 +13,8 @@ import { AltitudeChart } from './AltitudeCharts';
 interface ObjectDetailModalProps {
   entry: CatalogComputedItem | null;
   now: Date;
+  lat: number;
+  lon: number;
   timeZone: string;
   favorite: boolean;
   onClose: () => void;
@@ -34,15 +40,33 @@ function formatDec(decDeg: number): string {
 export function ObjectDetailModal({
   entry,
   now,
+  lat,
+  lon,
   timeZone,
   favorite,
   onClose,
   onToggleFavorite,
   onLogObservation,
 }: ObjectDetailModalProps) {
-  if (!entry) return null;
+  const detailed = useMemo(() => {
+    if (!entry) return null;
+    return computeDetailedCatalogItem(entry.item, now, lat, lon);
+  }, [entry, now, lat, lon]);
 
-  const { item, equatorial, horizontal, curve, riseTime, culminationTime, culminationAltDeg, setTime, isCircumpolar, neverRises } = entry;
+  if (!detailed) return null;
+
+  const {
+    item,
+    equatorial,
+    horizontal,
+    curve,
+    riseTime,
+    culminationTime,
+    culminationAltDeg,
+    setTime,
+    isCircumpolar,
+    neverRises,
+  } = detailed;
 
   const sizeText =
     item.angularMajorArcmin === item.angularMinorArcmin
@@ -50,9 +74,9 @@ export function ObjectDetailModal({
       : `${item.angularMajorArcmin.toFixed(1)}′ × ${item.angularMinorArcmin.toFixed(1)}′`;
 
   const riseLabel = isCircumpolar
-    ? 'Całą noc'
+    ? 'Okołobiegunowy'
     : neverRises
-      ? 'Brak'
+      ? 'Nie wschodzi'
       : formatTime(riseTime, timeZone);
 
   const setLabel = isCircumpolar
@@ -103,7 +127,7 @@ export function ObjectDetailModal({
 
         {/* Altitude chart */}
         <Card variant="card" tone="default" className="p-4">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-[var(--g-on-surface)]">
               Wysokość w nocy
             </span>
@@ -115,22 +139,22 @@ export function ObjectDetailModal({
         </Card>
 
         {/* Rise / Culmination / Set + RA/Dec */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <Card variant="small" tone="default" className="p-3">
+        <div className="grid grid-cols-3 gap-2">
+          <Card variant="small" tone="default" className="min-w-0 p-2.5 sm:p-3">
             <p className="text-[11px] text-[var(--g-on-surface-variant)]">Wschód</p>
-            <p className="font-mono-tabular mt-1 text-[13px] font-semibold text-[var(--g-on-surface)]">
+            <p className="mt-1 break-words text-[11px] font-semibold leading-snug text-[var(--g-on-surface)] sm:text-[13px]">
               {riseLabel}
             </p>
           </Card>
-          <Card variant="small" tone="default" className="p-3">
+          <Card variant="small" tone="default" className="min-w-0 p-2.5 sm:p-3">
             <p className="text-[11px] text-[var(--g-on-surface-variant)]">Kulminacja</p>
-            <p className="font-mono-tabular mt-1 text-[13px] font-semibold text-[var(--g-on-surface)]">
+            <p className="font-mono-tabular mt-1 text-[11.5px] font-semibold leading-snug text-[var(--g-on-surface)] sm:text-[13px]">
               {formatTime(culminationTime, timeZone)} ({Math.round(culminationAltDeg)}°)
             </p>
           </Card>
-          <Card variant="small" tone="default" className="p-3">
+          <Card variant="small" tone="default" className="min-w-0 p-2.5 sm:p-3">
             <p className="text-[11px] text-[var(--g-on-surface-variant)]">Zachód</p>
-            <p className="font-mono-tabular mt-1 text-[13px] font-semibold text-[var(--g-on-surface)]">
+            <p className="mt-1 break-words text-[11px] font-semibold leading-snug text-[var(--g-on-surface)] sm:text-[13px]">
               {setLabel}
             </p>
           </Card>

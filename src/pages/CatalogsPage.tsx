@@ -42,7 +42,7 @@ export function CatalogsPage() {
 
   const computedCatalog = useMemo(() => {
     const refDate = new Date(minuteBucket * 60_000);
-    const { start, end } = computeNightWindowBounds(refDate);
+    const { start, end } = computeNightWindowBounds(refDate, location.lat, location.lon);
     return catalogItems.map((item) =>
       computeCatalogItem(item, refDate, location.lat, location.lon, start, end, 25),
     );
@@ -179,6 +179,8 @@ export function CatalogsPage() {
           <ObjectDetailModal
             entry={selectedEntry}
             now={now}
+            lat={location.lat}
+            lon={location.lon}
             timeZone={location.timezone ?? 'Europe/Warsaw'}
             favorite={selectedEntry ? isFavorite(selectedEntry.item.id) : false}
             onClose={() => setSelectedId(null)}

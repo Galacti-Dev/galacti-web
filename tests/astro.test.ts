@@ -4,8 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { parseApodJson, parseApodRss } from '../src/lib/api/nasaApod';
 import { describeKp, parseNoaaKpPayload } from '../src/lib/api/noaaKp';
 import { estimateSeeing } from '../src/lib/api/openMeteo';
-import { computeCatalogItem, raDecToAltAz } from '../src/lib/astro/catalog';
+import {
+  angularSeparationDeg,
+  computeCatalogItem,
+  computeDetailedCatalogItem,
+  computeNightWindowBounds,
+  raDecToAltAz,
+} from '../src/lib/astro/catalog';
+import { calculateExposure } from '../src/lib/astro/exposure';
 import { computeMoonInfo, getPolishMoonPhaseName } from '../src/lib/astro/moon';
+import { generateSessionPlan, OPTICS_PRESETS } from '../src/lib/astro/sessionPlanner';
+import catalogRaw from '../src/data/catalog.json';
+import type { CatalogItem } from '../src/types';
 import {
   getSunAltitudeDeg,
   isSatelliteSunlit,
@@ -344,5 +354,111 @@ describe('catalog RA/Dec -> Alt/Az and curve calculation', () => {
     );
     expect(jupiter.equatorial.raHours).toBeGreaterThan(0);
     expect(jupiter.equatorial.magnitude).toBeLessThan(0);
+  });
+
+  it('uses sunset-to-sunrise night window and dense ~5min sampling for detail view', () => {
+    const { start, end } = computeNightWindowBounds(REF_TIME, PEWEL_LAT, PEWEL_LON);
+    expectTimeWithinMinutes(start, '2026-12-20T14:43:00Z', 2); // 15:43 CET sunset
+    expectTimeWithinMinutes(end, '2026-12-21T06:36:00Z', 2); // 07:36 CET sunrise
+
+    const c14 = (catalogRaw as CatalogItem[]).find((c) => c.id === 'C14')!;
+    const detailed = computeDetailedCatalogItem(c14, REF_TIME, PEWEL_LAT, PEWEL_LON);
+    expect(detailed.curve.length).toBeGreaterThan(150);
+    expect(detailed.isCircumpolar).toBe(true);
+  });
+});
+
+describe('exposure calculator (1:1 port of exposure_calculator.dart)', () => {
+  it('matches exact Dart formula for 24mm f/2.8 APS-C at equator (balanced 2x)', () => {
+    const res = calculateExposure({
+      focalLengthMm: 24,
+      apertureFNumber: 2.8,
+      pixelSizeUm: 3.76,
+      sensorWidthMm: 23.5,
+      declinationDeg: 0,
+      tolerance: 'balanced',
+    });
+
+    // t_NPF = 2 * (16.9*2.8 + 0.1*24 + 13.7*3.76) / (24 * 1) = 8.436s
+    expect(res.npfSeconds).toBeCloseTo(8.436, 2);
+    // crop = 36 / 23.5 = 1.5319; rule500 = 500 / (24 * crop) = 13.6s
+    expect(res.cropFactor).toBeCloseTo(1.5319, 3);
+    expect(res.rule500Seconds).toBeCloseTo(13.6, 1);
+    // scale = 206.264806 * 3.76 / 24 = 32.315"/px
+    expect(res.imageScaleArcsecPerPx).toBeCloseTo(32.315, 2);
+    // drift = 15.041067 * 1 * 8.436 / 32.315 = 3.927 px
+    expect(res.npfTrailPixels).toBeCloseTo(3.927, 2);
+  });
+
+  it('scales NPF with sharpness tolerance and declination', () => {
+    const strict = calculateExposure({
+      focalLengthMm: 50,
+      apertureFNumber: 1.8,
+      pixelSizeUm: 5.9,
+      sensorWidthMm: 36,
+      declinationDeg: 0,
+      tolerance: 'strict',
+    });
+    const relaxed = calculateExposure({
+      focalLengthMm: 50,
+      apertureFNumber: 1.8,
+      pixelSizeUm: 5.9,
+      sensorWidthMm: 36,
+      declinationDeg: 0,
+      tolerance: 'relaxed',
+    });
+    const highDec = calculateExposure({
+      focalLengthMm: 50,
+      apertureFNumber: 1.8,
+      pixelSizeUm: 5.9,
+      sensorWidthMm: 36,
+      declinationDeg: 60,
+      tolerance: 'strict',
+    });
+    expect(relaxed.npfSeconds).toBeCloseTo(strict.npfSeconds * 3, 4);
+    expect(highDec.npfSeconds).toBeCloseTo(strict.npfSeconds * 2, 4);
+    expect(strict.cropFactor).toBe(1);
+    expect(strict.rule500Seconds).toBe(10);
+  });
+});
+
+describe('session planner (port of session_planner.dart)', () => {
+  it('computes angular separation accurately', () => {
+    expect(
+      angularSeparationDeg({ raHours: 0, decDeg: 0 }, { raHours: 6, decDeg: 0 }),
+    ).toBeCloseTo(90, 4);
+    expect(
+      angularSeparationDeg({ raHours: 0, decDeg: 90 }, { raHours: 12, decDeg: -90 }),
+    ).toBeCloseTo(180, 4);
+    expect(
+      angularSeparationDeg({ raHours: 5.5, decDeg: -5.4 }, { raHours: 5.5, decDeg: -5.4 }),
+    ).toBeCloseTo(0, 4);
+  });
+
+  it('generates scored chronologically ordered plan for Pewel Wielka', () => {
+    const plan = generateSessionPlan({
+      candidates: catalogRaw as CatalogItem[],
+      referenceTime: REF_TIME,
+      lat: PEWEL_LAT,
+      lon: PEWEL_LON,
+      bortle: 4,
+      mode: 'visual',
+      optics: OPTICS_PRESETS[1],
+      maxTargets: 12,
+    });
+    expect(plan.targets.length).toBeGreaterThan(0);
+    expect(plan.targets.length).toBeLessThanOrEqual(12);
+    expect(plan.usingNauticalFallback).toBe(false);
+    for (let i = 1; i < plan.targets.length; i++) {
+      expect(plan.targets[i].bestWindowEnd.getTime()).toBeGreaterThanOrEqual(
+        plan.targets[i - 1].bestWindowEnd.getTime(),
+      );
+    }
+    for (const t of plan.targets) {
+      expect(t.item.isMoon).not.toBe(true);
+      expect(t.score).toBeGreaterThanOrEqual(1);
+      expect(t.score).toBeLessThanOrEqual(100);
+      expect(t.maxAltitudeDeg).toBeGreaterThanOrEqual(20);
+    }
   });
 });

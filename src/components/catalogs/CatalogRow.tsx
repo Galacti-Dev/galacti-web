@@ -43,7 +43,7 @@ export const CatalogRow = memo(function CatalogRow({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex w-[108px] shrink-0 flex-col items-end gap-1 sm:w-[120px]">
           <p className="font-mono-tabular whitespace-nowrap text-[10.5px] font-medium text-[var(--g-on-surface)] sm:text-[12px]">
             {equatorial.magnitude.toFixed(1)} mag • {altRounded}° {horizontal.compass}
           </p>

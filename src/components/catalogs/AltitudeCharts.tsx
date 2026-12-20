@@ -9,8 +9,8 @@ interface AltitudeSparklineProps {
 
 export function AltitudeSparkline({
   curve,
-  width = 88,
-  height = 28,
+  width = 76,
+  height = 24,
 }: AltitudeSparklineProps) {
   if (curve.length < 2) return null;
 
@@ -62,13 +62,34 @@ interface AltitudeChartProps {
   curve: AltitudePoint[];
   now: Date;
   timeZone: string;
+  cursorMs?: number | null;
+  onCursorChange?: (ms: number) => void;
 }
 
-export function AltitudeChart({ curve, now, timeZone }: AltitudeChartProps) {
+function getFullHourTicks(startMs: number, endMs: number): Date[] {
+  const ticks: Date[] = [];
+  const hourMs = 3600_000;
+  const firstFullHour = Math.ceil(startMs / hourMs) * hourMs;
+  const spanHours = (endMs - startMs) / hourMs;
+  const stepHours = spanHours > 14 ? 4 : spanHours > 9 ? 3 : 2;
+
+  for (let ms = firstFullHour; ms <= endMs; ms += stepHours * hourMs) {
+    ticks.push(new Date(ms));
+  }
+  return ticks;
+}
+
+export function AltitudeChart({
+  curve,
+  now,
+  timeZone,
+  cursorMs,
+  onCursorChange,
+}: AltitudeChartProps) {
   if (curve.length < 2) return null;
 
   const width = 460;
-  const height = 210;
+  const height = 215;
   const padLeft = 34;
   const padRight = 14;
   const padTop = 16;
@@ -80,45 +101,68 @@ export function AltitudeChart({ curve, now, timeZone }: AltitudeChartProps) {
   const endMs = curve[curve.length - 1].time.getTime();
   const spanMs = Math.max(1, endMs - startMs);
 
-  const mapX = (t: Date) => padLeft + ((t.getTime() - startMs) / spanMs) * innerW;
+  const mapX = (ms: number) => padLeft + ((ms - startMs) / spanMs) * innerW;
   const mapY = (alt: number) => {
     const clamped = Math.max(-20, Math.min(90, alt));
     return padTop + innerH - ((clamped + 20) / 110) * innerH;
   };
 
-  const linePath = curve
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${mapX(pt.time).toFixed(1)} ${mapY(pt.altitudeDeg).toFixed(1)}`)
-    .join(' ');
-
-  const horizonY = mapY(0);
-  const nowInWindow = now.getTime() >= startMs && now.getTime() <= endMs;
-  const nowX = mapX(now);
-
-  // Interpolate altitude at `now` for the marker dot
-  let nowAlt = curve[0].altitudeDeg;
-  if (nowInWindow) {
+  const interpolateAlt = (ms: number): number => {
+    if (ms <= startMs) return curve[0].altitudeDeg;
+    if (ms >= endMs) return curve[curve.length - 1].altitudeDeg;
     for (let i = 0; i < curve.length - 1; i++) {
       const a = curve[i];
       const b = curve[i + 1];
-      if (now.getTime() >= a.time.getTime() && now.getTime() <= b.time.getTime()) {
-        const frac =
-          (now.getTime() - a.time.getTime()) /
-          Math.max(1, b.time.getTime() - a.time.getTime());
-        nowAlt = a.altitudeDeg + frac * (b.altitudeDeg - a.altitudeDeg);
-        break;
+      if (ms >= a.time.getTime() && ms <= b.time.getTime()) {
+        const frac = (ms - a.time.getTime()) / Math.max(1, b.time.getTime() - a.time.getTime());
+        return a.altitudeDeg + frac * (b.altitudeDeg - a.altitudeDeg);
       }
     }
-  }
+    return curve[0].altitudeDeg;
+  };
+
+  const linePath = curve
+    .map(
+      (pt, i) =>
+        `${i === 0 ? 'M' : 'L'} ${mapX(pt.time.getTime()).toFixed(1)} ${mapY(pt.altitudeDeg).toFixed(1)}`,
+    )
+    .join(' ');
+
+  const horizonY = mapY(0);
+  const nowMs = now.getTime();
+  const nowInWindow = nowMs >= startMs && nowMs <= endMs;
+  const activeMs =
+    cursorMs !== undefined && cursorMs !== null
+      ? Math.max(startMs, Math.min(endMs, cursorMs))
+      : nowInWindow
+        ? nowMs
+        : null;
 
   const yTicks = [0, 30, 60, 90];
-  const xTickIndices = [0, Math.floor((curve.length - 1) / 3), Math.floor(((curve.length - 1) * 2) / 3), curve.length - 1];
+  const xTicks = getFullHourTicks(startMs, endMs);
+
+  const handlePointer = (clientX: number, rect: DOMRect) => {
+    if (!onCursorChange) return;
+    const svgX = ((clientX - rect.left) / Math.max(1, rect.width)) * width;
+    const frac = Math.max(0, Math.min(1, (svgX - padLeft) / innerW));
+    onCursorChange(startMs + frac * spanMs);
+  };
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="h-auto w-full"
+      className={`h-auto w-full ${onCursorChange ? 'cursor-crosshair touch-none select-none' : ''}`}
       role="img"
       aria-label="Wykres wysokości obiektu nad horyzontem"
+      onPointerDown={(e) => {
+        if (!onCursorChange) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        handlePointer(e.clientX, e.currentTarget.getBoundingClientRect());
+      }}
+      onPointerMove={(e) => {
+        if (!onCursorChange || e.buttons === 0) return;
+        handlePointer(e.clientX, e.currentTarget.getBoundingClientRect());
+      }}
     >
       {/* Horizontal gridlines */}
       {yTicks.map((deg) => {
@@ -148,15 +192,43 @@ export function AltitudeChart({ curve, now, timeZone }: AltitudeChartProps) {
         );
       })}
 
-      {/* Now vertical marker */}
-      {nowInWindow && (
+      {/* Full-hour vertical ticks */}
+      {xTicks.map((tick) => {
+        const x = mapX(tick.getTime());
+        return (
+          <g key={tick.getTime()}>
+            <line
+              x1={x}
+              y1={padTop}
+              x2={x}
+              y2={height - padBottom}
+              stroke="var(--g-outline-variant)"
+              strokeWidth="0.75"
+              strokeDasharray="2 4"
+            />
+            <text
+              x={x}
+              y={height - 8}
+              textAnchor="middle"
+              fill="var(--g-on-surface-variant)"
+              fontSize="10"
+              className="font-mono-tabular"
+            >
+              {formatTime(tick, timeZone)}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Active / now vertical cursor */}
+      {activeMs !== null && (
         <line
-          x1={nowX}
+          x1={mapX(activeMs)}
           y1={padTop}
-          x2={nowX}
+          x2={mapX(activeMs)}
           y2={height - padBottom}
           stroke="var(--g-outline)"
-          strokeWidth="1"
+          strokeWidth="1.25"
           strokeDasharray="3 3"
         />
       )}
@@ -171,38 +243,17 @@ export function AltitudeChart({ curve, now, timeZone }: AltitudeChartProps) {
         strokeLinejoin="round"
       />
 
-      {/* Current position dot */}
-      {nowInWindow && (
+      {/* Active / now dot */}
+      {activeMs !== null && (
         <circle
-          cx={nowX}
-          cy={mapY(nowAlt)}
+          cx={mapX(activeMs)}
+          cy={mapY(interpolateAlt(activeMs))}
           r="5"
           fill="var(--g-primary)"
           stroke="var(--g-surface-low)"
           strokeWidth="2"
         />
       )}
-
-      {/* X-axis time labels */}
-      {xTickIndices.map((idx) => {
-        const pt = curve[idx];
-        if (!pt) return null;
-        return (
-          <text
-            key={idx}
-            x={mapX(pt.time)}
-            y={height - 8}
-            textAnchor={
-              idx === 0 ? 'start' : idx === curve.length - 1 ? 'end' : 'middle'
-            }
-            fill="var(--g-on-surface-variant)"
-            fontSize="10"
-            className="font-mono-tabular"
-          >
-            {formatTime(pt.time, timeZone)}
-          </text>
-        );
-      })}
 
       {/* Below-horizon label */}
       <text

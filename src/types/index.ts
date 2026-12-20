@@ -1,0 +1,64 @@
+export type ThemeMode = 'monochrome' | 'red-light';
+
+export interface ObserverLocation {
+  name: string;
+  lat: number;
+  lon: number;
+  bortle: number;
+  sqm: number;
+  timezone?: string;
+}
+
+export type CatalogCategory = 'Messier' | 'Caldwell' | 'SolarSystem';
+
+export type SolarPlanetId =
+  | 'mercury'
+  | 'venus'
+  | 'mars'
+  | 'jupiter'
+  | 'saturn'
+  | 'uranus'
+  | 'neptune';
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  objectType: string;
+  constellation: string;
+  catalog: CatalogCategory;
+  raHours: number;
+  decDegrees: number;
+  magnitude: number;
+  angularMajorArcmin: number;
+  angularMinorArcmin: number;
+  positionAngleDeg: number;
+  defaultFavorite: boolean;
+  isMoon?: boolean;
+  planet?: SolarPlanetId;
+}
+
+export interface JournalEntry {
+  id: string;
+  objectId: string;
+  objectName: string;
+  observedAt: string; // ISO string
+  locationName: string;
+  equipment: string;
+  seeing: string;
+  notes: string;
+  rating: number; // 1-5
+}
+
+export interface LaunchReminder {
+  launchId: string;
+  name: string;
+  net: string; // ISO string
+  minutesBefore: number;
+  notified?: boolean;
+}
+
+export interface AppSettings {
+  windUnit: 'km/h' | 'm/s';
+  minAltitudeDeg: number;
+  defaultReminderMinutes: number;
+}

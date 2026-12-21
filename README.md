@@ -144,7 +144,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 13 tras aplikacji (w tym `/katalogi/M42`) bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 15 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -154,8 +154,9 @@ Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza C
 | `/` | **Po poprawkach** | **82** | **100** | **96** | **2.3 s** | **4.1 s** (`11h 56m`) | **120 ms** | **0.008** | **3.3 s** |
 | `/katalogi` | Etap 8 | **79** | **100** | **96** | **2.3 s** | **4.1 s** | **270 ms** | **0** | **1.9 s** |
 | `/katalogi/M42` | Etap 8 *(po workerze)* | **80** *(z 53)* | **100** | **96** | **2.3 s** | **4.4 s** | **130 ms** *(z 1 170)* | **0** | **3.3 s** |
+| `/narzedzia?tool=skymap` | **Etap 9** *(po guardzie huba)* | **85** *(z 78)* | **100** | **96** | — | **3.5 s** | **280 ms** *(z 560)* | **0** | — |
 
-*Wpływ zmian: wyodrębnienie `tle.ts` usunęło `astronomy-engine` (`63.7 kB`) i `satellite.js` (`20.3 kB`) z `modulepreload` w `dist/index.html`; przeniesienie kalendarza zjawisk, „Najlepszej nocy”, przelotów ISS oraz `computeBestObservingNight` do Web Workera (`astroWorker.ts`) zbiło `TBT` na `/` do `120 ms` i na `/katalogi/M42` do `130 ms`. Wynik `Best Practices = 96` wynika wyłącznie z błędów sieciowych zewnętrznych API w środowisku audytu (`429`/`403`/`504`).*
+*Wpływ zmian: wyodrębnienie `tle.ts` usunęło `astronomy-engine` (`63.7 kB`) i `satellite.js` (`20.3 kB`) z `modulepreload` w `dist/index.html`; przeniesienie kalendarza zjawisk, „Najlepszej nocy”, przelotów ISS oraz `computeBestObservingNight` do Web Workera (`astroWorker.ts`) zbiło `TBT` na `/` do `120 ms` i na `/katalogi/M42` do `130 ms`. Na `/narzedzia?tool=skymap` pominięcie liczenia podsumowania huba przy aktywnym narzędziu obniżyło `TBT` z `560 ms` do `280 ms` i podniosło Performance z `78` do `85`. Wynik `Best Practices = 96` wynika wyłącznie z błędów sieciowych zewnętrznych API w środowisku audytu (`429`/`403`/`504`).*
 
 ## Strony obiektów (`/katalogi/:id`)
 
@@ -178,3 +179,16 @@ Modal (`ObjectDetailModal.tsx`) służy jako szybki podgląd z przyciskiem **„
 - **`src/data/aliases.json`** — tablica potocznych nazw, nazw angielskich oraz oznaczeń NGC/IC używanych w wyszukiwarce (ignorowane są wielkość liter i polskie znaki).
 - Plik `descriptions.json` jest importowany wyłącznie w leniwym chunku `ObjectDetailPage` — nie powiększa głównego bundla ani listy `/katalogi`. Po edycji uruchom `npm test` (testy integralności w `tests/stage8.test.ts` sprawdzą kompletność wszystkich 128 wpisów, limity długości, brak podwójnych spacji i placeholderów).
 
+## Mapa Nieba (`/narzedzia?tool=skymap`, alias `/narzedzia/mapa-nieba`)
+
+Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą `devicePixelRatio` i gestów Pointer Events: przeciąganie, pinch-zoom `0.8–6×`, obrót dwoma palcami, kółko myszy). Wszystkie obliczenia działają lokalnie i offline na bazie `src/data/stars.ts` (61 gwiazd i 9 gwiazdozbiorów przeniesionych 1:1 z aplikacji mobilnej) oraz `astronomy-engine`. Kolory są pobierane wyłącznie ze zmiennych motywu (`monochrome` i `red-light`).
+
+### Parametry URL
+| Parametr | Przykład | Działanie |
+| :--- | :--- | :--- |
+| `t` | `?t=2026-12-20T21:00:00Z` lub epoch `ms` | Ustawia czas mapy (w zakresie ±12 h przesuwa suwak czasu; dalej ustawia czas zakotwiczony z przyciskiem **„Teraz”**). |
+| `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu ISS (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanego lub pobranego TLE z CelesTrak. |
+| `radiant` | `?radiant=per` | Kotwiczy czas na maksimum roju z `src/data/meteor-showers.json` (`qua`, `lyr`, `eta`, `sda`, `per`, `dra`, `ori`, `sta`, `nta`, `leo`, `gem`, `urs`) i rysuje znacznik radiantu z pigułką informacyjną. |
+| `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`) i otwiera dolny panel szczegółów. |
+
+Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Trasa `/narzedzia/mapa-nieba` przekierowuje na `/narzedzia?tool=skymap` z zachowaniem wszystkich parametrów.

@@ -455,11 +455,14 @@ export function SkyMapTool() {
     return () => ro.disconnect();
   }, []);
 
-  // Re-read theme CSS tokens whenever theme toggles
-  const palette = useMemo(() => {
-    // Depend on theme so palette updates cleanly on switch
-    void theme;
-    return readThemePalette();
+  // Read theme CSS tokens reliably whenever data-theme changes (avoids reading stale styles before ThemeProvider's effect runs)
+  const [palette, setPalette] = useState<ThemePalette>(() => readThemePalette());
+  useEffect(() => {
+    const sync = () => setPalette(readThemePalette());
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
   }, [theme]);
 
   // Render Canvas strictly on change via requestAnimationFrame (zero idle loop)
@@ -1025,91 +1028,85 @@ export function SkyMapTool() {
   }, [scene.objects]);
 
   const isLive = anchorTimeMs === null && sliderOffsetMin === 0;
-  const offsetLabel =
+  const hudTimeLabel =
     anchorTimeMs !== null
-      ? `${formatDateShort(displayTime, timeZone)}`
-      : formatTimeOffsetLabel(sliderOffsetMin);
+      ? formatDateShort(displayTime, timeZone)
+      : `${formatTime(displayTime, timeZone)} • ${formatTimeOffsetLabel(sliderOffsetMin)}`;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
         {/* Left/Main: Interactive Sky Canvas */}
         <div className="flex flex-col gap-3">
-          <Card variant="hero" className="relative overflow-hidden p-0">
-            {/* Top HUD pills */}
-            <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)]/95 px-3 py-1.5 text-[11.5px] font-semibold text-[var(--g-on-surface)] backdrop-blur-sm">
-                <span className="font-mono-tabular">
-                  {formatTime(displayTime, timeZone)}
-                </span>
-                <span className="text-[var(--g-on-surface-variant)]">•</span>
-                <span className="font-mono-tabular text-[var(--g-on-surface-variant)]">
-                  {offsetLabel}
-                </span>
-                <span className="text-[var(--g-on-surface-variant)]">•</span>
-                <span className="font-mono-tabular text-[var(--g-on-surface-variant)]">
-                  LST {formatLstHours(scene.lstHours)}
-                </span>
-              </div>
+          <Card variant="hero" className="overflow-hidden p-0">
+            {/* Top HUD header bar (non-overlapping on mobile & desktop) */}
+            <div className="flex flex-col gap-2 border-b border-[var(--g-outline-variant)] bg-[var(--g-surface-container)] px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 rounded-full bg-[var(--g-surface-container-high)] px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
+                  <span className="font-mono-tabular">{hudTimeLabel}</span>
+                  <span className="text-[var(--g-on-surface-variant)]">•</span>
+                  <span className="font-mono-tabular text-[var(--g-on-surface-variant)]">
+                    LST {formatLstHours(scene.lstHours)}
+                  </span>
+                </div>
 
-              <div className="pointer-events-auto flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={resetView}
                   aria-label="Resetuj widok mapy nieba"
-                  className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)]/95 px-3 text-[11.5px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-high)]"
+                  className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] px-3 text-[11.5px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Resetuj widok</span>
                 </button>
               </div>
+
+              {/* Active overlay pills (ISS Pass / Meteor Shower Radiant) */}
+              {(activePassId || activeShower) && (
+                <div className="flex flex-wrap gap-2">
+                  {activePassId && (
+                    <div className="flex items-center gap-2 rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)] px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
+                      <Satellite className="h-3.5 w-3.5 text-[var(--g-primary)]" />
+                      <span className="font-mono-tabular">
+                        {passOverlay
+                          ? `Tor ISS • MAX ${Math.round(passOverlay.pass.maxElevationDeg)}° (${formatTime(passOverlay.pass.maxTime, timeZone)})`
+                          : 'Tor ISS • ładowanie TLE…'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={dismissPass}
+                        aria-label="Ukryj tor ISS"
+                        className="cursor-pointer rounded-full p-0.5 hover:bg-[var(--g-surface-container-highest)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {activeShower && (
+                    <div className="flex items-center gap-2 rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)] px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--g-primary)]" />
+                      <span>
+                        Radiant: {activeShower.namePl}, {formatShowerPeakShort(activeShower)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={dismissRadiant}
+                        aria-label="Ukryj radiant roju"
+                        className="cursor-pointer rounded-full p-0.5 hover:bg-[var(--g-surface-container-highest)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-
-            {/* Active overlay pills (ISS Pass / Meteor Shower Radiant) */}
-            {(activePassId || activeShower) && (
-              <div className="pointer-events-none absolute inset-x-3 top-14 z-10 flex flex-wrap gap-2">
-                {activePassId && (
-                  <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)]/95 px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
-                    <Satellite className="h-3.5 w-3.5 text-[var(--g-primary)]" />
-                    <span className="font-mono-tabular">
-                      {passOverlay
-                        ? `Tor ISS • MAX ${Math.round(passOverlay.pass.maxElevationDeg)}° (${formatTime(passOverlay.pass.maxTime, timeZone)})`
-                        : 'Tor ISS • ładowanie TLE…'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={dismissPass}
-                      aria-label="Ukryj tor ISS"
-                      className="cursor-pointer rounded-full p-0.5 hover:bg-[var(--g-surface-container-highest)]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {activeShower && (
-                  <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)]/95 px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--g-primary)]" />
-                    <span>
-                      Radiant: {activeShower.namePl}, {formatShowerPeakShort(activeShower)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={dismissRadiant}
-                      aria-label="Ukryj radiant roju"
-                      className="cursor-pointer rounded-full p-0.5 hover:bg-[var(--g-surface-container-highest)]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Canvas Dome Container */}
             <div
               ref={containerRef}
-              className="relative h-[430px] w-full bg-[var(--g-surface-lowest)] sm:h-[520px] lg:h-[580px]"
+              className="relative h-[400px] w-full bg-[var(--g-surface-lowest)] sm:h-[500px] lg:h-[560px]"
             >
               <canvas
                 ref={canvasRef}

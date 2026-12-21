@@ -54,6 +54,7 @@ export function ToolsPage() {
       : null;
 
   const summary = useMemo(() => {
+    if (activeTool) return null;
     const plan = generateSessionPlan({
       candidates: catalogItems,
       referenceTime: new Date(),
@@ -77,7 +78,7 @@ export function ToolsPage() {
       moonPct: plan.moon.illuminationPct,
       npf24: sampleNpf.npfSeconds.toFixed(1),
     };
-  }, [location.lat, location.lon, location.bortle]);
+  }, [activeTool, location.lat, location.lon, location.bortle]);
 
   if (activeTool) {
     return (
@@ -154,7 +155,7 @@ export function ToolsPage() {
               Inteligentny dobór celów pod optykę, Bortle i fazę Księżyca
             </p>
             <p className="font-mono-tabular mt-2 text-[11.5px] font-semibold text-[var(--g-on-surface)]">
-              {summary.targetCount} polecanych celów • Księżyc {summary.moonPct}%
+              {summary ? `${summary.targetCount} polecanych celów • Księżyc ${summary.moonPct}%` : '—'}
             </p>
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-[var(--g-on-surface-variant)]" />
@@ -261,7 +262,7 @@ export function ToolsPage() {
                 Reguła NPF, reguła 500 i smużenie w pikselach
               </p>
               <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
-                24 mm NPF {summary.npf24}s
+                {summary ? `24 mm NPF ${summary.npf24}s` : 'NPF / reguła 500'}
               </p>
             </div>
           </Card>

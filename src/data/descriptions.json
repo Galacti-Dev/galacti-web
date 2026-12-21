@@ -1,0 +1,227 @@
+{
+  "M26": {
+    "description": "Niewielka, dość zbita gromada otwarta w Tarczy, położona kilka stopni od efektowniejszej M11. Ma mniej gwiazd niż jej słynna sąsiadka, a w samym środku widoczna jest ciekawa luka o mniejszej gęstości gwiazd. Najlepiej prezentuje się na tle ciemnego letniego nieba.",
+    "facts": [
+      "Odległość: ok. 5 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Szacowany wiek: ok. 90 milionów lat"
+    ],
+    "tip": "Szukaj latem w Tarczy, na południe od gromady M11. W teleskopie 100–150 mm przy powiększeniu 80–120x wygląda jak skupisko słabych iskierek."
+  },
+  "M27": {
+    "description": "Jedna z największych i najjaśniejszych mgławic planetarnych na niebie, będąca odrzuconą otoczką umierającej gwiazdy. Charakterystyczne zwężenie w środku nadaje jej kształt przypominający hantle lub ogryzek jabłka. To jedna z najłatwiejszych mgławic planetarnych dla początkujących.",
+    "facts": [
+      "Odległość: ok. 1 360 lat świetlnych",
+      "Odkrycie: Charles Messier (1764) — pierwsza odkryta mgławica planetarna",
+      "Rozmiar fizyczny: ok. 2,5 roku świetlnego"
+    ],
+    "tip": "Latem i wczesną jesienią znajdziesz ją w Lisku, na północ od jasnej gwiazdy Gamma Sagittae. Filtr UHC lub O-III wyraźnie uwypukla jej obrzeża."
+  },
+  "M28": {
+    "description": "Zwarta gromada kulista w Strzelcu, leżąca niecały stopień od jasnej gwiazdy Kaus Borealis. Choć jest mniejsza i słabsza niż pobliska M22, ma wyraźne, gęste jądro. Jako pierwsza gromada kulista okazała się domem dla pulsara milisekundowego.",
+    "facts": [
+      "Odległość: ok. 18 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Pierwsza gromada kulista ze znalezionym pulsarem milisekundowym"
+    ],
+    "tip": "Wypatruj latem tuż na północny zachód od Kaus Borealis w Strzelcu. Teleskop od 150 mm pozwoli dostrzec jej ziarniste brzegi."
+  },
+  "M29": {
+    "description": "Mała, lecz charakterystyczna gromada otwarta w sercu Łabędzia, położona bardzo blisko jasnego Sadra (Gamma Cygni). Jej najjaśniejsze gwiazdy układają się w kształt przypominający sylwetkę chłodni kominowej. Leży za gęstym pyłem, który mocno przyciemnia jej blask.",
+    "facts": [
+      "Odległość: ok. 4 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Młoda gromada — ok. 10 milionów lat"
+    ],
+    "tip": "Latem i jesienią znajdź ją ok. 1,7° na południe od Sadra w Łabędziu. Użyj małego lub średniego powiększenia, aby nie zgubić jej w gęstym tle gwiazd."
+  },
+  "M30": {
+    "description": "Gęsta gromada kulista w południowej części Koziorożca z bardzo jasnym, silnie skompresowanym jądrem. Jej zewnętrzne gwiazdy tworzą dwa wyraźne pasma wychodzące z centrum. Z Polski widać ją nisko nad horyzontem pod koniec lata i jesienią.",
+    "facts": [
+      "Odległość: ok. 27 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Doświadczyła tzw. zapadania się jądra"
+    ],
+    "tip": "Obserwuj w sierpniu i wrześniu przy odsłoniętym południowym horyzoncie. W teleskopie 150–200 mm rozpadną się jej zewnętrzne ramiona gwiazd."
+  },
+  "M31": {
+    "description": "Najbliższa nam duża galaktyka spiralna i najdalszy obiekt, który bez problemu widać gołym okiem spod ciemnego nieba. Razem z Drogą Mleczną tworzy główny filar Grupy Lokalnej. Zawiera prawdopodobnie kilkaset miliardów do biliona gwiazd i na niebie rozciąga się na blisko sześć tarcz Księżyca.",
+    "facts": [
+      "Odległość: ok. 2,5 miliona lat świetlnych",
+      "Najwcześniejsza znana wzmianka: Al-Sufi (ok. 964 r.)",
+      "Rozmiar kątowy: ok. 178′ × 63′"
+    ],
+    "tip": "Najlepiej podziwiać jesienią w Andromedzie. Zaczynaj od lornetki lub krótkiego refraktora o szerokim polu, bo w teleskopie o dużej ogniskowej widać tylko jasne jądro."
+  },
+  "M32": {
+    "description": "Zwarta galaktyka eliptyczna krążąca jako satelita wokół znacznie większej Galaktyki Andromedy (M31). W okularze wygląda jak nieostra, rozmyta gwiazda położona tuż przy jasnym dysku M31. Najprawdopodobniej utraciła zewnętrzne ramiona podczas dawnych oddziaływań grawitacyjnych z M31.",
+    "facts": [
+      "Odległość: ok. 2,5 miliona lat świetlnych",
+      "Odkrycie: Guillaume Le Gentil (1749)",
+      "Typ: zwarta galaktyka eliptyczna"
+    ],
+    "tip": "Jesienią znajdź ją w jednym polu z M31, po południowej stronie jądra Andromedy. W wyższym powiększeniu odróżnisz ją od gwiazd po miękkim, mglistym zarysie."
+  },
+  "M33": {
+    "description": "Trzecia co do wielkości galaktyka Grupy Lokalnej, ustawiona do nas niemal czołowo w gwiazdozbiorze Trójkąta. Choć ma wysoką jasność całkowitą, rozkłada się ona na bardzo dużej powierzchni, co czyni ją wrażliwą na zaświetlenie nieba. Jej ramiona spiralne pełne są obszarów gwiazdotwórczych.",
+    "facts": [
+      "Odległość: ok. 2,7–3 milionów lat świetlnych",
+      "Odkrycie: prawdopodobnie Giovanni Battista Hodierna (przed 1654), potwierdził Messier (1764)",
+      "Zawiera ogromny obszar H II oznaczony NGC 604"
+    ],
+    "tip": "Szukaj jesienią pod ciemnym niebem w pobliżu gwiazdy Alpha Trianguli. Najlepiej widać ją w lornetce lub małym powiększeniu teleskopu."
+  },
+  "M34": {
+    "description": "Jasna, rozległa gromada otwarta w Perseuszu, złożona ze stosunkowo jasnych, luźno rozmieszczonych gwiazd. Przy dobrym wzroku i ciemnym niebie można ją dostrzec jako subtelną plamkę gołym okiem. W jej centrum znajduje się kilka ładnych par gwiazd.",
+    "facts": [
+      "Odległość: ok. 1 500 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "Wiek: ok. 200 milionów lat"
+    ],
+    "tip": "Jesienią i zimą szukaj między gwiazdami Algol w Perseuszu a Almach w Andromedzie. Świetny obiekt dla lornetki 10x50."
+  },
+  "M35": {
+    "description": "Bogata i efektowna gromada otwarta w stopach Bliźniąt, widoczna pod ciemnym niebem nawet gołym okiem. Składa się z setek gwiazd ułożonych w malownicze łuki. Tuż obok niej leży znacznie dalsza i starsza gromada otwarta NGC 2158, tworząca piękny kontrast.",
+    "facts": [
+      "Odległość: ok. 2 800 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745–1746)",
+      "Średnica fizyczna: ok. 24 lata świetlne"
+    ],
+    "tip": "Zimą w Bliźniętach użyj powiększenia 40–70x. W teleskopie 150 mm w tym samym polu dostrzeżesz słabszą, zbitą NGC 2158."
+  },
+  "M36": {
+    "description": "Jedna z trzech słynnych gromad otwartych w Woźnicy, obok M37 i M38. Jest najmniejsza i najmłodsza z tego tria, a jej jasne, gorące gwiazdy układają się w kilka nieregularnych ciągów przypominających ramiona wiatraczka. Łatwo odnaleźć ją już małym instrumentem.",
+    "facts": [
+      "Odległość: ok. 4 100 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "Młoda gromada — ok. 25 milionów lat"
+    ],
+    "tip": "Zimą szukaj w południowej części pięciokąta Woźnicy. Najlepiej prezentuje się w lornetce lub przy małym powiększeniu (40–60x)."
+  },
+  "M37": {
+    "description": "Najbogatsza i najgęstsza z trzech wielkich gromad otwartych w Woźnicy. Zawiera setki gwiazd o dość wyrównanej jasności, wśród których wyróżnia się jedna cieplejsza, czerwonawa gwiazda blisko środka. W średnim teleskopie sprawia wrażenie gwiezdnego pyłu.",
+    "facts": [
+      "Odległość: ok. 4 500 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "Wiek: ok. 350–550 milionów lat"
+    ],
+    "tip": "Zimą w Woźnicy nie pomiń M37 — użyj powiększenia 70–100x w teleskopie od 100 mm, aby rozbić jej delikatne, gęste wnętrze."
+  },
+  "M38": {
+    "description": "Rozległa gromada otwarta w Woźnicy, której najjaśniejsze gwiazdy układają się w kształt krzyża lub rozgwiazdy. Stanowi środek zimowego łańcucha gromad między M36 a M37. Tuż obok niej znajduje się mniejsza, zwarta gromada NGC 1907.",
+    "facts": [
+      "Odległość: ok. 3 500–4 200 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "W jednym polu z mniejszą gromadą NGC 1907"
+    ],
+    "tip": "Obserwuj zimą w Woźnicy. Z szerokim okularem (40–60x) uchwycisz zarówno M38, jak i pobliską NGC 1907 na południe od niej."
+  },
+  "M39": {
+    "description": "Duża, bardzo luźna gromada otwarta w północnej części Łabędzia, położona niedaleko jasnego Deneba. Składa się z około trzydziestu jasnych gwiazd rozrzuconych na obszarze dorównującym tarczy Księżyca. Ze względu na rozmiary wygląda najlepiej w lornetce.",
+    "facts": [
+      "Odległość: ok. 800–1 000 lat świetlnych",
+      "Odkrycie: Guillaume Le Gentil (1749) lub Messier (1764)",
+      "Rozmiar kątowy: ok. 32′"
+    ],
+    "tip": "Latem i jesienią znajdziesz ją na północny wschód od Deneba. Duże powiększenie rozrzuca jej gwiazdy poza kadr — wybierz lornetkę."
+  },
+  "M40": {
+    "description": "Nietypowa pozycja w katalogu Messiera: to nie mgławica ani gromada, lecz para niezwiązanych fizycznie gwiazd (układ optycznie podwójny). Messier wpisał ją do spisu, sprawdzając wcześniejsze doniesienie Jana Heweliusza o domniemanej mgławicy w Wielkiej Niedźwiedzicy.",
+    "facts": [
+      "Oznaczenie katalogowe: Winnecke 4 (WNC 4)",
+      "Odkrycie: Jan Heweliusz (XVII w.), skatalogował Messier (1764)",
+      "Separacja składników: ok. 50 sekund łuku"
+    ],
+    "tip": "Wiosną szukaj jej tuż przy gwieździe Megrez (Delta Ursae Majoris) w Wielkim Wozie. W małym teleskopie bez trudu rozdzielisz obie gwiazdy."
+  },
+  "M41": {
+    "description": "Jasna, duża gromada otwarta w Wielkim Psie, położona niemal dokładnie 4° na południe od najjaśniejszej gwiazdy nieba — Syriusza. Zawiera kilkadziesiąt gwiazd, w tym kilka wyraźnie pomarańczowych olbrzymów. Z łatwością widać ją już w lornetce.",
+    "facts": [
+      "Odległość: ok. 2 300 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654), znana prawdopodobnie już Arystotelesowi",
+      "Średnica fizyczna: ok. 25 lat świetlnych"
+    ],
+    "tip": "Zimą spójrz w dół od Syriusza przy czystym południowym horyzoncie. Lornetka lub małe powiększenie pokażą pełną, malowniczą gromadę."
+  },
+  "M42": {
+    "description": "Najsłynniejsza mgławica emisyjno-refleksyjna na niebie i najbliższy Ziemi wielki obszar powstawania masywnych gwiazd. W jej jasnym sercu świeci młody układ czterech gwiazd zwany Trapezem Oriona, który rozświetla ogromne fałdy zjonizowanego gazu. Bez problemu widać ją gołym okiem w mieczu Oriona.",
+    "facts": [
+      "Odległość: ok. 1 344 lat świetlnych",
+      "Odkrycie: Nicolas-Claude Fabri de Peiresc (1610)",
+      "Średnica fizyczna: ok. 24 lata świetlne"
+    ],
+    "tip": "Zimą w Orionie zachwyca w każdym sprzęcie. Małe powiększenie pokazuje rozległe skrzydła gazu, a większe rozdziela cztery główne gwiazdy Trapezu; filtr UHC jeszcze mocniej podbija detale."
+  },
+  "M43": {
+    "description": "Mniejsza mgławica emisyjna bezpośrednio sąsiadująca z Wielką Mgławicą w Orionie (M42), oddzielona od niej ciemnym pasmem pyłu. Należy do tego samego ogromnego obłoku molekularnego i jest rozświetlana głównie przez młodą gwiazdę NU Orionis. Ma subtelny kształt przypominający przecinek.",
+    "facts": [
+      "Odległość: ok. 1 300–1 600 lat świetlnych",
+      "Odkrycie: Jean-Jacques Dortous de Mairan (1731)",
+      "Stanowi północne przedłużenie kompleksu M42"
+    ],
+    "tip": "Oglądaj zimą razem z M42. W teleskopie od 100 mm pod ciemnym niebem wyraźnie widać oddzielającą je ciemną przerwę pyłową."
+  },
+  "M44": {
+    "description": "Jedna z najbliższych i najokazalszych gromad otwartych na naszym niebie, nazywana Żłóbkiem lub Ulem. Gołym okiem wygląda jak wyraźna, mleczna chmurka w sercu Raka. Zawiera setki gwiazd, w tym kilka wyraźnie pomarańczowych olbrzymów.",
+    "facts": [
+      "Odległość: ok. 580–610 lat świetlnych",
+      "Znana od starożytności (opisywał ją m.in. Aratos)",
+      "Rozmiar kątowy przekracza trzy tarcze Księżyca"
+    ],
+    "tip": "Najlepsza zimą i wiosną. Jej ogromny rozmiar wymaga lornetki lub bardzo szerokiego pola widzenia — zwykły teleskop pokaże tylko fragment."
+  },
+  "M45": {
+    "description": "Najsłynniejsza gromada otwarta na niebie, widoczna gołym okiem jako miniaturowy wóz błękitnych gwiazd w Byku. Najjaśniejsze gwiazdy otoczone są delikatną mgławicą refleksyjną z pyłu, przez który gromada właśnie przelatuje. Jest bardzo młoda i jasna.",
+    "facts": [
+      "Odległość: ok. 444 lat świetlnych",
+      "Znana od czasów prehistorycznych w wielu kulturach",
+      "Wiek: ok. 100 milionów lat"
+    ],
+    "tip": "Jesienią i zimą w Byku najpiękniej wygląda w lornetce. Do dostrzeżenia subtelnej niebieskiej mgławicy wokół gwiazd potrzeba bardzo ciemnego, przejrzystego nieba."
+  },
+  "M46": {
+    "description": "Duża, bogata gromada otwarta w Rufie, zawierająca setki dość słabych gwiazd o równomiernym rozkładzie. Słynie z niezwykłego położenia na jednej linii wzroku z małą mgławicą planetarną NGC 2438. Oba obiekty nie są jednak związane fizycznie — mgławica znajduje się bliżej nas.",
+    "facts": [
+      "Odległość: ok. 5 400 lat świetlnych",
+      "Odkrycie: Charles Messier (1771)",
+      "Na jej tle widoczna jest mgławica planetarna NGC 2438"
+    ],
+    "tip": "Wypatruj zimą nisko nad południem w Rufie, obok jaśniejszej M47. W teleskopie 150 mm filtr UHC pomoże błyskawicznie wyłuskać kółeczko NGC 2438."
+  },
+  "M47": {
+    "description": "Jasna, wyrazista gromada otwarta w Rufie, leżąca zaledwie nieco ponad stopień na zachód od M46. W przeciwieństwie do niej składa się ze znacznie mniejszej liczby, ale za to dużo jaśniejszych gwiazd. Jej położenie przez długi czas było błędnie zapisane w katalogu Messiera.",
+    "facts": [
+      "Odległość: ok. 1 600 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "W jednym szerokim polu lornetki z M46"
+    ],
+    "tip": "Zimą w Rufie użyj lornetki lub krótkiego refraktora, żeby porównać w jednym kadrze jasną, luźną M47 z subtelnym, gęstym pyłem gwiazd M46."
+  },
+  "M48": {
+    "description": "Rozległa gromada otwarta w zachodniej części Hydry, widoczna spod bardzo ciemnego nieba nawet gołym okiem. Przez prawie dwa stulecia uchodziła za „zaginiony” obiekt Messiera z powodu błędu w deklinacji w oryginalnym zapisie. Tworzy rozłożysty, trójkątny wzór gwiazd.",
+    "facts": [
+      "Odległość: ok. 2 500 lat świetlnych",
+      "Odkrycie: Charles Messier (1771)",
+      "Rozmiar kątowy: ok. 54′"
+    ],
+    "tip": "Zimą i wczesną wiosną szukaj jej w zachodnim rogu Hydry. Ze względu na dużą średnicę najlepiej wypada w lornetce lub przy małym powiększeniu."
+  },
+  "M49": {
+    "description": "Ogromna galaktyka eliptyczna i najjaśniejszy członek Gromady w Pannie. Jest jedną z największych galaktyk w naszym sąsiedztwie kosmicznym i otacza ją niezwykle bogaty system gromad kulistych. W teleskopie prezentuje się jako gładki, jasny owal z bardzo wyraźnym jądrem.",
+    "facts": [
+      "Odległość: ok. 56 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1771)",
+      "Pierwsza odkryta galaktyka w Gromadzie w Pannie"
+    ],
+    "tip": "Wiosną szukaj w południowej części Gromady w Pannie. Już teleskop 100 mm pokaże jej jasny, okrągły środek."
+  },
+  "M50": {
+    "description": "Malownicza gromada otwarta w Jednorożcu, położona między Syriuszem a Procjonem w pasie zimowej Drogi Mlecznej. Wielu obserwatorów dostrzega w jej kształcie zarys serca lub grotu strzały. Na tle błękitnych gwiazd wyróżnia się pomarańczowy olbrzym blisko południowej krawędzi.",
+    "facts": [
+      "Odległość: ok. 2 900–3 200 lat świetlnych",
+      "Odkrycie: Giovanni Domenico Cassini (przed 1711) lub Messier (1772)",
+      "Wiek: ok. 140 milionów lat"
+    ],
+    "tip": "Zimą łatwo ją namierzyć przeczesując linię łączącą Syriusza i Procjona. Teleskop z powiększeniem 50–80x pięknie ją wypełnia."
+  }
+}

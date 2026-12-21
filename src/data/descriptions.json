@@ -673,5 +673,230 @@
       "Jedna z najbardziej zwartych gromad Messiera"
     ],
     "tip": "Pod koniec lata szukaj na granicy Strzelca i Koziorożca. Wysokie powiększenie (150x+) pozwoli odróżnić jej miękką otoczkę od zwykłych gwiazd."
+  },
+  "M76": {
+    "description": "Dwupłatowa mgławica planetarna w Perseuszu, przypominająca mniejszą i słabszą wersję Mgławicy Hantle (M27). Jest jednym z najciemniejszych obiektów w katalogu Messiera, ale dobrze reaguje na filtry mgławicowe. W jej kształcie widać wyraźny prostokątny zarys złożony z dwóch jasnych płatów.",
+    "facts": [
+      "Odległość: ok. 2 500–3 400 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Oznaczenia NGC 650 oraz NGC 651 odnoszą się do jej dwóch płatów"
+    ],
+    "tip": "Jesienią szukaj tuż na północ od gwiazdy Phi Persei. Użyj powiększenia 100–150x i filtra O-III lub UHC, aby wydobyć podwójną strukturę."
+  },
+  "M77": {
+    "description": "Galaktyka spiralna w Wielorybie i jedna z najsłynniejszych galaktyk Seyferta o wyjątkowo aktywnym jądrze. Za intensywne promieniowanie jej centrum odpowiada akrecja materii wokół supermasywnej czarnej dziury. W okularze prezentuje się jako jasne, niemal gwiaździste jądro w miękkiej otoczce.",
+    "facts": [
+      "Odległość: ok. 47 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Klasyczna galaktyka Seyferta typu 2"
+    ],
+    "tip": "Jesienią szukaj jej niecały stopień na południowy wschód od gwiazdy Delta Ceti. Już teleskop 100–150 mm wyraźnie ukaże jasny środek."
+  },
+  "M78": {
+    "description": "Najjaśniejsza rozproszona mgławica refleksyjna na całym niebie, położona w Orionie na wschód od Pasa Oriona. Jest częścią tego samego olbrzymiego obłoku pyłowego co M42, ale świeci przede wszystkim światłem rozproszonym młodych gwiazd ukrytych w jej wnętrzu. Ma charakterystyczny kometarny zarys.",
+    "facts": [
+      "Odległość: ok. 1 350–1 600 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Typ: mgławica refleksyjna"
+    ],
+    "tip": "Zimą szukaj na północny wschód od Alnitaka w Orionie. Nie używaj tu filtra UHC ani O-III — mgławice refleksyjne świecą światłem ciągłym i filtr by je przyciemnił."
+  },
+  "M79": {
+    "description": "Nietypowa gromada kulista w gwiazdozbiorze Zająca, położona po przeciwnej stronie nieba niż centrum Drogi Mlecznej. Badacze podejrzewają, że może pochodzić z mniejszej galaktyki satelitarnej pochłanianej niegdyś przez naszą. Ma zwarte, jasne centrum i delikatne halo.",
+    "facts": [
+      "Odległość: ok. 41 000–42 000 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Jedna z nielicznych gromad kulistych zimowego nieba"
+    ],
+    "tip": "Zimą w Polsce kulminuje dość nisko pod Orionem. Przedłuż linię przez gwiazdy Alpha i Beta Leporis i sięgnij po teleskop od 150 mm."
+  },
+  "M80": {
+    "description": "Bardzo gęsta i zwarta gromada kulista w Skorpionie, leżąca mniej więcej w połowie drogi między Antaresem a gwiazdą Beta Scorpii. Zawiera niezwykłą liczbę tzw. błękitnych maruderów — gwiazd odmłodzonych dzięki zderzeniom w gęstym jądrze. Wizualnie przypomina jasną, małą kometę bez warkocza.",
+    "facts": [
+      "Odległość: ok. 32 600 lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "W 1860 roku wybuchła w niej bardzo jasna nowa"
+    ],
+    "tip": "Późną wiosną i latem nisko nad południem w Skorpionie. W średnim teleskopie szukaj zwartego, jasnego dysku na linii Antares — Graffias."
+  },
+  "M81": {
+    "description": "Jedna z najjaśniejszych i najbardziej okazałych galaktyk spiralnych na niebie północnym, dominująca w grupie galaktyk M81. Jest ustawiona ukośnie i prezentuje jasne, duże jądro oraz delikatne ramiona spiralne. Tworzy słynną parę na niebie z sąsiednią galaktyką M82.",
+    "facts": [
+      "Odległość: ok. 11,8 miliona lat świetlnych",
+      "Odkrycie: Johann Elert Bode (1774)",
+      "Obiekt okołobiegunowy w Polsce — widoczny przez cały rok"
+    ],
+    "tip": "Najwygodniej obserwować zimą i wiosną w Wielkiej Niedźwiedzicy. Małe powiększenie pokaże w jednym polu zarówno owalną M81, jak i wrzecionowatą M82."
+  },
+  "M82": {
+    "description": "Galaktyka gwiazdotwórcza w Wielkiej Niedźwiedzicy, widziana niemal dokładnie od krawędzi. Oddziaływanie grawitacyjne z pobliską M81 wywołało w niej gwałtowną falę powstawania nowych gwiazd i wyrzuty gazu z centrum. W teleskopie wygląda jak jasny, nieregularny pasek świetlny.",
+    "facts": [
+      "Odległość: ok. 11,5–12 milionów lat świetlnych",
+      "Odkrycie: Johann Elert Bode (1774)",
+      "Intensywne tempo formowania gwiazd (starburst)"
+    ],
+    "tip": "W jednym okularze z M81! Przy większym powiększeniu (120–180x) w teleskopie od 150 mm dostrzeżesz ciemne wcięcia pyłowe przecinające jej dysk."
+  },
+  "M83": {
+    "description": "Okazała galaktyka spiralna z poprzeczką w południowej części Hydry, znana jako Południowy Wiatraczek. Uchodzi za jedną z najbliższych i najjaśniejszych galaktyk spiralnych, ale z Polski wschodzi bardzo nisko. Słynie z częstych wybuchów supernowych.",
+    "facts": [
+      "Odległość: ok. 15 milionów lat świetlnych",
+      "Odkrycie: Nicolas Louis de Lacaille (1752)",
+      "Typ: galaktyka spiralna z poprzeczką"
+    ],
+    "tip": "Wiosną potrzebujesz bezchmurnego, ciemnego południowego horyzontu. Wybierz lornetkę o dużej średnicy albo teleskop z małym powiększeniem."
+  },
+  "M84": {
+    "description": "Jasna galaktyka soczewkowata (lub eliptyczna) w sercu Gromady w Pannie, stanowiąca początek słynnego Łańcucha Markariana. Leży tuż obok bardzo podobnej M86, z którą tworzy efektowną parę w jednym polu teleskopu. Wyróżnia się okrągłym, jasnym centrum.",
+    "facts": [
+      "Odległość: ok. 55–60 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Otwiera słynny Łańcuch Markariana"
+    ],
+    "tip": "Wiosną w Pannie namierz ją razem z sąsiednią M86 — to doskonały punkt wyjścia do spaceru wzdłuż całego Łańcucha Markariana."
+  },
+  "M85": {
+    "description": "Duża galaktyka soczewkowata w północnej części Gromady w Pannie, już w granicach Warkocza Bereniki. Na zdjęciach widać w niej delikatne zniekształcenia pozostałe prawdopodobnie po dawnym zderzeniu z inną galaktyką. Tworzy parę z mniejszą galaktyką spiralną NGC 4394.",
+    "facts": [
+      "Odległość: ok. 60 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Leży na północnym skraju Gromady w Pannie"
+    ],
+    "tip": "Wiosną pod ciemnym niebem teleskop 150–200 mm pokaże owalną M85 i w tym samym polu słabszą sąsiadkę NGC 4394."
+  },
+  "M86": {
+    "description": "Masywna galaktyka soczewkowata lub eliptyczna w centrum Gromady w Pannie, tuż obok M84. Porusza się w naszym kierunku z dużą prędkością radialną względem całej gromady, co prowadzi do zdzierania jej gazu. W okularze jest lekko bardziej wydłużona niż M84.",
+    "facts": [
+      "Odległość: ok. 52–55 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Wykazuje wyraźne przesunięcie ku fioletowi w widmie"
+    ],
+    "tip": "Oglądaj wiosną razem z M84 przy małym lub średnim powiększeniu. Pod ciemnym niebem w większych teleskopach dostrzeżesz wokół nich kilka słabszych galaktyk."
+  },
+  "M87": {
+    "description": "Gigantyczna galaktyka eliptyczna dominująca w samym sercu Gromady w Pannie. W jej centrum znajduje się supermasywna czarna dziura — pierwsza, której cień udało się bezpośrednio zobrazować (teleskop Horyzontu Zdarzeń). Wyrzuca ona także relatywistyczny dżet materii.",
+    "facts": [
+      "Odległość: ok. 53,5 miliona lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Dom dla pierwszej sfotografowanej czarnej dziury (2019)"
+    ],
+    "tip": "Wiosną w Pannie szukaj jasnej, okrągłej mgiełki niedaleko M84 i M86. Wizualnie dżet wymaga bardzo dużych teleskopów i znakomitych warunków."
+  },
+  "M88": {
+    "description": "Regularna galaktyka spiralna w Warkoczu Bereniki, należąca do Gromady w Pannie. Jej dysk jest wyraźnie nachylony, dzięki czemu w teleskopie wygląda jak miękki, wydłużony owal o dobrze zaznaczonym jądrze. Oddala się od nas z dużą prędkością.",
+    "facts": [
+      "Odległość: ok. 50–60 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Typ: galaktyka spiralna o wielokrotnych ramionach"
+    ],
+    "tip": "Wiosną pod ciemnym niebem warto przesunąć się na wschód od Łańcucha Markariana, aby wyłowić M88 i sąsiednią M91."
+  },
+  "M89": {
+    "description": "Niemal idealnie kulista galaktyka eliptyczna w Gromadzie w Pannie, jedna z najbardziej sferycznych znanych galaktyk tego typu. Prawdopodobnie widzimy spłaszczoną elipsoidę dokładnie od strony bieguna. Wokół niej odkryto rozległe, bardzo słabe otoczki gwiazd.",
+    "facts": [
+      "Odległość: ok. 50–55 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Typ: galaktyka eliptyczna (klasa E0)"
+    ],
+    "tip": "Wiosną szukaj jej blisko M90. W średnim teleskopie prezentuje się jako mała, regularna, okrągła plamka z jasnym środkiem."
+  },
+  "M90": {
+    "description": "Duża galaktyka spiralna w Gromadzie w Pannie, jedna z nielicznych zbliżających się do Drogi Mlecznej. Z powodu szybkiego ruchu przez gorący gaz gromady utraciła część gazu z zewnętrznych ramion. W teleskopie wyraźnie widać jej smukły, wydłużony kształt.",
+    "facts": [
+      "Odległość: ok. 58 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Zbliża się do nas w obrębie Gromady w Pannie"
+    ],
+    "tip": "Wiosną w Pannie obejrzysz ją wygodnie tuż na północ od okrągłej M89. Teleskop od 150 mm pokazuje jej wyraźną elipsę i jasne jądro."
+  },
+  "M91": {
+    "description": "Galaktyka spiralna z poprzeczką w Warkoczu Bereniki, uważana za jeden z najsłabszych obiektów katalogu Messiera. Przez wiele lat uchodziła za zaginiony wpis z powodu błędu w pozycji zanotowanego przez samego Messiera. Ma wyraźną poprzeczkę widoczną na długich ekspozycjach.",
+    "facts": [
+      "Odległość: ok. 50–63 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Przez lata uznawana za „zaginiony” obiekt Messiera"
+    ],
+    "tip": "Wymaga ciemnego wiosennego nieba i teleskopu od 150–200 mm. Szukaj jej na wschód od jaśniejszej M88 metodą zerkania."
+  },
+  "M92": {
+    "description": "Znakomita, lecz często pozostająca w cieniu sąsiedniej M13 gromada kulista w Herkulesie. Gdyby nie bliskość najsłynniejszej gromady nieba północnego, sama uchodziłaby za gwiazdę sezonu. Jest niezwykle stara i silnie skoncentrowana w środku.",
+    "facts": [
+      "Odległość: ok. 26 700 lat świetlnych",
+      "Odkrycie: Johann Elert Bode (1777)",
+      "Jedna z najstarszych gromad kulistych w Drodze Mlecznej"
+    ],
+    "tip": "Od wiosny do jesieni szukaj w północnej części Herkulesa, nad trapezem. Już lornetka ją pokaże, a teleskop od 150 mm pięknie rozdzieli gwiazdy."
+  },
+  "M93": {
+    "description": "Stosunkowo zwarta, jasna gromada otwarta w Rufie, leżąca na tle zimowej Drogi Mlecznej. Wiele osób dopatruje się w układzie jej gwiazd kształtu motyla lub trójkątnej strzały. Jest ostatnim obiektem odkrytym osobiście przez Messiera w pierwszym wydaniu jego spisu.",
+    "facts": [
+      "Odległość: ok. 3 600 lat świetlnych",
+      "Odkrycie: Charles Messier (1781)",
+      "Wiek: ok. 400 milionów lat"
+    ],
+    "tip": "Zimą w Polsce kulminuje nisko na południowym niebie w Rufie. W średnim powiększeniu teleskopu prezentuje bardzo schludny, zwarty zarys."
+  },
+  "M94": {
+    "description": "Jasna galaktyka spiralna w Psach Gończych, znana z bardzo intensywnego jądra i jasnego wewnętrznego pierścienia pełnego młodych gwiazd. Na głębokich zdjęciach otacza ją także rozległy, znacznie słabszy pierścień zewnętrzny. Jest stosunkowo łatwa nawet w mniejszych teleskopach.",
+    "facts": [
+      "Odległość: ok. 16 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Posiada jasny pierścień gwiazdotwórczy wokół jądra"
+    ],
+    "tip": "Wiosną szukaj w Psach Gończych tuż na północ od linii łączącej Cor Caroli i Beta Canum Venaticorum. Wyraźna już w teleskopie 100 mm."
+  },
+  "M95": {
+    "description": "Galaktyka spiralna z poprzeczką w Lwie, tworząca część grupy galaktyk M96. Ma jasne centrum przecięte prostą poprzeczką i delikatny pierścień ramion otaczający jądro. Najlepiej prezentuje się w spokojną, ciemną wiosenną noc.",
+    "facts": [
+      "Odległość: ok. 33 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Członkini grupy galaktyk M96 w Lwie"
+    ],
+    "tip": "Wiosną szukaj pod brzuchem Lwa, między Regulusem a gwiazdą Theta Leonis, niedaleko M96 i M105. Teleskop 150 mm ukaże jej jasne jądro."
+  },
+  "M96": {
+    "description": "Najjaśniejszy członek grupy galaktyk w środkowym Lwie, sąsiadujący na niebie z M95. Jej ramiona spiralne są nieco asymetryczne wskutek dawnych oddziaływań grawitacyjnych w grupie. W okularze prezentuje się jako gładki, owalny obiekt o wyraźnym jądrze.",
+    "facts": [
+      "Odległość: ok. 31 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Główna galaktyka grupy M96"
+    ],
+    "tip": "Oglądaj wiosną razem z pobliską M95. Przy średnim powiększeniu teleskopu 150 mm bez trudu odróżnisz jej jaśniejszy środek od słabej otoczki."
+  },
+  "M97": {
+    "description": "Duża, okrągła mgławica planetarna w Wielkiej Niedźwiedzicy, nazywana Sową ze względu na dwie ciemniejsze plamy przypominające oczy ptaka. Należy do najciemniejszych wizualnie mgławic planetarnych Messiera, dlatego zyskuje pod ciemnym niebem i z filtrem wąskopasmowym.",
+    "facts": [
+      "Odległość: ok. 2 000–2 600 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Leży blisko galaktyki Deska Surfingowa (M108)"
+    ],
+    "tip": "Wiosną szukaj nieco pod Merakiem (Beta Ursae Majoris). Filtr O-III lub UHC czyni cuda i w teleskopie 200 mm pomaga wypatrzyć „oczy” Sowy."
+  },
+  "M98": {
+    "description": "Wydłużona galaktyka spiralna w Warkoczu Bereniki, widziana pod bardzo małym kątem, niemal z boku. Podobnie jak M90 zbliża się do Drogi Mlecznej na swojej orbicie przez Gromadę w Pannie. Jej dysk poprzecinany jest ciemnymi pasmami pyłu.",
+    "facts": [
+      "Odległość: ok. 44–50 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Położona blisko jasnej gwiazdy 6 Comae Berenices"
+    ],
+    "tip": "Wiosną użyj jasnej gwiazdy 6 Comae Berenices jako drogowskazu — M98 leży tuż na zachód od niej. Pod ciemnym niebem widać wyraźne wrzeciono."
+  },
+  "M99": {
+    "description": "Galaktyka spiralna w Warkoczu Bereniki, zwrócona do nas niemal czołem. Słynie z wyraźnie asymetrycznych ramion spiralnych, prawdopodobnie rozciągniętych przez bliskie przejście innej galaktyki Gromady w Pannie. W większych teleskopach ujawnia delikatną strukturę.",
+    "facts": [
+      "Odległość: ok. 50–55 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Jedna z najjaśniejszych spiralnych galaktyk Gromady w Pannie"
+    ],
+    "tip": "Wiosną szukaj jej również obok gwiazdy 6 Comae Berenices, nieco na południowy wschód. Najlepiej oglądać teleskopem od 150–200 mm."
+  },
+  "M100": {
+    "description": "Jedna z największych i najjaśniejszych galaktyk spiralnych Gromady w Pannie, widziana niemal od przodu. Posiada dwa dobrze zarysowane główne ramiona pełne błękitnych, młodych gwiazd i obszarów gwiazdotwórczych. Była często badana przy wyznaczaniu skali odległości we Wszechświecie.",
+    "facts": [
+      "Odległość: ok. 55 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1781)",
+      "Obfituje w znane cefeidy służące do pomiaru odległości"
+    ],
+    "tip": "Wiosną pod ciemnym niebem w Warkoczu Bereniki użyj powiększenia 80–120x. W teleskopie od 200 mm pojawia się subtelna poświata ramion."
   }
 }

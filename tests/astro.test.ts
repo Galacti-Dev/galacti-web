@@ -5,6 +5,10 @@ import { parseApodJson, parseApodRss } from '../src/lib/api/nasaApod';
 import { describeKp, parseNoaaKpPayload } from '../src/lib/api/noaaKp';
 import { estimateSeeing } from '../src/lib/api/openMeteo';
 import {
+  cleanNewsSummary,
+  parseSpaceflightNewsPayload,
+} from '../src/lib/api/spaceflightNews';
+import {
   angularSeparationDeg,
   computeCatalogItem,
   computeDetailedCatalogItem,
@@ -23,6 +27,7 @@ import {
   isSatelliteSunlit,
   parseTleEpoch,
   parseTleFromText,
+  predictIssPasses,
   predictSatellitePasses,
   selectBestIssPass,
   type SatellitePass,
@@ -510,5 +515,63 @@ describe('final polish checks (A1, A3, A4, A5)', () => {
     // 2026-12-20 20:46 UTC -> 21:46 CET (Europe/Warsaw), 15:46 EST (America/New_York)
     expect(formatTime(REF_TIME, 'Europe/Warsaw')).toBe('21:46');
     expect(formatTime(REF_TIME, 'America/New_York')).toBe('15:46');
+  });
+
+  it('filters out NASA APOD articles and truncates summaries with menu text', () => {
+    const cleaned = cleanNewsSummary(
+      'Spacecraft captured a rare aurora over Europe. Today\'s APOD Archive Submissions Index Search Calendar RSS Education About Discuss',
+    );
+    expect(cleaned).toBe('Spacecraft captured a rare aurora over Europe.');
+
+    const untouched = cleanNewsSummary('Normal summary text. With a second sentence.');
+    expect(untouched).toBe('Normal summary text. With a second sentence.');
+
+    const parsed = parseSpaceflightNewsPayload({
+      results: [
+        {
+          id: 1,
+          title: 'APOD: 2026 December 20 – Solstice: A Year of California Sunsets',
+          news_site: 'NASA',
+          summary: 'APOD Science APOD Archive Submissions Index Search Calendar RSS',
+          url: 'https://apod.nasa.gov/apod/astropix.html',
+          published_at: '2026-12-20T00:00:00Z',
+        },
+        {
+          id: 2,
+          title: 'Starship Flight 16 launch coverage',
+          news_site: 'Spaceflight Now',
+          summary: 'Launch is scheduled for tomorrow. Archive Submissions Index Search Calendar',
+          url: 'https://spaceflightnow.com/test',
+          published_at: '2026-12-20T12:00:00Z',
+        },
+      ],
+    });
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].id).toBe(2);
+    expect(parsed[0].summary).toBe('Launch is scheduled for tomorrow.');
+  });
+
+  it('produces identical culmination and magnitude across IssBanner and SatellitesTool calls', () => {
+    const tle = parseTleFromText(SAMPLE_ISS_TLE, 'ISS')!;
+    const tA = new Date('2026-12-20T20:46:12Z');
+    const tB = new Date('2026-12-20T20:46:55Z');
+    const passesTool = predictIssPasses(tle, PEWEL_LAT, PEWEL_LON, tA);
+    const passesBanner = predictIssPasses(tle, PEWEL_LAT, PEWEL_LON, tB);
+    expect(passesBanner).toEqual(passesTool);
+
+    const best = selectBestIssPass(
+      passesBanner,
+      Math.floor(tB.getTime() / 60_000) * 60_000,
+      18,
+      15,
+    );
+    if (best) {
+      const matching = passesTool.find(
+        (p) => p.maxTime.getTime() === best.maxTime.getTime(),
+      );
+      expect(matching).toBeDefined();
+      expect(matching!.maxElevationDeg).toBe(best.maxElevationDeg);
+      expect(matching!.approxMagnitude).toBe(best.approxMagnitude);
+    }
   });
 });

@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh w-full bg-[var(--g-surface)] text-[var(--g-on-surface)]">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[var(--g-outline-variant)] lg:bg-[var(--g-surface-low)] lg:p-5">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[var(--g-outline-variant)] lg:bg-[var(--g-surface-low)] lg:p-5">
         <div>
           <div className="mb-8 flex items-center gap-3 px-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--g-surface-container)]">

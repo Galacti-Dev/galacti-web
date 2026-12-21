@@ -263,6 +263,38 @@ export function predictSatellitePasses(
 }
 
 /**
+ * Shared ISS pass prediction parameters used by both IssBanner and SatellitesTool
+ * so the same pass always reports identical time, culmination, and magnitude.
+ */
+export const ISS_PREDICTION_PARAMS = {
+  hoursAhead: 48,
+  minElevationDeg: 10,
+  stepSec: 30,
+  maxSunAltitudeDeg: -6,
+  requireSunlit: true,
+} as const;
+
+export function predictIssPasses(
+  tle: TleRecord,
+  lat: number,
+  lon: number,
+  now: Date,
+): SatellitePass[] {
+  const startFrom = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+  return predictSatellitePasses(
+    tle,
+    lat,
+    lon,
+    startFrom,
+    ISS_PREDICTION_PARAMS.hoursAhead,
+    ISS_PREDICTION_PARAMS.minElevationDeg,
+    ISS_PREDICTION_PARAMS.stepSec,
+    ISS_PREDICTION_PARAMS.maxSunAltitudeDeg,
+    ISS_PREDICTION_PARAMS.requireSunlit,
+  );
+}
+
+/**
  * Selects the best upcoming satellite pass matching the mobile app rule:
  * - within the next `windowHours` (default 18h)
  * - max elevation >= `minElevationDeg` (default 15°)

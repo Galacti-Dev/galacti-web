@@ -103,7 +103,7 @@
     min-height: 100dvh;
     background-color: var(--g-surface);
     color: var(--g-on-surface);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   button,

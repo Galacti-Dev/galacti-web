@@ -99,3 +99,23 @@ Pozostałe komendy:
 2. W ustawieniach projektu (*Environment Variables*) dodaj zmienną **serwerową** (bez prefiksu `VITE_`, aby klucz nie trafił do kodu w przeglądarce):
    - `NASA_API_KEY` — klucz z [api.nasa.gov](https://api.nasa.gov/) używany przez funkcję [`api/proxy.ts`](api/proxy.ts) na trasie `/api/proxy/apod` (cache 1 h). W razie braku ustawienia proxy używa `DEMO_KEY`, a w razie awarii `api.nasa.gov` aplikacja automatycznie przełącza się na kanał RSS `/api/proxy/apod-rss`.
 3. Plik [`vercel.json`](vercel.json) konfiguruje nagłówki bezpieczeństwa (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`), rewrites dla `/api/proxy/*` oraz fallback SPA na `/index.html`.
+
+## Wdrożenie krok po kroku (Vercel)
+
+1. Zaloguj się do [vercel.com](https://vercel.com/) i wybierz **Add New → Project**.
+2. Zaimportuj repozytorium `Galacti-Dev/galacti-web` z GitHuba.
+3. Potwierdź wykryte ustawienia projektu:
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+4. W sekcji **Environment Variables** dodaj zmienną serwerową (bez prefiksu `VITE_`):
+   - **Name**: `NASA_API_KEY`
+   - **Value**: Twój klucz API z [api.nasa.gov](https://api.nasa.gov/) (opcjonalny — bez niego używany jest `DEMO_KEY` z automatycznym fallbackiem na RSS).
+   - Zaznacz środowiska `Production` i `Preview`.
+5. Kliknij **Deploy** i poczekaj na zakończenie buildu. Vercel automatycznie wdroży aplikację statyczną oraz funkcję [`api/proxy.ts`](api/proxy.ts) obsługującą `/api/proxy/*`.
+6. Po wdrożeniu sprawdź działanie:
+   - `/` (ekran *Dzisiaj*, dane Open-Meteo, Kp, ISS, start),
+   - `/kosmos/apod` (czy proxy `/api/proxy/apod` lub fallback RSS zwraca zdjęcie dnia),
+   - `/katalogi` oraz bezpośrednie odświeżenie podstrony (fallback SPA z [`vercel.json`](vercel.json)).
+7. Każdy kolejny `git push` na gałąź `main` automatycznie uruchomi weryfikację CI (`.github/workflows/ci.yml`) oraz nowy deploy na Vercel.
+

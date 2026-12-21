@@ -6,7 +6,7 @@ import { useNow } from '../../hooks/useNow';
 import { fetchIssTle } from '../../lib/api/celestrak';
 import {
   getTleAgeDays,
-  predictSatellitePasses,
+  predictIssPasses,
 } from '../../lib/astro/satellites';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
 import { Card } from '../ui/Card';
@@ -30,6 +30,7 @@ function formatTleAge(ageDays: number | null): string {
 export function SatellitesTool() {
   const { location } = useLocation();
   const now = useNow(60_000);
+  const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
   const { data: tle, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -41,8 +42,8 @@ export function SatellitesTool() {
 
   const passes = useMemo(() => {
     if (!tle) return [];
-    return predictSatellitePasses(tle, location.lat, location.lon, now, 48, 10, 30);
-  }, [tle, location.lat, location.lon, now]);
+    return predictIssPasses(tle, location.lat, location.lon, new Date(minuteMs));
+  }, [tle, location.lat, location.lon, minuteMs]);
 
   const tleAgeDays = useMemo(
     () => (tle ? getTleAgeDays(tle.line1, now) : null),

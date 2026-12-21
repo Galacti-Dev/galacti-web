@@ -69,6 +69,7 @@ export function NewsTab() {
                     src={article.imageUrl!}
                     alt={article.title}
                     loading="lazy"
+                    referrerPolicy="no-referrer"
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [article.id]: true }))
                     }

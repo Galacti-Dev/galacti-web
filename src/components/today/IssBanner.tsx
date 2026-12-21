@@ -3,12 +3,15 @@ import { ChevronRight, Satellite } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
+import { useNow } from '../../hooks/useNow';
 import { fetchIssTle } from '../../lib/api/celestrak';
-import { predictSatellitePasses, selectBestIssPass } from '../../lib/astro/satellites';
+import { predictIssPasses, selectBestIssPass } from '../../lib/astro/satellites';
 import { formatRelativePassDay } from '../../lib/format';
 
 export function IssBanner() {
   const { location } = useLocation();
+  const now = useNow(60_000);
+  const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
 
   const { data: tle, isLoading, isError } = useQuery({
     queryKey: ['celestrak-tle'],
@@ -19,18 +22,10 @@ export function IssBanner() {
 
   const bestPass = useMemo(() => {
     if (!tle) return null;
-    const now = new Date();
-    const passes = predictSatellitePasses(
-      tle,
-      location.lat,
-      location.lon,
-      now,
-      18,
-      15,
-      60,
-    );
-    return selectBestIssPass(passes, now.getTime(), 18, 15);
-  }, [tle, location.lat, location.lon]);
+    const refDate = new Date(minuteMs);
+    const passes = predictIssPasses(tle, location.lat, location.lon, refDate);
+    return selectBestIssPass(passes, minuteMs, 18, 15);
+  }, [tle, location.lat, location.lon, minuteMs]);
 
   let label = 'Brak przelotu ISS ≥15° (18h)';
   if (isLoading) {
@@ -40,7 +35,7 @@ export function IssBanner() {
   } else if (bestPass) {
     const when = formatRelativePassDay(
       bestPass.maxTime,
-      new Date(),
+      new Date(minuteMs),
       location.timezone ?? 'Europe/Warsaw',
     );
     label = `Przelot ISS ${when} • ${bestPass.maxElevationDeg}° • ${bestPass.approxMagnitude.toFixed(1)} mag`;

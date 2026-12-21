@@ -23,15 +23,17 @@ import catalogRaw from '../src/data/catalog.json';
 import type { CatalogItem } from '../src/types';
 import {
   getSunAltitudeDeg,
-  getTleAgeDays,
   isSatelliteSunlit,
-  parseTleEpoch,
-  parseTleFromText,
   predictIssPasses,
   predictSatellitePasses,
   selectBestIssPass,
   type SatellitePass,
 } from '../src/lib/astro/satellites';
+import {
+  getTleAgeDays,
+  parseTleEpoch,
+  parseTleFromText,
+} from '../src/lib/astro/tle';
 import { computeAstronomicalNight } from '../src/lib/astro/twilight';
 import {
   azimuthToCompass,

@@ -57,7 +57,7 @@ export function NextLaunchCard() {
             <Skeleton className="h-4 w-1/2" />
           </div>
         ) : (isError && !nextLaunch) || !nextLaunch ? (
-          <p className="mt-2 text-[16px] font-semibold text-[var(--g-on-surface-variant)]">
+          <p className="mt-2 text-[13.5px] font-medium text-[var(--g-on-surface-variant)]">
             Brak danych o najbliższym starcie (Launch Library 2)
           </p>
         ) : (

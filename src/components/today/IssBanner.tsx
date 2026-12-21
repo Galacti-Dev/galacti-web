@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Satellite } from 'lucide-react';
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useIssPassWorker } from '../../hooks/useEventsWorker';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { predictIssPasses, selectBestIssPass } from '../../lib/astro/satellites';
 import { formatRelativePassDay } from '../../lib/format';
 import { celestrakTleQuery } from '../../lib/queries';
 
@@ -16,13 +15,7 @@ export function IssBanner() {
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
 
   const { data: tle, isLoading, isError } = useQuery(celestrakTleQuery);
-
-  const bestPass = useMemo(() => {
-    if (!tle) return null;
-    const refDate = new Date(minuteMs);
-    const passes = predictIssPasses(tle, location.lat, location.lon, refDate);
-    return selectBestIssPass(passes, minuteMs, 18, 15);
-  }, [tle, location.lat, location.lon, minuteMs]);
+  const { pass: bestPass } = useIssPassWorker(tle, location.lat, location.lon, minuteMs);
 
   let label = 'Brak przelotu ISS ≥15° (18h)';
   if (!tle && !isOnline) {

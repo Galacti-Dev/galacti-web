@@ -7,14 +7,11 @@ import {
   Sun,
   Telescope,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useEventsWorker } from '../../hooks/useEventsWorker';
 import { useLocation } from '../../hooks/useLocation';
-import {
-  computeAstronomicalCalendar,
-  type AstroEvent,
-  type AstroEventIcon,
-} from '../../lib/astro/events';
+import type { AstroEventIcon } from '../../lib/astro/events';
 import { formatDateShort } from '../../lib/format';
 import { Card } from '../ui/Card';
 
@@ -41,46 +38,20 @@ export function NextEventsCard() {
   const { location } = useLocation();
   const timeZone = location.timezone ?? 'Europe/Warsaw';
   const [todayKey] = useState(() => new Date().toISOString().slice(0, 10));
-  const [upcoming, setUpcoming] = useState<AstroEvent[] | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    const compute = () => {
-      if (cancelled) return;
-      const start = new Date(`${todayKey}T00:00:00Z`);
-      const nowMs = Date.now();
-      // 2-month window yields upcoming events while staying lightweight
-      const events = computeAstronomicalCalendar(
-        start,
-        location.lat,
-        location.lon,
-        timeZone,
-        2,
-      )
-        .filter((e) => e.date.getTime() >= nowMs - 3600_000)
-        .slice(0, 3);
-      if (!cancelled) setUpcoming(events);
-    };
+  const { events } = useEventsWorker({
+    lat: location.lat,
+    lon: location.lon,
+    timeZone,
+    months: 2,
+    dateKey: todayKey,
+  });
 
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(compute, { timeout: 600 });
-      return () => {
-        cancelled = true;
-        win.cancelIdleCallback?.(id);
-      };
-    }
-
-    const timer = window.setTimeout(compute, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [todayKey, location.lat, location.lon, timeZone]);
+  const upcoming = useMemo(() => {
+    if (!events) return null;
+    const nowMs = Date.now();
+    return events.filter((e) => e.date.getTime() >= nowMs - 3600_000).slice(0, 3);
+  }, [events]);
 
   return (
     <Card variant="card" className="p-5 sm:p-6">

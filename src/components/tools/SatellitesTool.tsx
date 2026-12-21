@@ -4,10 +4,8 @@ import { useMemo } from 'react';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import {
-  getTleAgeDays,
-  predictIssPasses,
-} from '../../lib/astro/satellites';
+import { predictIssPasses } from '../../lib/astro/satellites';
+import { getTleAgeDays } from '../../lib/astro/tle';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
 import { celestrakTleQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';

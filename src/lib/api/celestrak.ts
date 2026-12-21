@@ -1,4 +1,4 @@
-import { parseTleFromText, type TleRecord } from '../astro/satellites';
+import { parseTleFromText, type TleRecord } from '../astro/tle';
 
 export async function fetchIssTle(): Promise<TleRecord> {
   const endpoints = [

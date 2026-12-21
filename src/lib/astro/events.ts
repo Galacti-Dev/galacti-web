@@ -221,6 +221,40 @@ function addDays(date: Date, days: number): Date {
 }
 
 /**
+ * Classifies local solar eclipse visibility.
+ * If obscuration < 1% or the Sun is at/below the horizon at peak, returns
+ * "Niewidoczne z Twojej lokalizacji" without any percentage.
+ */
+export function describeSolarEclipseVisibility(
+  obscuration: number,
+  peakAltitudeDeg: number,
+): {
+  visible: boolean;
+  visibilityLabel: string;
+  descriptionPl: string;
+  visibilityGrade: VisibilityGrade;
+} {
+  const rawObscPct = obscuration * 100;
+  const obscPct = Math.round(rawObscPct);
+  const visible = rawObscPct >= 1 && peakAltitudeDeg > 0;
+  if (!visible) {
+    return {
+      visible: false,
+      visibilityLabel: 'Niewidoczne z Twojej lokalizacji',
+      descriptionPl:
+        'Niewidoczne z Twojej lokalizacji (Słońce pod horyzontem lub brak istotnego zakrycia).',
+      visibilityGrade: 'poor',
+    };
+  }
+  return {
+    visible: true,
+    visibilityLabel: `Zakrycie ${obscPct}%`,
+    descriptionPl: `Lokalne zakrycie tarczy Słońca ok. ${obscPct}% (wys. ${Math.round(peakAltitudeDeg)}°). Użyj certyfikowanego filtra słonecznego.`,
+    visibilityGrade: obscPct >= 50 ? 'good' : 'fair',
+  };
+}
+
+/**
  * Computes all astronomical calendar events over the next `months` (default 12)
  * locally via `astronomy-engine` and the static IMO meteor shower table.
  */
@@ -365,25 +399,24 @@ export function computeAstronomicalCalendar(
     const peak = se.peak.time.date;
     if (peak.getTime() > endMs) break;
     if (peak.getTime() >= startMs) {
-      const obscPct = Math.round((se.obscuration ?? 0) * 100);
       const kindPl = ECLIPSE_KIND_PL[se.kind] ?? 'częściowe';
-      const visible = obscPct > 0 && se.peak.altitude > -1;
+      const vis = describeSolarEclipseVisibility(se.obscuration ?? 0, se.peak.altitude);
       const contacts: string[] = [];
-      if (se.partial_begin) contacts.push(`P1 ${formatTime(se.partial_begin.time.date, timeZone)}`);
-      contacts.push(`Maks. ${formatTime(peak, timeZone)}`);
-      if (se.partial_end) contacts.push(`P2 ${formatTime(se.partial_end.time.date, timeZone)}`);
+      if (vis.visible) {
+        if (se.partial_begin) contacts.push(`P1 ${formatTime(se.partial_begin.time.date, timeZone)}`);
+        contacts.push(`Maks. ${formatTime(peak, timeZone)}`);
+        if (se.partial_end) contacts.push(`P2 ${formatTime(se.partial_end.time.date, timeZone)}`);
+      }
       events.push({
         id: `eclipse-solar-${peak.toISOString().slice(0, 10)}`,
         category: 'eclipses',
         icon: 'eclipse-solar',
-        titlePl: `Zaćmienie Słońca (${kindPl})`,
+        titlePl: vis.visible ? `Zaćmienie Słońca (${kindPl})` : 'Zaćmienie Słońca',
         date: peak,
-        descriptionPl: visible
-          ? `Lokalne zakrycie tarczy Słońca ok. ${obscPct}% (wys. ${Math.round(se.peak.altitude)}°). Użyj certyfikowanego filtra słonecznego.`
-          : 'Zaćmienie praktycznie niewidoczne z wybranej lokalizacji.',
-        visibilityLabel: visible ? `Zakrycie ${obscPct}%` : 'Niewidoczne lokalnie',
-        visibilityGrade: visible ? (obscPct >= 50 ? 'good' : 'fair') : 'poor',
-        meta: contacts.join(' • '),
+        descriptionPl: vis.descriptionPl,
+        visibilityLabel: vis.visibilityLabel,
+        visibilityGrade: vis.visibilityGrade,
+        meta: vis.visible && contacts.length > 0 ? contacts.join(' • ') : undefined,
       });
     }
     se = NextLocalSolarEclipse(se.peak.time, observer);

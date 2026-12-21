@@ -124,10 +124,10 @@ Pozostałe komendy:
 Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja **PWA** ze wszystkimi obliczeniami astronomicznymi (Słońce, Księżyc, planety, kalendarz zjawisk, planer sesji, wykres wysokości, kalkulator ekspozycji) oraz katalogiem `128` obiektów dostępnymi lokalnie w 100% offline.
 
 ### Co jest cache'owane i jak długo
-- **App shell i zasoby statyczne (`galacti-static-<hash>`)**: `index.html`, manifest, ikony PWA, czcionki oraz wszystkie hashowane pliki `/assets/*` (generowane automatycznie w `dist/sw.js` podczas `npm run build`). Strategia **cache-first**, stare wersje są usuwane po aktywacji nowego Service Workera.
+- **App shell i zasoby statyczne (`galacti-static-<hash>`)**: `index.html`, manifest, ikony PWA, czcionki self-hosted `.woff2` (`Plus Jakarta Sans` i `JetBrains Mono`, subsety `latin` + `latin-ext` dla polskich znaków) oraz wszystkie hashowane pliki `/assets/*` w tym Web Worker (`astroWorker-*.js`). Lista jest generowana automatycznie w `dist/sw.js` podczas `npm run build` (`hash=d566a88296`, `36` plików, `4` czcionki `.woff2`). Strategia **cache-first**, stare wersje są usuwane po aktywacji nowego Service Workera.
 - **Nawigacja SPA**: żądania `navigate` bez sieci zwracają z cache `/index.html`, dzięki czemu wszystkie trasy (`/`, `/kosmos/*`, `/kalendarz`, `/katalogi`, `/narzedzia/*`) działają offline.
-- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Lokalizacja, ustawienia, ulubione i dziennik nie są mieszane z tym cache.
-- **Proxy i API (`galacti-api-v1`)**: strategia **network-first z timeoutem 4 s**, potem fallback do cache (zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`). CelesTrak TLE do **7 dni** (z ostrzeżeniem o wieku TLE), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
+- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie.
+- **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. CelesTrak TLE do **7 dni** (z ostrzeżeniem o wieku TLE), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
 - **Obrazy (`galacti-img-v1`)**: **stale-while-revalidate**, limit **60 obrazów** i **30 dni** (automatyczne przycinanie; ostrożna obsługa odpowiedzi `opaque`).
 
 ### Aktualizacje i czyszczenie cache
@@ -139,9 +139,18 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 ```bash
 npm run build
 npm run preview -- --port 4173 --strictPort
-# w drugim terminalu:
+# w drugim terminalu (wymaga npm i -D playwright):
 node scripts/offline-check.mjs
 ```
 Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza każdą trasę aplikacji bez błędów w konsoli.
 
+### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
+| Trasa | Wersja | Performance | Accessibility | Best Practices | FCP | LCP | TBT | CLS | Speed Index |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `/` | Przed *(Etap 7)* | 53 *(z 46)* | 100 | 96 | 2.6 s | 5.6 s | 1 020 ms | 0.008 | 3.6 s |
+| `/` | **Po poprawkach** | **82** | **100** | **96** | **2.3 s** | **4.1 s** (`11h 56m`) | **120 ms** | **0.008** | **3.3 s** |
+| `/katalogi` | Przed *(Etap 7)* | 81 | 100 | 96 | 2.5 s | 3.7 s | 260 ms | 0 | 1.9 s |
+| `/katalogi` | **Po poprawkach** | **77** | **100** | **96** | **2.4 s** | **4.3 s** | **270 ms** | **0** | **2.0 s** |
+
+*Wpływ zmian: wyodrębnienie `tle.ts` usunęło `astronomy-engine` (`63.7 kB`) i `satellite.js` (`20.3 kB`) z `modulepreload` w `dist/index.html`; przeniesienie kalendarza zjawisk, „Najlepszej nocy” i przelotów ISS do Web Workera (`astroWorker.ts`) oraz odroczenie preloadu obrazów na czas bezczynności zbiło `TBT` na `/` z `1 020 ms` do `120 ms`. Wynik `Best Practices = 96` wynika wyłącznie z błędów sieciowych zewnętrznych API w środowisku audytu (`429`/`403`/`504`).*

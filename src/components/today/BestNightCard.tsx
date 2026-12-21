@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { CloudOff, Droplets, Sparkles, Star } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useBestNightWorker } from '../../hooks/useEventsWorker';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import {
-  buildSevenNightsSummary,
-  type NightSummary,
-} from '../../lib/astro/bestNight';
+import type { NightSummary } from '../../lib/astro/bestNight';
 import { formatTime } from '../../lib/format';
 import { openMeteoHourlyQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
@@ -236,21 +234,19 @@ export function BestNightCard() {
   const { data: forecast, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery(qOpts);
 
   const dayBucket = Math.floor(now.getTime() / (15 * 60_000));
-  const nights = useMemo(() => {
-    if (!forecast) return [];
-    return buildSevenNightsSummary(
-      forecast,
-      location.lat,
-      location.lon,
-      new Date(dayBucket * 15 * 60_000),
-    );
-  }, [forecast, location.lat, location.lon, dayBucket]);
+  const { nights: workerNights, loading: workerLoading } = useBestNightWorker(
+    forecast,
+    location.lat,
+    location.lon,
+    dayBucket * 15 * 60_000,
+  );
+  const nights = workerNights ?? [];
 
   if (!forecast && !isOnline) {
     return <OfflineEmptyState title="Brak zapisanej prognozy na 7 nocy" />;
   }
 
-  if (isLoading && !forecast) {
+  if ((isLoading && !forecast) || (forecast && (workerNights === null || workerLoading))) {
     return (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card variant="hero" className="space-y-3 p-5 sm:p-6 lg:col-span-7">

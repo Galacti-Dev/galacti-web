@@ -49,4 +49,10 @@ swContent = swContent.replace(
   JSON.stringify(precacheUrls, null, 2),
 );
 fs.writeFileSync(swPath, swContent, 'utf8');
-console.log(`[inject-sw-precache] hash=${hash}, precached=${precacheUrls.length} files`);
+const fontUrls = precacheUrls.filter((u) => /\.woff2?$/i.test(u));
+console.log(
+  `[inject-sw-precache] hash=${hash}, precached=${precacheUrls.length} files (fonts: ${fontUrls.length})`,
+);
+if (fontUrls.length > 0) {
+  console.log(`[inject-sw-precache] fonts: ${fontUrls.join(', ')}`);
+}

@@ -14,7 +14,10 @@ import {
   scoreNight,
   type NightHourSample,
 } from '../src/lib/astro/bestNight';
-import { computeAstronomicalCalendar } from '../src/lib/astro/events';
+import {
+  computeAstronomicalCalendar,
+  describeSolarEclipseVisibility,
+} from '../src/lib/astro/events';
 import { buildIcsEvent } from '../src/lib/ics';
 
 const PEWEL_LAT = 49.68;
@@ -71,6 +74,52 @@ describe('Stage 6A: astronomical calendar reference checks', () => {
     expect(local.obscuration).toBeGreaterThan(0.8);
     expect(local.partial_begin).toBeDefined();
     expect(local.partial_end).toBeDefined();
+  });
+
+  it('verifies 2027-08-02 solar eclipse for Pewel Wielka (~40%), Madrid (~86%), and invisible observer (Sydney)', () => {
+    const start = new Date('2027-07-15T00:00:00Z');
+
+    // Pewel Wielka: partial ~39.5% (40%) at 09:21 UTC, Sun alt ~53.6°
+    const pewelRaw = SearchLocalSolarEclipse(start, new Observer(PEWEL_LAT, PEWEL_LON, 0));
+    expect(pewelRaw.kind).toBe(EclipseKind.Partial);
+    expect(pewelRaw.obscuration).toBeGreaterThan(0.38);
+    expect(pewelRaw.obscuration).toBeLessThan(0.41);
+    expect(pewelRaw.peak.altitude).toBeGreaterThan(50);
+    expectTimeWithinMinutes(pewelRaw.peak.time.date, '2027-08-02T09:21:00Z', 3);
+
+    const pewelEvents = computeAstronomicalCalendar(start, PEWEL_LAT, PEWEL_LON, 'Europe/Warsaw', 2);
+    const pewelEclipse = pewelEvents.find((e) => e.id === 'eclipse-solar-2027-08-02');
+    expect(pewelEclipse).toBeDefined();
+    expect(pewelEclipse!.visibilityLabel).toBe('Zakrycie 40%');
+    expect(pewelEclipse!.titlePl).toBe('Zaćmienie Słońca (częściowe)');
+
+    // Madrid: deep partial ~86.2% (86%) at 08:51 UTC, Sun alt ~39.8°
+    const madridLat = 40.4168;
+    const madridLon = -3.7038;
+    const madridRaw = SearchLocalSolarEclipse(start, new Observer(madridLat, madridLon, 0));
+    expect(madridRaw.kind).toBe(EclipseKind.Partial);
+    expect(madridRaw.obscuration).toBeGreaterThan(0.85);
+    expect(madridRaw.obscuration).toBeLessThan(0.88);
+    expect(madridRaw.peak.altitude).toBeGreaterThan(38);
+    expectTimeWithinMinutes(madridRaw.peak.time.date, '2027-08-02T08:51:00Z', 3);
+
+    const madridEvents = computeAstronomicalCalendar(start, madridLat, madridLon, 'Europe/Madrid', 2);
+    const madridEclipse = madridEvents.find((e) => e.id === 'eclipse-solar-2027-08-02');
+    expect(madridEclipse).toBeDefined();
+    expect(madridEclipse!.visibilityLabel).toBe('Zakrycie 86%');
+
+    // Invisible cases: obscuration < 1% or Sun at/below horizon -> no percentage shown
+    const grazing = describeSolarEclipseVisibility(0.008, 25);
+    expect(grazing.visible).toBe(false);
+    expect(grazing.visibilityLabel).toBe('Niewidoczne z Twojej lokalizacji');
+    expect(grazing.visibilityLabel).not.toContain('%');
+    expect(grazing.descriptionPl).not.toContain('%');
+
+    const belowHorizon = describeSolarEclipseVisibility(0.45, -2);
+    expect(belowHorizon.visible).toBe(false);
+    expect(belowHorizon.visibilityLabel).toBe('Niewidoczne z Twojej lokalizacji');
+    expect(belowHorizon.visibilityLabel).not.toContain('%');
+    expect(belowHorizon.descriptionPl).not.toContain('%');
   });
 
   it('produces alternating new/full moons spaced ~14.8 days (±1 day)', () => {

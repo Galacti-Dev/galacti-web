@@ -97,17 +97,35 @@ export function preloadImage(url: string | null | undefined): void {
   }
 }
 
+function scheduleImagePreload(url: string | null | undefined): void {
+  if (!url || typeof window === 'undefined') return;
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(() => preloadImage(url), { timeout: 4000 });
+  } else {
+    window.setTimeout(() => preloadImage(url), 2500);
+  }
+}
+
 /**
  * Prefetches Spaceflight News, NASA APOD, and upcoming launches into the
  * TanStack Query cache without blocking render or throwing on failure.
- * Preloads the APOD image (`url`, matching ApodTab) and the first 3 news covers.
+ * Preloads the APOD image (`url`, matching ApodTab) and the first 3 news covers
+ * lazily during idle time so they never compete with initial paint on mobile.
  * Note: When hydrated from IndexedDB first, fresh data is served immediately and
  * stale entries refresh silently in the background.
  */
-export async function prefetchStartupData(queryClient: QueryClient): Promise<void> {
+export async function prefetchStartupData(
+  queryClient: QueryClient,
+  options?: { deferImages?: boolean },
+): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
+
+  const queueImage = options?.deferImages ? scheduleImagePreload : preloadImage;
 
   const newsTask = queryClient
     .prefetchQuery(spaceflightNewsQuery)
@@ -115,7 +133,7 @@ export async function prefetchStartupData(queryClient: QueryClient): Promise<voi
       const articles = queryClient.getQueryData(spaceflightNewsQuery.queryKey);
       if (articles) {
         for (const article of articles.slice(0, 3)) {
-          preloadImage(article.imageUrl);
+          queueImage(article.imageUrl);
         }
       }
     })
@@ -127,7 +145,7 @@ export async function prefetchStartupData(queryClient: QueryClient): Promise<voi
       const apod = queryClient.getQueryData(nasaApodQuery.queryKey);
       if (apod && apod.mediaType !== 'video') {
         // Use the exact same `url` field that ApodTab renders in <img>
-        preloadImage(apod.url);
+        queueImage(apod.url);
       }
     })
     .catch(() => {});

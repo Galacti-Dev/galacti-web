@@ -37,18 +37,13 @@ function isApiRequest(url) {
 }
 
 function isStaticAsset(url) {
-  if (url.origin === self.location.origin) {
-    return (
-      url.pathname.startsWith('/assets/') ||
-      url.pathname === '/manifest.webmanifest' ||
-      url.pathname === '/favicon.svg' ||
-      /^\/icon-\d+.*\.png$/.test(url.pathname) ||
-      url.pathname.endsWith('.json')
-    );
-  }
+  if (url.origin !== self.location.origin) return false;
   return (
-    url.hostname === 'fonts.googleapis.com' ||
-    url.hostname === 'fonts.gstatic.com'
+    url.pathname.startsWith('/assets/') ||
+    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/favicon.svg' ||
+    /^\/icon-\d+.*\.png$/.test(url.pathname) ||
+    url.pathname.endsWith('.json')
   );
 }
 
@@ -191,30 +186,43 @@ async function handleCacheFirst(request) {
   }
 }
 
+function shouldUseTimeout(hasCached) {
+  return Boolean(hasCached);
+}
+
 async function handleApiNetworkFirst(request) {
   const cache = await caches.open(API_CACHE);
-  try {
-    const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
-    if (shouldCacheResponse(request, response, false)) {
-      await cache.put(request, response.clone());
-      const meta = await readMeta(cache, API_META_KEY);
-      meta[request.url] = Date.now();
-      await writeMeta(cache, API_META_KEY, meta);
-    }
-    return response;
-  } catch {
-    const cached = await cache.match(request, { ignoreVary: true });
-    if (cached) {
-      const meta = await readMeta(cache, API_META_KEY);
-      const cachedAt = Number(meta[request.url] || 0);
-      const maxAge = getApiMaxAgeMs(request.url);
-      // Still return if within retention window; otherwise let client fall back cleanly
-      if (!cachedAt || Date.now() - cachedAt <= maxAge) {
-        return cached;
-      }
+  const cached = await cache.match(request, { ignoreVary: true });
+  const meta = cached ? await readMeta(cache, API_META_KEY) : {};
+  let validCached = null;
+
+  if (cached) {
+    const cachedAt = Number(meta[request.url] || 0);
+    const maxAge = getApiMaxAgeMs(request.url);
+    if (!cachedAt || Date.now() - cachedAt <= maxAge) {
+      validCached = cached;
+    } else {
       await cache.delete(request);
       delete meta[request.url];
       await writeMeta(cache, API_META_KEY, meta);
+    }
+  }
+
+  try {
+    const response = shouldUseTimeout(Boolean(validCached))
+      ? await fetchWithTimeout(request, NETWORK_TIMEOUT_MS)
+      : await fetch(request);
+
+    if (shouldCacheResponse(request, response, false)) {
+      await cache.put(request, response.clone());
+      const nextMeta = await readMeta(cache, API_META_KEY);
+      nextMeta[request.url] = Date.now();
+      await writeMeta(cache, API_META_KEY, nextMeta);
+    }
+    return response;
+  } catch {
+    if (validCached) {
+      return validCached;
     }
     return new Response(JSON.stringify({ offline: true, error: 'Brak połączenia' }), {
       status: 504,

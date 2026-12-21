@@ -13,6 +13,7 @@ import {
   pruneCacheEntries,
   shouldCacheResponse,
   shouldPersistQueryKey,
+  shouldUseTimeout,
 } from '../src/lib/cachePolicy';
 
 describe('Stage 7 offline cache policy', () => {
@@ -115,5 +116,35 @@ describe('Stage 7 offline cache policy', () => {
     );
     expect(nights.length).toBeGreaterThan(0);
     expect(nights[0].hours[0].time instanceof Date).toBe(true);
+  });
+
+  it('uses network timeout only when a cached fallback copy exists', () => {
+    expect(shouldUseTimeout(true)).toBe(true);
+    expect(shouldUseTimeout(false)).toBe(false);
+  });
+
+  it('builds deterministic calendar IndexedDB keys and round-trips event dates', async () => {
+    const { hydrateEvents, makeCalendarCacheKey, serializeEvents } = await import(
+      '../src/lib/astro/serialize'
+    );
+    const key = makeCalendarCacheKey(49.68, 19.44, '2026-12-21', 'Europe/Warsaw', 2);
+    expect(key).toBe('galacti_events_v1:49.68:19.44:2026-12-21:Europe/Warsaw:2');
+
+    const sample = [
+      {
+        id: 'test-1',
+        category: 'moon' as const,
+        icon: 'moon-phase' as const,
+        titlePl: 'Nów Księżyca',
+        date: new Date('2026-12-25T10:00:00.000Z'),
+        descriptionPl: 'Test',
+        visibilityLabel: 'Dobre',
+        visibilityGrade: 'good' as const,
+      },
+    ];
+    const cloned = JSON.parse(JSON.stringify(serializeEvents(sample)));
+    const hydrated = hydrateEvents(cloned);
+    expect(hydrated[0].date instanceof Date).toBe(true);
+    expect(hydrated[0].date.toISOString()).toBe('2026-12-25T10:00:00.000Z');
   });
 });

@@ -38,7 +38,7 @@ function RuntimeManager({ hydrated }: { hydrated: boolean }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    void prefetchStartupData(client);
+    void prefetchStartupData(client, { deferImages: true });
 
     const prefetchSpaceChunk = () => {
       void import('../pages/SpacePage').catch(() => {});

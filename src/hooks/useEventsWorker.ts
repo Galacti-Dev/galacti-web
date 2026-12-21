@@ -1,0 +1,283 @@
+import { get, set } from 'idb-keyval';
+import { useEffect, useState } from 'react';
+import type { HourlyForecast7d } from '../lib/api/openMeteo';
+import type { NightSummary } from '../lib/astro/bestNight';
+import type { AstroEvent } from '../lib/astro/events';
+import type { SatellitePass } from '../lib/astro/satellites';
+import {
+  hydrateEvents,
+  hydrateNights,
+  makeCalendarCacheKey,
+  type SerializedAstroEvent,
+  type SerializedNightSummary,
+} from '../lib/astro/serialize';
+import type { TleRecord } from '../lib/astro/tle';
+import type { AstroWorkerRequest, AstroWorkerResponse } from '../workers/astroWorker';
+
+let sharedWorker: Worker | null = null;
+let nextRequestId = 1;
+const pending = new Map<
+  number,
+  {
+    resolve: (res: AstroWorkerResponse) => void;
+    reject: (err: Error) => void;
+  }
+>();
+
+function getAstroWorker(): Worker | null {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') return null;
+  if (!sharedWorker) {
+    sharedWorker = new Worker(new URL('../workers/astroWorker.ts', import.meta.url), {
+      type: 'module',
+    });
+    sharedWorker.addEventListener('message', (event: MessageEvent<AstroWorkerResponse>) => {
+      const msg = event.data;
+      const entry = pending.get(msg.id);
+      if (!entry) return;
+      pending.delete(msg.id);
+      if (msg.ok) {
+        entry.resolve(msg);
+      } else {
+        entry.reject(new Error(msg.error));
+      }
+    });
+    sharedWorker.addEventListener('error', (err) => {
+      const error = new Error(err.message || 'Błąd Web Workera astronomicznego.');
+      for (const [, entry] of pending) {
+        entry.reject(error);
+      }
+      pending.clear();
+      sharedWorker = null;
+    });
+  }
+  return sharedWorker;
+}
+
+function callAstroWorker(
+  payload:
+    | Omit<Extract<AstroWorkerRequest, { type: 'calendar' }>, 'id'>
+    | Omit<Extract<AstroWorkerRequest, { type: 'bestNight' }>, 'id'>
+    | Omit<Extract<AstroWorkerRequest, { type: 'issPass' }>, 'id'>,
+): Promise<AstroWorkerResponse> {
+  const worker = getAstroWorker();
+  if (!worker) {
+    return Promise.reject(new Error('Web Worker niedostępny.'));
+  }
+  const id = nextRequestId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ ...payload, id } as AstroWorkerRequest);
+  });
+}
+
+export interface UseEventsWorkerOptions {
+  lat: number;
+  lon: number;
+  timeZone: string;
+  months?: number;
+  dateKey?: string;
+}
+
+export interface UseEventsWorkerResult {
+  events: AstroEvent[] | null;
+  loading: boolean;
+  error: string | null;
+}
+
+/**
+ * Loads astronomical calendar events off the main thread via Web Worker,
+ * caching the result in IndexedDB keyed by (lat, lon, YYYY-MM-DD, timeZone, months).
+ */
+export function useEventsWorker({
+  lat,
+  lon,
+  timeZone,
+  months = 2,
+  dateKey,
+}: UseEventsWorkerOptions): UseEventsWorkerResult {
+  const resolvedDateKey = dateKey ?? new Date().toISOString().slice(0, 10);
+  const [events, setEvents] = useState<AstroEvent[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const cacheKey = makeCalendarCacheKey(lat, lon, resolvedDateKey, timeZone, months);
+    const startIso = `${resolvedDateKey}T00:00:00.000Z`;
+
+    setLoading(true);
+    setError(null);
+
+    const run = async () => {
+      // 1. Check IndexedDB cache first (instant repeat visits on the same day)
+      try {
+        const cached = await get<SerializedAstroEvent[]>(cacheKey);
+        if (cached && Array.isArray(cached) && cached.length > 0) {
+          if (!cancelled) {
+            setEvents(hydrateEvents(cached));
+            setLoading(false);
+          }
+          return;
+        }
+      } catch {
+        // Ignore IDB read errors and compute fresh
+      }
+
+      // 2. Compute off main thread in Web Worker (zero network dependencies)
+      try {
+        const res = await callAstroWorker({
+          type: 'calendar',
+          startIso,
+          lat,
+          lon,
+          timeZone,
+          months,
+        });
+        if (res.ok && res.type === 'calendar') {
+          void set(cacheKey, res.events).catch(() => {
+            // Ignore IDB quota errors
+          });
+          if (!cancelled) {
+            setEvents(hydrateEvents(res.events));
+            setLoading(false);
+          }
+          return;
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Nie udało się obliczyć zjawisk.');
+          setEvents([]);
+          setLoading(false);
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [lat, lon, timeZone, months, resolvedDateKey]);
+
+  return { events, loading, error };
+}
+
+/**
+ * Computes 7-night observing summary and best 2-hour windows off the main thread
+ * via the shared astronomical Web Worker.
+ */
+export function useBestNightWorker(
+  forecast: HourlyForecast7d | undefined,
+  lat: number,
+  lon: number,
+  nowMs: number,
+): { nights: NightSummary[] | null; loading: boolean } {
+  const [nights, setNights] = useState<NightSummary[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!forecast) {
+      setNights(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    // Ensure forecast points serialize cleanly for structured clone
+    const normalizedForecast: HourlyForecast7d = {
+      ...forecast,
+      points: forecast.points.map((pt) => ({
+        ...pt,
+        time: pt.time instanceof Date ? pt.time : new Date(pt.timeIso || pt.time),
+      })),
+    };
+
+    callAstroWorker({
+      type: 'bestNight',
+      forecast: normalizedForecast,
+      lat,
+      lon,
+      nowMs,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok && res.type === 'bestNight') {
+          setNights(hydrateNights(res.nights as SerializedNightSummary[]));
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNights([]);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [forecast, lat, lon, nowMs]);
+
+  return { nights, loading };
+}
+
+/**
+ * Predicts the best upcoming visible ISS pass (18 h, ≥15°) off the main thread
+ * via the shared astronomical Web Worker.
+ */
+export function useIssPassWorker(
+  tle: TleRecord | undefined,
+  lat: number,
+  lon: number,
+  minuteMs: number,
+): { pass: SatellitePass | null; loading: boolean } {
+  const [pass, setPass] = useState<SatellitePass | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!tle) {
+      setPass(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    callAstroWorker({
+      type: 'issPass',
+      tle,
+      lat,
+      lon,
+      minuteMs,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok && res.type === 'issPass') {
+          setPass(
+            res.pass
+              ? {
+                  ...res.pass,
+                  startTime: new Date(res.pass.startTime),
+                  maxTime: new Date(res.pass.maxTime),
+                  endTime: new Date(res.pass.endTime),
+                }
+              : null,
+          );
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPass(null);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tle, lat, lon, minuteMs]);
+
+  return { pass, loading };
+}

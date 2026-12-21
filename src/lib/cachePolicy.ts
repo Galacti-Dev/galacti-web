@@ -65,6 +65,14 @@ export function shouldCacheResponse(
 }
 
 /**
+ * Use a network timeout only when a cached fallback copy already exists.
+ * Without a cached copy, allow a normal fetch without cutting off slow connections.
+ */
+export function shouldUseTimeout(hasCached: boolean): boolean {
+  return Boolean(hasCached);
+}
+
+/**
  * Returns the maximum cache retention window (in ms) for a given URL.
  */
 export function getCacheMaxAgeMs(url: string): number {

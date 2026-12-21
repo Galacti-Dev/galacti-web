@@ -82,6 +82,30 @@ async function main() {
       if (!text) {
         console.error(`  FAIL ${route} — pusta zawartość <main>`);
         failed++;
+      } else if (route.includes('skymap') || route.includes('mapa-nieba')) {
+        await page
+          .waitForFunction(
+            () => {
+              const cv = document.querySelector('canvas[data-star-count]');
+              return cv && Number(cv.getAttribute('data-star-count')) >= 1000;
+            },
+            { timeout: 6000 },
+          )
+          .catch(() => null);
+        const stars = await page
+          .locator('canvas[data-star-count]')
+          .getAttribute('data-star-count')
+          .catch(() => '0');
+        const cons = await page
+          .locator('canvas[data-constellation-count]')
+          .getAttribute('data-constellation-count')
+          .catch(() => '0');
+        if (Number(stars) < 1000) {
+          console.error(`  FAIL ${route} — rozszerzony katalog gwiazd nie załadował się offline (stars=${stars})`);
+          failed++;
+        } else {
+          console.log(`  OK   ${route} (offline banner: ${hasOfflineBanner ? 'yes' : 'no'}, stars=${stars}, const=${cons})`);
+        }
       } else {
         console.log(`  OK   ${route} (offline banner: ${hasOfflineBanner ? 'yes' : 'no'}, ${text.length} chars)`);
       }

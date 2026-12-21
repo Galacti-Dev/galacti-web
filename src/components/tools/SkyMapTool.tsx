@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CONSTELLATIONS } from '../../data/stars';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useTheme } from '../../hooks/useTheme';
@@ -26,6 +25,7 @@ import {
   formatTimeOffsetLabel,
   getShowerPeakDate,
   hitTestSkyObject,
+  magnitudeLimit,
   parseSkyMapParams,
   projectSkyPoint,
   roundToMinuteMs,
@@ -33,9 +33,14 @@ import {
   SKY_MAP_SLIDER_MIN_MIN,
   SKY_MAP_ZOOM_MAX,
   SKY_MAP_ZOOM_MIN,
+  starLabelLimit,
   type SkyMapObject,
   type SkyPoint2D,
 } from '../../lib/astro/skymap';
+import {
+  loadExtendedStarCatalog,
+  type ExtendedStarCatalog,
+} from '../../lib/astro/starsExtended';
 import { formatDateShort, formatTime } from '../../lib/format';
 import { celestrakTleQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
@@ -404,10 +409,30 @@ export function SkyMapTool() {
     };
   }, [activePassId, tle, parsedParams.timeMs, displayTimeMs, location.lat, location.lon]);
 
-  // Compute star, constellation, ecliptic, and object positions ONLY when time/location/showDso changes
+  // Lazily load extended star & 88-constellation catalog chunk (shows 61 built-in stars meanwhile)
+  const [extendedCatalog, setExtendedCatalog] = useState<ExtendedStarCatalog | null>(null);
+  useEffect(() => {
+    let active = true;
+    loadExtendedStarCatalog()
+      .then((cat) => {
+        if (active) setExtendedCatalog(cat);
+      })
+      .catch(() => {
+        // Fallback to built-in 61-star catalog gracefully
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Compute star, constellation, ecliptic, and object positions ONLY when time/location/showDso/catalog changes
   const scene = useMemo(
-    () => computeSkyScene(displayTime, location.lat, location.lon, { showDso }),
-    [displayTime, location.lat, location.lon, showDso],
+    () =>
+      computeSkyScene(displayTime, location.lat, location.lon, {
+        showDso,
+        starCatalog: extendedCatalog,
+      }),
+    [displayTime, location.lat, location.lon, showDso, extendedCatalog],
   );
 
   const radiantCoords = useMemo(
@@ -569,50 +594,106 @@ export function SkyMapTool() {
       }
       ctx.stroke();
 
-      // 5. Project stars once per frame
+      // 5. Filter & project visible stars once per frame (skip below horizon & fainter than magnitudeLimit)
+      const magLim = magnitudeLimit(zoom);
       const starPos: Record<string, SkyPoint2D> = {};
+      // 6 discrete radius buckets => only 6 ctx.fill() calls for thousands of stars!
+      const STAR_BUCKET_RADII = [0.85, 1.15, 1.5, 1.95, 2.6, 3.6];
+      const buckets: Array<Array<[number, number]>> = [[], [], [], [], [], []];
+
       for (const s of scene.stars) {
-        if (s.altitudeDeg >= 0) {
-          starPos[s.id] = projectSkyPoint(s, cx, cy, radius, rotationRad);
-        }
+        if (s.altitudeDeg < 0) continue;
+        const withinMag = s.magnitude <= magLim;
+        const neededForLine = showConstellations && s.isLineStar;
+        if (!withinMag && !neededForLine) continue;
+
+        const pt = projectSkyPoint(s, cx, cy, radius, rotationRad);
+        starPos[s.id] = pt;
+
+        // Rough viewport cull when zoomed in
+        if (pt.x < -8 || pt.x > width + 8 || pt.y < -8 || pt.y > height + 8) continue;
+
+        const rawR = Math.max(0.85, Math.min(3.8, 3.1 - s.magnitude * 0.5));
+        let bIdx = 0;
+        if (rawR >= 3.0) bIdx = 5;
+        else if (rawR >= 2.25) bIdx = 4;
+        else if (rawR >= 1.72) bIdx = 3;
+        else if (rawR >= 1.32) bIdx = 2;
+        else if (rawR >= 1.0) bIdx = 1;
+        buckets[bIdx].push([pt.x, pt.y]);
       }
 
-      // 6. Constellation stick lines
-      const conLabels: Array<{ text: string; pt: SkyPoint2D }> = [];
+      // 6. Constellation stick lines batched into 2 stroke calls (priority 9 vs remaining 79)
+      const conLabels: Array<{ text: string; pt: SkyPoint2D; priority: boolean; rank: number }> = [];
       if (showConstellations) {
-        ctx.strokeStyle = colorWithAlpha(palette.onSurfaceVariant, 0.35);
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        for (const con of CONSTELLATIONS) {
+        const prioSegs: Array<[SkyPoint2D, SkyPoint2D]> = [];
+        const otherSegs: Array<[SkyPoint2D, SkyPoint2D]> = [];
+        for (const con of scene.constellations) {
+          const target = con.priority ? prioSegs : otherSegs;
           for (const [aId, bId] of con.segments) {
             const p1 = starPos[aId];
             const p2 = starPos[bId];
-            if (p1 && p2) {
-              ctx.moveTo(p1.x, p1.y);
-              ctx.lineTo(p2.x, p2.y);
-            }
+            if (p1 && p2) target.push([p1, p2]);
           }
         }
-        ctx.stroke();
+
+        if (otherSegs.length > 0) {
+          ctx.strokeStyle = colorWithAlpha(palette.onSurfaceVariant, 0.22);
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          for (const [p1, p2] of otherSegs) {
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+          }
+          ctx.stroke();
+        }
+
+        if (prioSegs.length > 0) {
+          ctx.strokeStyle = colorWithAlpha(palette.onSurfaceVariant, 0.42);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (const [p1, p2] of prioSegs) {
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+          }
+          ctx.stroke();
+        }
 
         for (const cl of scene.constellationLabels) {
           if (cl.altitudeDeg >= 8) {
             conLabels.push({
               text: cl.nameUpper,
               pt: projectSkyPoint(cl, cx, cy, radius, rotationRad),
+              priority: cl.priority,
+              rank: cl.rank,
             });
           }
         }
+        // Priority constellations first, then rank 1 -> 2 -> 3
+        conLabels.sort((a, b) => {
+          if (a.priority !== b.priority) return a.priority ? -1 : 1;
+          return a.rank - b.rank;
+        });
       }
 
-      // 7. Stars sized by visual magnitude
-      ctx.fillStyle = palette.onSurface;
-      for (const s of scene.stars) {
-        const pt = starPos[s.id];
-        if (!pt) continue;
-        const r = Math.max(1.2, Math.min(4.2, 3.4 - s.magnitude * 0.55));
+      // 7. Stars drawn in 6 batched paths (brighter buckets full opacity, faintest slightly dimmer)
+      for (let b = 0; b < buckets.length; b++) {
+        const pts = buckets[b];
+        if (pts.length === 0) continue;
+        const r = STAR_BUCKET_RADII[b];
+        ctx.fillStyle =
+          b === 0
+            ? colorWithAlpha(palette.onSurface, 0.55)
+            : b === 1
+              ? colorWithAlpha(palette.onSurface, 0.78)
+              : palette.onSurface;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        for (let i = 0; i < pts.length; i++) {
+          const x = pts[i][0];
+          const y = pts[i][1];
+          ctx.moveTo(x + r, y);
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+        }
         ctx.fill();
       }
 
@@ -666,7 +747,17 @@ export function SkyMapTool() {
       projectedObjectsRef.current = projectedObjects;
 
       // 8b. Priority-ordered non-overlapping labels (Selected > Solar System > DSO > Stars > Constellations)
+      // Reserve dot footprints around every object so constellation labels never cover object markers.
       const placed: PlacedRect[] = [];
+      for (const entry of projectedObjects) {
+        const pad = entry.obj.kind === 'dso' ? 8 : 10;
+        placed.push({
+          x: entry.point.x - pad,
+          y: entry.point.y - pad,
+          w: pad * 2,
+          h: pad * 2,
+        });
+      }
 
       const solarSystemEntries = projectedObjects
         .filter((e) => e.obj.kind !== 'dso')
@@ -701,13 +792,19 @@ export function SkyMapTool() {
         });
       }
 
+      // Named stars: priority app stars first, then brightest named stars up to starLabelLimit(zoom)
       if (zoom >= 0.95) {
-        const labeledStars = scene.stars
-          .filter((s) => s.showLabel && starPos[s.id])
-          .sort((a, b) => a.magnitude - b.magnitude);
-        for (const s of labeledStars) {
+        const labelCap = starLabelLimit(zoom);
+        const candidates = scene.stars
+          .filter((s) => s.isNamed && s.name && starPos[s.id] && s.magnitude <= magLim)
+          .sort((a, b) => {
+            if (a.showLabel !== b.showLabel) return a.showLabel ? -1 : 1;
+            return a.magnitude - b.magnitude;
+          })
+          .slice(0, labelCap);
+        for (const s of candidates) {
           tryDrawLabel(ctx, s.name, starPos[s.id], cx, cy, radius, placed, {
-            color: colorWithAlpha(palette.onSurfaceVariant, 0.85),
+            color: colorWithAlpha(palette.onSurfaceVariant, 0.88),
             font: '500 9px "Plus Jakarta Sans", system-ui, sans-serif',
             fontHeightPx: 11,
             dotGap: 6,
@@ -715,12 +812,16 @@ export function SkyMapTool() {
         }
       }
 
+      // Constellation names: STRICTLY LOWEST PRIORITY — drawn only if zero collision with objects, stars, or other labels
       for (const cl of conLabels) {
         tryDrawLabel(ctx, cl.text, cl.pt, cx, cy, radius, placed, {
-          color: colorWithAlpha(palette.onSurfaceVariant, 0.52),
-          font: '600 8.5px "Plus Jakarta Sans", system-ui, sans-serif',
+          color: colorWithAlpha(palette.onSurfaceVariant, cl.priority ? 0.56 : 0.42),
+          font: cl.priority
+            ? '600 8.5px "Plus Jakarta Sans", system-ui, sans-serif'
+            : '500 8px "Plus Jakarta Sans", system-ui, sans-serif',
           fontHeightPx: 10,
           centered: true,
+          force: false,
         });
       }
 
@@ -1106,11 +1207,14 @@ export function SkyMapTool() {
             {/* Canvas Dome Container */}
             <div
               ref={containerRef}
-              className="relative h-[400px] w-full bg-[var(--g-surface-lowest)] sm:h-[500px] lg:h-[560px]"
+              className="relative h-[355px] w-full bg-[var(--g-surface-lowest)] sm:h-[490px] lg:h-[560px]"
             >
               <canvas
                 ref={canvasRef}
                 role="img"
+                data-star-count={scene.stars.length}
+                data-constellation-count={scene.constellations.length}
+                data-mag-limit={magnitudeLimit(zoom).toFixed(2)}
                 aria-label={`Interaktywna mapa nieba nad ${location.name} o godzinie ${formatTime(displayTime, timeZone)}`}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -1200,15 +1304,15 @@ export function SkyMapTool() {
           </Card>
 
           {/* Bottom Controls Card */}
-          <Card variant="card" className="space-y-3 p-4">
+          <Card variant="card" className="space-y-2 p-3 sm:space-y-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={showConstellations}
                   onClick={() => setShowConstellations((v) => !v)}
-                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-colors sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
                     showConstellations
                       ? 'border-[var(--g-primary)] bg-[var(--g-primary)] text-[var(--g-on-primary)]'
                       : 'border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] text-[var(--g-on-surface)]'
@@ -1220,27 +1324,32 @@ export function SkyMapTool() {
                   type="button"
                   role="switch"
                   aria-checked={showDso}
+                  aria-label="Obiekty głębokiego nieba"
                   onClick={() => setShowDso((v) => !v)}
-                  className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-colors sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
                     showDso
                       ? 'border-[var(--g-primary)] bg-[var(--g-primary)] text-[var(--g-on-primary)]'
                       : 'border-[var(--g-outline-variant)] bg-[var(--g-surface-container-high)] text-[var(--g-on-surface)]'
                   }`}
                 >
-                  Obiekty głębokiego nieba
+                  <span className="sm:hidden">DSO</span>
+                  <span className="hidden sm:inline">Obiekty głębokiego nieba</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="font-mono-tabular text-[11.5px] text-[var(--g-on-surface-variant)]">
-                  Zoom {zoom.toFixed(1)}× ({SKY_MAP_ZOOM_MIN}–{SKY_MAP_ZOOM_MAX})
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-mono-tabular hidden text-[11.5px] text-[var(--g-on-surface-variant)] sm:inline">
+                  Zoom {zoom.toFixed(1)}× ({SKY_MAP_ZOOM_MIN}–{SKY_MAP_ZOOM_MAX}) • ≤{magnitudeLimit(zoom).toFixed(1)} mag
+                </span>
+                <span className="font-mono-tabular text-[11px] text-[var(--g-on-surface-variant)] sm:hidden">
+                  {zoom.toFixed(1)}× • ≤{magnitudeLimit(zoom).toFixed(1)}m
                 </span>
                 {!isLive && (
                   <button
                     type="button"
                     onClick={resetToLive}
                     aria-label="Wróć do aktualnego czasu"
-                    className="cursor-pointer rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)] px-3 py-1 text-[11.5px] font-semibold text-[var(--g-on-surface)] hover:bg-[var(--g-surface-container-highest)]"
+                    className="cursor-pointer rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-high)] px-2.5 py-1 text-[11px] font-semibold text-[var(--g-on-surface)] hover:bg-[var(--g-surface-container-highest)] sm:px-3 sm:text-[11.5px]"
                   >
                     Teraz
                   </button>
@@ -1248,13 +1357,13 @@ export function SkyMapTool() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11.5px]">
+            <div className="space-y-0.5 sm:space-y-1">
+              <div className="flex items-center justify-between text-[11px] sm:text-[11.5px]">
                 <label
                   htmlFor="skymap-time-slider"
                   className="font-semibold text-[var(--g-on-surface-variant)]"
                 >
-                  Przesunięcie czasu (-12 h do +12 h)
+                  Przesunięcie czasu
                 </label>
                 <span className="font-mono-tabular font-semibold text-[var(--g-on-surface)]">
                   {formatTimeOffsetLabel(sliderOffsetMin)}
@@ -1271,7 +1380,7 @@ export function SkyMapTool() {
                 aria-label="Przesunięcie czasu na mapie nieba"
                 className="h-2 w-full cursor-pointer accent-[var(--g-primary)]"
               />
-              <div className="font-mono-tabular flex justify-between text-[10.5px] text-[var(--g-on-surface-variant)]">
+              <div className="font-mono-tabular flex justify-between text-[10px] text-[var(--g-on-surface-variant)] sm:text-[10.5px]">
                 <span>-12h</span>
                 <span>0h</span>
                 <span>+12h</span>

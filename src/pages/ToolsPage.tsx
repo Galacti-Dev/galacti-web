@@ -184,7 +184,7 @@ export function ToolsPage() {
                 Interaktywna kopuła nieba, konstelacje, planety i tor ISS
               </p>
               <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
-                61 gwiazd • 9 gwiazdozb.
+                2854 gwiazdy • 88 gwiazdozb.
               </p>
             </div>
           </Card>

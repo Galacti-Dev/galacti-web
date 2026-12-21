@@ -34,6 +34,8 @@ const ROUTES = [
   '/narzedzia?tool=exposure',
   '/narzedzia?tool=altitude&object=M42',
   '/narzedzia?tool=satellites',
+  '/narzedzia?tool=skymap',
+  '/narzedzia/mapa-nieba',
 ];
 
 async function main() {

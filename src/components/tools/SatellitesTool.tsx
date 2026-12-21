@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, RefreshCw, Satellite } from 'lucide-react';
+import { AlertTriangle, Compass, RefreshCw, Satellite } from 'lucide-react';
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -189,6 +190,16 @@ export function SatellitesTool() {
                 <span className="font-mono-tabular rounded-full bg-[var(--g-surface-container-high)] px-3 py-1 text-[var(--g-on-surface-variant)]">
                   Słońce {pass.sunAltitudeDeg.toFixed(0)}°
                 </span>
+              </div>
+
+              <div className="mt-3 flex justify-end border-t border-[var(--g-outline-variant)] pt-3">
+                <Link
+                  to={`/narzedzia?tool=skymap&t=${encodeURIComponent(pass.maxTime.toISOString())}&pass=${encodeURIComponent(String(pass.maxTime.getTime()))}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--g-surface-container-high)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  Pokaż na mapie
+                </Link>
               </div>
             </Card>
           ))}

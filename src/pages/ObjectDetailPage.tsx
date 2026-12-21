@@ -34,6 +34,7 @@ import {
   isWithinDarkness,
   matchesCatalogQuery,
 } from '../lib/astro/objectInfo';
+import { isObjectOnSkyMap } from '../lib/astro/skymap';
 import { computeAstronomicalNight } from '../lib/astro/twilight';
 import { formatDateShort, formatTime } from '../lib/format';
 import type { CatalogItem } from '../types';
@@ -695,6 +696,16 @@ export function ObjectDetailPage() {
             <LineChart className="h-4 w-4" />
             Wykres wysokości
           </Link>
+
+          {isObjectOnSkyMap(item.id) && (
+            <Link
+              to={`/narzedzia?tool=skymap&select=${encodeURIComponent(item.id)}`}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--g-surface-container-high)] px-4 py-2.5 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+            >
+              <Compass className="h-4 w-4" />
+              Pokaż na mapie
+            </Link>
+          )}
 
           <Link
             to={`/katalogi?tab=dziennik&object=${encodeURIComponent(item.id)}`}

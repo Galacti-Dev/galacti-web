@@ -49,7 +49,9 @@ function RouteTitleUpdater() {
       title = 'Katalogi • Galacti';
     } else if (pathname.startsWith('/narzedzia')) {
       const tool = params.get('tool');
-      if (tool === 'planner') title = 'Planer Sesji • Narzędzia • Galacti';
+      if (pathname === '/narzedzia/mapa-nieba' || tool === 'skymap') {
+        title = 'Mapa Nieba • Narzędzia • Galacti';
+      } else if (tool === 'planner') title = 'Planer Sesji • Narzędzia • Galacti';
       else if (tool === 'altitude') title = 'Wykres wysokości • Narzędzia • Galacti';
       else if (tool === 'satellites') title = 'Przeloty ISS • Narzędzia • Galacti';
       else if (tool === 'exposure') title = 'Kalkulator ekspozycji • Narzędzia • Galacti';
@@ -62,6 +64,13 @@ function RouteTitleUpdater() {
   }, [pathname, search]);
 
   return null;
+}
+
+function SkyMapAliasRedirect() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  params.set('tool', 'skymap');
+  return <Navigate to={`/narzedzia?${params.toString()}`} replace />;
 }
 
 function PageFallback() {
@@ -88,6 +97,7 @@ export function AppRouter() {
           <Route path="/kosmos/:tab" element={<SpacePage />} />
           <Route path="/kalendarz" element={<Navigate to="/kosmos/kalendarz" replace />} />
           <Route path="/narzedzia" element={<ToolsPage />} />
+          <Route path="/narzedzia/mapa-nieba" element={<SkyMapAliasRedirect />} />
           <Route path="/katalogi" element={<CatalogsPage />} />
           <Route path="/katalogi/:id" element={<ObjectDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />

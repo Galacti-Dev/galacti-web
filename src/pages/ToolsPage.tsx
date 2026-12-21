@@ -3,29 +3,36 @@ import {
   CalendarCheck2,
   Camera,
   ChevronRight,
+  Compass,
   LineChart,
   Satellite,
   Sparkles,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ElevationTool } from '../components/tools/ElevationTool';
 import { ExposureCalculatorTool } from '../components/tools/ExposureCalculatorTool';
 import { SatellitesTool } from '../components/tools/SatellitesTool';
 import { SessionPlannerTool } from '../components/tools/SessionPlannerTool';
 import { Card } from '../components/ui/Card';
+import { Skeleton } from '../components/ui/Skeleton';
 import catalogRaw from '../data/catalog.json';
 import { useLocation } from '../hooks/useLocation';
 import { calculateExposure } from '../lib/astro/exposure';
 import { generateSessionPlan, OPTICS_PRESETS } from '../lib/astro/sessionPlanner';
 import type { CatalogItem } from '../types';
 
-type ToolId = 'altitude' | 'satellites' | 'exposure' | 'planner';
+const SkyMapTool = lazy(() =>
+  import('../components/tools/SkyMapTool').then((m) => ({ default: m.SkyMapTool })),
+);
+
+type ToolId = 'altitude' | 'satellites' | 'exposure' | 'planner' | 'skymap';
 
 const catalogItems = catalogRaw as CatalogItem[];
 
 const TOOL_TITLES: Record<ToolId, string> = {
   planner: 'Planer Sesji',
+  skymap: 'Mapa Nieba',
   altitude: 'Wykres wysokości',
   satellites: 'Przeloty ISS',
   exposure: 'Kalkulator ekspozycji',
@@ -41,7 +48,8 @@ export function ToolsPage() {
     rawTool === 'altitude' ||
     rawTool === 'satellites' ||
     rawTool === 'exposure' ||
-    rawTool === 'planner'
+    rawTool === 'planner' ||
+    rawTool === 'skymap'
       ? rawTool
       : null;
 
@@ -88,6 +96,18 @@ export function ToolsPage() {
           </h1>
         </div>
 
+        {activeTool === 'skymap' && (
+          <Suspense
+            fallback={
+              <div className="space-y-4">
+                <Skeleton className="h-[460px] w-full rounded-[28px]" />
+                <Skeleton className="h-28 w-full rounded-[24px]" />
+              </div>
+            }
+          >
+            <SkyMapTool />
+          </Suspense>
+        )}
         {activeTool === 'altitude' && (
           <ElevationTool
             initialObjectId={objectParam}
@@ -141,8 +161,34 @@ export function ToolsPage() {
         </Card>
       </button>
 
-      {/* Remaining 3 web tool tiles */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
+      {/* Remaining 4 web tool tiles */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setSearchParams({ tool: 'skymap' })}
+          className="cursor-pointer text-left"
+        >
+          <Card
+            variant="hero"
+            className="flex h-full flex-col justify-between p-5 transition-colors hover:bg-[var(--g-surface-container-high)]"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--g-surface-container-high)]">
+              <Compass className="h-5 w-5 text-[var(--g-on-surface)]" />
+            </div>
+            <div className="mt-6">
+              <h2 className="text-[17px] font-bold text-[var(--g-on-surface)]">
+                Mapa Nieba
+              </h2>
+              <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
+                Interaktywna kopuła nieba, konstelacje, planety i tor ISS
+              </p>
+              <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
+                61 gwiazd • 9 gwiazdozb.
+              </p>
+            </div>
+          </Card>
+        </button>
+
         <button
           type="button"
           onClick={() => setSearchParams({ tool: 'altitude' })}

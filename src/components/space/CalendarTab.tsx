@@ -1,5 +1,6 @@
 import {
   CalendarPlus,
+  Compass,
   Eclipse,
   Moon,
   Orbit,
@@ -8,6 +9,7 @@ import {
   Telescope,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import {
   computeAstronomicalCalendar,
@@ -231,15 +233,27 @@ export function CalendarTab() {
                         {ev.visibilityLabel}
                       </span>
 
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCalendar(ev)}
-                        aria-label={`Dodaj ${ev.titlePl} do kalendarza (.ics)`}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--g-surface-container-high)] px-3 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" />
-                        Dodaj do kalendarza
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {ev.showerId && (
+                          <Link
+                            to={`/narzedzia?tool=skymap&radiant=${encodeURIComponent(ev.showerId)}`}
+                            aria-label={`Pokaż radiant ${ev.titlePl} na mapie nieba`}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--g-surface-container-high)] px-3 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+                          >
+                            <Compass className="h-3.5 w-3.5" />
+                            Pokaż na mapie
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCalendar(ev)}
+                          aria-label={`Dodaj ${ev.titlePl} do kalendarza (.ics)`}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--g-surface-container-high)] px-3 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" />
+                          Dodaj do kalendarza
+                        </button>
+                      </div>
                     </div>
                   </Card>
                 ))}

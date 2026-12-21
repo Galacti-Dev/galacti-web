@@ -133,6 +133,19 @@ function isRectInsideCircle(r: PlacedRect, cx: number, cy: number, radius: numbe
   });
 }
 
+const labelWidthCache = new Map<string, number>();
+
+function getCachedTextWidth(ctx: CanvasRenderingContext2D, font: string, text: string): number {
+  const key = `${font}\0${text}`;
+  const hit = labelWidthCache.get(key);
+  if (hit !== undefined) return hit;
+  ctx.font = font;
+  const w = ctx.measureText(text).width;
+  if (labelWidthCache.size > 600) labelWidthCache.clear();
+  labelWidthCache.set(key, w);
+  return w;
+}
+
 function tryDrawLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -152,8 +165,7 @@ function tryDrawLabel(
 ) {
   const { color, font, fontHeightPx, dotGap = 7, centered = false, force = false } = options;
   ctx.font = font;
-  const metrics = ctx.measureText(text);
-  const w = metrics.width;
+  const w = getCachedTextWidth(ctx, font, text);
   const h = fontHeightPx;
   const safeR = radius - 3;
 

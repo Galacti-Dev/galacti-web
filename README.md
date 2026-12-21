@@ -181,7 +181,18 @@ Modal (`ObjectDetailModal.tsx`) służy jako szybki podgląd z przyciskiem **„
 
 ## Mapa Nieba (`/narzedzia?tool=skymap`, alias `/narzedzia/mapa-nieba`)
 
-Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą `devicePixelRatio` i gestów Pointer Events: przeciąganie, pinch-zoom `0.8–6×`, obrót dwoma palcami, kółko myszy). Wszystkie obliczenia działają lokalnie i offline na bazie `src/data/stars.ts` (61 gwiazd i 9 gwiazdozbiorów przeniesionych 1:1 z aplikacji mobilnej) oraz `astronomy-engine`. Kolory są pobierane wyłącznie ze zmiennych motywu (`monochrome` i `red-light`).
+Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą `devicePixelRatio` i gestów Pointer Events: przeciąganie, pinch-zoom `0.8–6×`, obrót dwoma palcami, kółko myszy). Wszystkie obliczenia działają lokalnie i offline. Kolory są pobierane wyłącznie ze zmiennych motywu (`monochrome` i `red-light`).
+
+### Katalog gwiazd, generowanie i licencja
+- Do czasu wczytania leniwego chunku mapa wyświetla bazowe `61` gwiazd i `9` gwiazdozbiorów z `src/data/stars.ts` (przeniesionych 1:1 z aplikacji mobilnej).
+- Rozszerzony katalog **`src/data/stars-extended.json`** (`2 854` gwiazdy do `5.5 mag` + gwiazdy z linii konstelacji, `88` konstelacji IAU, `741` segmentów, `138.4 kB` raw / `49.4 kB` gzip) jest generowany offline z pakietu devDependency **`d3-celestial`** (autor: Olaf Frohn, licencja **BSD-3-Clause** — pełny tekst w [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
+- Przy zoomie `1×` rysowane są gwiazdy do `4.5 mag` (ok. 920 gwiazd w całym katalogu) oraz do `25` najjaśniejszych nazw własnych; przy przybliżeniu (`> 2×`..`3×`) płynnie pojawiają się słabsze gwiazdy do `5.5 mag` i kolejne nazwy.
+- Ponowne wygenerowanie danych:
+  ```bash
+  npm run build:stars
+  # opcjonalnie własny limit magnitudo:
+  node scripts/build-stars.mjs --max-mag=4.5
+  ```
 
 ### Parametry URL
 | Parametr | Przykład | Działanie |

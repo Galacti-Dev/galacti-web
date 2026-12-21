@@ -448,5 +448,230 @@
       "Wiek: ok. 140 milionów lat"
     ],
     "tip": "Zimą łatwo ją namierzyć przeczesując linię łączącą Syriusza i Procjona. Teleskop z powiększeniem 50–80x pięknie ją wypełnia."
+  },
+  "M51": {
+    "description": "Klasyczna galaktyka spiralna o wyraźnych, symetrycznych ramionach, oddziałująca grawitacyjnie z towarzyszącą jej mniejszą galaktyką NGC 5195. Jest jedną z najsłynniejszych par galaktyk i pierwszą, u której dostrzeżono strukturę spiralną. W jej ramionach intensywnie powstają młode gwiazdy.",
+    "facts": [
+      "Odległość: ok. 23–31 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1773)",
+      "Towarzyszka: NGC 5195"
+    ],
+    "tip": "Wiosną szukaj w Psach Gończych, ok. 3,5° od końca dyszla Wielkiego Wozu (Alkaid). Pod ciemnym niebem teleskop od 200 mm ukaże delikatne ramiona spiralne."
+  },
+  "M52": {
+    "description": "Bogata i dość zwarta gromada otwarta w Kasjopei, położona na tle pasa Drogi Mlecznej. Na jej krawędzi świeci wyraźna żółto-pomarańczowa gwiazda kontrastująca z gęstym polem słabszych towarzyszek. Niedaleko niej na niebie znajduje się słynna Mgławica Bańka (NGC 7635).",
+    "facts": [
+      "Odległość: ok. 4 500–5 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1774)",
+      "Wiek: ok. 35–160 milionów lat (zależnie od oszacowań)"
+    ],
+    "tip": "Jesienią znajdź ją przedłużając linię łączącą gwiazdy Alpha i Beta Cassiopeiae. Ładnie prezentuje się w lornetce i małych teleskopach."
+  },
+  "M53": {
+    "description": "Stosunkowo odległa gromada kulista w Warkoczu Bereniki, położona wysoko ponad płaszczyzną Drogi Mlecznej. Ma jasne, skoncentrowane centrum i łagodnie wygasającą otoczkę. Jest jedną z bardziej zewnętrznych gromad kulistych naszej Galaktyki.",
+    "facts": [
+      "Odległość: ok. 58 000 lat świetlnych",
+      "Odkrycie: Johann Elert Bode (1775)",
+      "W pobliżu leży słabsza, luźna gromada NGC 5053"
+    ],
+    "tip": "Wiosną szukaj jej ok. 1° od gwiazdy Alpha Comae Berenices. W teleskopie od 150 mm zobaczysz wyraźne jądro i delikatną ziarnistość."
+  },
+  "M54": {
+    "description": "Niewielka, lecz bardzo odległa gromada kulista w Strzelcu, której jasność powierzchniowa jest zaskakująco wysoka. Badania wykazały, że nie należy ona do głównego dysku Drogi Mlecznej, lecz znajduje się w centrum pochłanianej przez nas galaktyki karłowatej SagDEG.",
+    "facts": [
+      "Odległość: ok. 87 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1778)",
+      "Związana z karłowatą galaktyką w Strzelcu"
+    ],
+    "tip": "Latem wypatruj jej tuż przy gwieździe Zeta Sagittarii. Z Polski wschodzi nisko, więc przyda się dobry południowy horyzont i średnie powiększenie."
+  },
+  "M55": {
+    "description": "Duża, stosunkowo luźna gromada kulista w południowej części Strzelca. Choć ma dużą średnicę kątową i wysoką jasność całkowitą, brak zwartego jądra sprawia, że na jasnym niebie trudniej ją wyłowić niż pobliską M22. W dobrych warunkach łatwo rozpada się na gwiazdy.",
+    "facts": [
+      "Odległość: ok. 17 000–17 600 lat świetlnych",
+      "Odkrycie: Nicolas Louis de Lacaille (1752)",
+      "Średnica fizyczna: ok. 96 lat świetlnych"
+    ],
+    "tip": "Z Polski jest bardzo nisko nad południem w środku lata. Wybierz naprawdę ciemne miejsce bez łuny miejskiej nad horyzontem."
+  },
+  "M56": {
+    "description": "Stosunkowo niewielka gromada kulista w Lutni, położona w połowie drogi między jasnym Albireo a gwiazdą Gamma Lyrae. Nie ma bardzo jasnego jądra, za to zanurzona jest w bogatym polu gwiazd Drogi Mlecznej. W dużym teleskopie ładnie oddziela się od tła.",
+    "facts": [
+      "Odległość: ok. 32 900 lat świetlnych",
+      "Odkrycie: Charles Messier (1779)",
+      "Położenie: na linii Albireo (Łabędź) — Gamma Lyrae"
+    ],
+    "tip": "Latem i wczesną jesienią użyj powiększenia 100–150x w teleskopie od 150 mm, aby odróżnić jej słabą otoczkę od gęstego pola gwiazd."
+  },
+  "M57": {
+    "description": "Jedna z najbardziej rozpoznawalnych mgławic planetarnych na niebie, przypominająca jasny, lekko owalny pierścień dymu. W istocie jest rozszerzającą się powłoką gazu odrzuconą przez gwiazdę podobną do Słońca u schyłku życia. W środku świeci gorący biały karzeł, widoczny jednak dopiero w dużych teleskopach.",
+    "facts": [
+      "Odległość: ok. 2 300–2 600 lat świetlnych",
+      "Odkrycie: Charles Messier / Antoine Darquier de Pellepoix (1779)",
+      "Średnica fizyczna: ok. 1,3 roku świetlnego"
+    ],
+    "tip": "Latem w Lutni szukaj dokładnie między gwiazdami Beta i Sulafat (Gamma Lyrae). Powiększenie 100–150x i filtr UHC/O-III pokazują wyraźny pierścień."
+  },
+  "M58": {
+    "description": "Galaktyka spiralna z poprzeczką w sercu Gromady w Pannie, jedna z najjaśniejszych w tym bogatym skupisku. W małych teleskopach widoczna jest jako owalna mgiełka z wyraźnie jaśniejszym jądrem. Słynie też z obecności słabych ramion spiralnych dostrzegalnych dopiero w większych aperturach.",
+    "facts": [
+      "Odległość: ok. 62–68 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1779)",
+      "Typ: galaktyka spiralna z poprzeczką"
+    ],
+    "tip": "Wiosną pod ciemnym niebem teleskop od 150 mm ujawni jej jasny środek i wydłużony kształt podczas przeglądu Gromady w Pannie."
+  },
+  "M59": {
+    "description": "Galaktyka eliptyczna należąca do Gromady w Pannie, położona na niebie blisko większej M60. Ma wyraźnie spłaszczony kształt i bardzo jasne, gładkie jądro. W jednym polu widzenia teleskopu tworzy malowniczą parę ze swoją sąsiadką.",
+    "facts": [
+      "Odległość: ok. 50–60 milionów lat świetlnych",
+      "Odkrycie: Johann Gottfried Koehler (1779)",
+      "Sąsiadka na niebie: M60"
+    ],
+    "tip": "Wiosną w Pannie szukaj M59 i M60 w jednym polu okularu przy średnim powiększeniu (60–100x) pod ciemnym niebem."
+  },
+  "M60": {
+    "description": "Masywna galaktyka eliptyczna w Gromadzie w Pannie, sąsiadująca na niebie z M59 oraz małą galaktyką spiralną NGC 4647. Zawiera ogromną liczbę starych gwiazd i supermasywną czarną dziurę w centrum. W teleskopie wyróżnia się jasnym, niemal okrągłym jądrem.",
+    "facts": [
+      "Odległość: ok. 55 milionów lat świetlnych",
+      "Odkrycie: Johann Gottfried Koehler (1779)",
+      "Tworzy bliską parę na niebie z NGC 4647"
+    ],
+    "tip": "Najlepiej obserwować wiosną w teleskopie od 100–150 mm. Z większą aperturą (200 mm+) wyłuskasz też słabszą towarzyszkę NGC 4647 tuż przy krawędzi."
+  },
+  "M61": {
+    "description": "Jasna galaktyka spiralna w południowej części Gromady w Pannie, ustawiona do nas niemal czołowo. Wyróżnia się intensywnym powstawaniem nowych gwiazd i wyjątkowo dużą liczbą zarejestrowanych supernowych. W okularze ma miękką, dość dużą otoczkę wokół niewielkiego jądra.",
+    "facts": [
+      "Odległość: ok. 52–55 milionów lat świetlnych",
+      "Odkrycie: Barnaba Oriani (1779)",
+      "Znana z licznych zaobserwowanych supernowych"
+    ],
+    "tip": "Wiosną szukaj w południowej Pannie pod ciemnym niebem. Teleskop od 200 mm pozwoli dostrzec jej delikatnie zarysowaną, zaokrągloną strukturę."
+  },
+  "M62": {
+    "description": "Gromada kulista w południowym Wężowniku, znana z wyraźnie niesymetrycznej budowy. Jej jądro jest lekko przesunięte względem środka otoczki, co przypisuje się silnym oddziaływaniom pływowym z centrum Drogi Mlecznej. Ma bardzo wysoką jasność powierzchniową.",
+    "facts": [
+      "Odległość: ok. 22 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1771)",
+      "Jedna z najmniej symetrycznych gromad kulistych Messiera"
+    ],
+    "tip": "Latem wschodzi nisko nad południem na granicy Wężownika i Skorpiona. Potrzebujesz czystego horyzontu i teleskopu od 150 mm."
+  },
+  "M63": {
+    "description": "Efektowna galaktyka spiralna w Psach Gończych, nazywana Słonecznikiem z powodu licznych krótkich, postrzępionych fragmentów ramion. Jest częścią tej samej grupy galaktyk co słynna M51. W teleskopie prezentuje się jako elegancki, jasny owal o wyraźnym jądrze.",
+    "facts": [
+      "Odległość: ok. 29–37 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1779)",
+      "Należy do grupy galaktyk M51"
+    ],
+    "tip": "Wiosną szukaj w Psach Gończych między Cor Caroli a końcem dyszla Wielkiego Wozu. Pod ciemnym niebem mały teleskop ukaże owalną mgiełkę."
+  },
+  "M64": {
+    "description": "Galaktyka spiralna w Warkoczu Bereniki, słynąca z ciemnego, łukowatego pasa pyłu tuż przed swoim jasnym jądrem. Ten kontrastujący szczegół przyniósł jej nazwę Czarne Oko lub Śpiąca Królewna. Co ciekawe, gaz w jej zewnętrznym dysku rotuje w przeciwną stronę niż w środku.",
+    "facts": [
+      "Odległość: ok. 17 milionów lat świetlnych",
+      "Odkrycie: Edward Pigott (1779), niezależnie Johann Bode i Messier",
+      "Zewnętrzny i wewnętrzny dysk gazu wirują przeciwnie"
+    ],
+    "tip": "Wiosną w Warkoczu Bereniki teleskop od 150 mm przy średnim powiększeniu (100–150x) pozwoli wypatrzyć charakterystyczny ciemny sierp przy jądrze."
+  },
+  "M65": {
+    "description": "Wydłużona galaktyka spiralna w Lwie, tworząca słynny Triplet Lwa razem z M66 i NGC 3628. Widziana jest pod dużym kątem, niemal od krawędzi, dzięki czemu w teleskopie wygląda jak eleganckie wrzeciono. Wykazuje niewielkie zaburzenia grawitacyjne od sąsiednich galaktyk.",
+    "facts": [
+      "Odległość: ok. 35 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1780)",
+      "Członkini Tripletu Lwa (wraz z M66 i NGC 3628)"
+    ],
+    "tip": "Wiosną szukaj pod brzuchem Lwa, między gwiazdami Theta i Iota Leonis. Szerokokątny okular pokaże całą trójkę galaktyk w jednym polu."
+  },
+  "M66": {
+    "description": "Największa i najjaśniejsza galaktyka w Triplecie Lwa, sąsiadująca na niebie z M65 i NGC 3628. Oddziaływania grawitacyjne z sąsiadkami zniekształciły jej ramiona spiralne i pobudziły powstawanie gwiazd. Ma jasne, lekko wydłużone jądro.",
+    "facts": [
+      "Odległość: ok. 31–36 milionów lat świetlnych",
+      "Odkrycie: Charles Messier (1780)",
+      "Najjaśniejsza z galaktyk Tripletu Lwa"
+    ],
+    "tip": "Oglądaj wiosną razem z M65. W teleskopie od 150 mm wyraźnie widać jej nieco grubszy kształt i asymetryczną jasność w porównaniu z M65."
+  },
+  "M67": {
+    "description": "Wyjątkowo stara gromada otwarta w Raku — większość gromad tego typu rozprasza się znacznie szybciej, ale M67 przetrwała miliardy lat. Jej gwiazdy mają skład chemiczny zbliżony do Słońca, dlatego stanowi ważny obiekt badań nad ewolucją gwiazd. Jest bogata i równomiernie rozłożona.",
+    "facts": [
+      "Odległość: ok. 2 600–2 900 lat świetlnych",
+      "Odkrycie: Johann Gottfried Koehler (1779)",
+      "Wiek: ok. 3,5–4 miliardów lat"
+    ],
+    "tip": "Zimą i wiosną szukaj tuż na zachód od gwiazdy Alpha Cancri (Acubens). W małym powiększeniu teleskopu prezentuje się bardzo elegancko."
+  },
+  "M68": {
+    "description": "Stosunkowo luźna gromada kulista w południowej części Hydry, położona z dala od płaszczyzny Drogi Mlecznej. Z Polski kulminuje nisko nad południowym horyzontem wiosną. Przy dobrej przejrzystości powietrza średnie teleskopy rozdzielają wiele jej gwiazd.",
+    "facts": [
+      "Odległość: ok. 33 600 lat świetlnych",
+      "Odkrycie: Charles Messier (1780)",
+      "Leży blisko południowej granicy gwiazdozbioru Kruka"
+    ],
+    "tip": "Wypatruj jej w kwietniu i maju ok. 3,5° na południowy zachód od gwiazdy Beta Corvi. Wybierz miejsce bez przeszkód na południu."
+  },
+  "M69": {
+    "description": "Mała, zwarta gromada kulista w Strzelcu, blisko sąsiedniej M70. Jest bogatsza w ciężkie pierwiastki niż większość typowych gromad kulistych, co wiąże się z jej położeniem niedaleko centrum Galaktyki. Z Polski wschodzi bardzo nisko w środku lata.",
+    "facts": [
+      "Odległość: ok. 29 700 lat świetlnych",
+      "Odkrycie: Charles Messier (1780)",
+      "Położenie: niedaleko gwiazdy Kaus Australis"
+    ],
+    "tip": "Obserwuj latem z ciemnym południowym horyzontem. Użyj średniego lub większego powiększenia, aby wyłuskać ją z tła Drogi Mlecznej."
+  },
+  "M70": {
+    "description": "Niewielka, silnie skoncentrowana gromada kulista w Strzelcu, bliźniaczo podobna do pobliskiej M69. Przeszła w przeszłości zapadanie się jądra, dlatego ma bardzo gęste centrum. Na niebie obie gromady dzieli zaledwie około 2,5°.",
+    "facts": [
+      "Odległość: ok. 29 400 lat świetlnych",
+      "Odkrycie: Charles Messier (1780)",
+      "Bliska sąsiadka M69 na letnim niebie"
+    ],
+    "tip": "Z Polski szukać jej trzeba latem tuż nad horyzontem w Strzelcu. Łatwiej ją namierzyć w tej samej sesji razem z M69."
+  },
+  "M71": {
+    "description": "Gromada w gwiazdozbiorze Strzały, która przez dekady była przedmiotem sporu: czy jest gęstą gromadą otwartą, czy wyjątkowo luźną gromadą kulistą. Współczesne badania skłaniają się ku gromadzie kulistej. Na tle bogatej Drogi Mlecznej prezentuje się bardzo wdzięcznie.",
+    "facts": [
+      "Odległość: ok. 13 000 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745–1746)",
+      "Długo klasyfikowana jako gromada otwarta"
+    ],
+    "tip": "Latem i jesienią znajdź ją dokładnie w połowie grotu Strzały (między Gamma i Delta Sagittae). Teleskop od 100 mm ładnie ją rozbija."
+  },
+  "M72": {
+    "description": "Odległa i dość słaba gromada kulista w Wodniku, wymagająca ciemnego nieba. Jest jedną z mniej gęstych i mniejszych gromad kulistych w katalogu Messiera. Z tego względu w mniejszych teleskopach przypomina subtelną, okrągłą mgiełkę.",
+    "facts": [
+      "Odległość: ok. 54 000 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "W pobliżu leży nietypowy asteryzm M73"
+    ],
+    "tip": "Jesienią w Wodniku najlepiej wypatrywać jej metodą zerkania w teleskopie od 150 mm, unikając zaświetlonych miejsc."
+  },
+  "M73": {
+    "description": "Kolejna osobliwość katalogu Messiera: to niewielki asteryzm w Wodniku złożony z zaledwie czterech gwiazd układających się w kształt litery Y. Pomiary wykazały, że gwiazdy te znajdują się w różnych odległościach i nie tworzą prawdziwej gromady.",
+    "facts": [
+      "Odkrycie: Charles Messier (1780)",
+      "Typ: asteryzm (cztery niezwiązane gwiazdy)",
+      "Położenie: ok. 1,5° na wschód od gromady M72"
+    ],
+    "tip": "Odwiedź jesienią razem z pobliską M72. W średnim powiększeniu bez trudu rozdzielisz cztery tworzące ją gwiazdy."
+  },
+  "M74": {
+    "description": "Piękna galaktyka spiralna w Rybach, zwrócona do nas niemal idealnie czołem. Na zdjęciach zachwyca symetrycznymi ramionami, lecz wizualnie uchodzi za jeden z trudniejszych obiektów Messiera ze względu na niską jasność powierzchniową. Wymaga naprawdę ciemnego nieba.",
+    "facts": [
+      "Odległość: ok. 30–32 milionów lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Często nazywana Galaktyką Fantom"
+    ],
+    "tip": "Jesienią szukaj tuż na wschód od gwiazdy Eta Piscium. Wybierz bezksiężycową noc z dala od miast i użyj małego powiększenia."
+  },
+  "M75": {
+    "description": "Mała, ale wyjątkowo silnie skoncentrowana gromada kulista we wschodniej części Strzelca. Jej jądro jest tak gęste i jasne, że w małych teleskopach bywa mylona z rozmytą gwiazdą. Leży daleko od Słońca, po przeciwnej stronie centrum Galaktyki.",
+    "facts": [
+      "Odległość: ok. 67 500 lat świetlnych",
+      "Odkrycie: Pierre Méchain (1780)",
+      "Jedna z najbardziej zwartych gromad Messiera"
+    ],
+    "tip": "Pod koniec lata szukaj na granicy Strzelca i Koziorożca. Wysokie powiększenie (150x+) pozwoli odróżnić jej miękką otoczkę od zwykłych gwiazd."
   }
 }

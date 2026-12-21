@@ -33,6 +33,8 @@ function RouteTitleUpdater() {
       title = 'Starty • Kosmos • Galacti';
     } else if (pathname.startsWith('/kosmos/apod')) {
       title = 'APOD • Kosmos • Galacti';
+    } else if (pathname.startsWith('/kosmos/kalendarz')) {
+      title = 'Kalendarz zjawisk • Kosmos • Galacti';
     } else if (pathname.startsWith('/kosmos')) {
       title = 'Aktualności • Kosmos • Galacti';
     } else if (pathname.startsWith('/katalogi')) {

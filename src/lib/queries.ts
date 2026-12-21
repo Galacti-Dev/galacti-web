@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { fetchUpcomingLaunches } from './api/launchLibrary';
 import { fetchNasaApod } from './api/nasaApod';
+import { fetchOpenMeteoHourly7d } from './api/openMeteo';
 import { fetchSpaceflightNews } from './api/spaceflightNews';
 
 export const spaceflightNewsQuery = queryOptions({
@@ -26,6 +27,15 @@ export const upcomingLaunchesQuery = queryOptions({
   retry: 1,
   refetchOnWindowFocus: true,
 });
+
+export function openMeteoHourlyQuery(lat: number, lon: number) {
+  return queryOptions({
+    queryKey: ['open-meteo-hourly-7d', Number(lat.toFixed(3)), Number(lon.toFixed(3))] as const,
+    queryFn: () => fetchOpenMeteoHourly7d(lat, lon),
+    staleTime: 15 * 60 * 1000,
+    retry: 1,
+  });
+}
 
 const preloadedImageUrls = new Set<string>();
 

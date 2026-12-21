@@ -1,15 +1,23 @@
+import { lazy, Suspense } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApodTab } from '../components/space/ApodTab';
 import { LaunchesTab } from '../components/space/LaunchesTab';
 import { NewsTab } from '../components/space/NewsTab';
+import { Card } from '../components/ui/Card';
 import { PillTabs } from '../components/ui/PillTabs';
+import { Skeleton } from '../components/ui/Skeleton';
 
-type SpaceTab = 'aktualnosci' | 'starty' | 'apod';
+const CalendarTab = lazy(() =>
+  import('../components/space/CalendarTab').then((m) => ({ default: m.CalendarTab })),
+);
+
+type SpaceTab = 'aktualnosci' | 'starty' | 'apod' | 'kalendarz';
 
 const TABS: { value: SpaceTab; label: string }[] = [
   { value: 'aktualnosci', label: 'Aktualności' },
   { value: 'starty', label: 'Starty' },
   { value: 'apod', label: 'APOD' },
+  { value: 'kalendarz', label: 'Kalendarz' },
 ];
 
 export function SpacePage() {
@@ -17,7 +25,7 @@ export function SpacePage() {
   const navigate = useNavigate();
 
   const activeTab: SpaceTab =
-    tab === 'starty' || tab === 'apod' ? tab : 'aktualnosci';
+    tab === 'starty' || tab === 'apod' || tab === 'kalendarz' ? tab : 'aktualnosci';
 
   return (
     <div className="space-y-4">
@@ -31,6 +39,23 @@ export function SpacePage() {
       {activeTab === 'aktualnosci' && <NewsTab />}
       {activeTab === 'starty' && <LaunchesTab />}
       {activeTab === 'apod' && <ApodTab />}
+      {activeTab === 'kalendarz' && (
+        <Suspense
+          fallback={
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i} variant="card" className="space-y-2.5 p-5">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-full" />
+                </Card>
+              ))}
+            </div>
+          }
+        >
+          <CalendarTab />
+        </Suspense>
+      )}
     </div>
   );
 }

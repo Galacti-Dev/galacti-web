@@ -63,6 +63,7 @@ export interface AstroEvent {
   visibilityLabel: string;
   visibilityGrade: VisibilityGrade;
   meta?: string;
+  showerId?: string;
 }
 
 const METEOR_SHOWERS = meteorShowersRaw as MeteorShowerEntry[];
@@ -626,6 +627,7 @@ export function computeAstronomicalCalendar(
         visibilityLabel: visLabel,
         visibilityGrade: grade,
         meta: `Radiant o północy: ${radAlt}° (${shower.constellationPl}) • ${shower.velocityKms} km/s`,
+        showerId: shower.id,
       });
     }
   }

@@ -17,6 +17,13 @@ export interface SatellitePass {
   sunAltitudeDeg: number;
 }
 
+export interface SatelliteTrajectoryPoint {
+  time: Date;
+  altitudeDeg: number;
+  azimuthDeg: number;
+  isSunlit: boolean;
+}
+
 const EARTH_RADIUS_KM = 6371.0;
 
 /**
@@ -269,4 +276,51 @@ export function selectBestIssPass(
     }
     return a.maxTime.getTime() - b.maxTime.getTime();
   })[0];
+}
+
+/**
+ * Samples a satellite pass sky trajectory between `startTime` and `endTime`
+ * (optionally padded so the caller sees shadow entry/exit around the visible arc).
+ * Reuses `satellite.js` and `isSatelliteSunlit` so the map path matches pass predictions 1:1.
+ */
+export function computePassTrajectory(
+  tle: TleRecord,
+  startTime: Date,
+  endTime: Date,
+  lat: number,
+  lon: number,
+  stepSec = 15,
+): SatelliteTrajectoryPoint[] {
+  const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
+  const observerGd = {
+    longitude: satellite.degreesToRadians(lon),
+    latitude: satellite.degreesToRadians(lat),
+    height: 0.45, // km
+  };
+
+  const startMs = startTime.getTime();
+  const endMs = endTime.getTime();
+  const safeStepMs = Math.max(5, stepSec) * 1000;
+  const pts: SatelliteTrajectoryPoint[] = [];
+
+  for (let ms = startMs; ms <= endMs; ms += safeStepMs) {
+    const dt = new Date(ms);
+    const pv = satellite.propagate(satrec, dt);
+    if (!pv || typeof pv.position === 'boolean' || !pv.position) continue;
+    const gmst = satellite.gstime(dt);
+    const posEcf = satellite.eciToEcf(pv.position, gmst);
+    const look = satellite.ecfToLookAngles(observerGd, posEcf);
+    const altDeg = satellite.radiansToDegrees(look.elevation);
+    if (altDeg < -2) continue;
+    const azDeg = (satellite.radiansToDegrees(look.azimuth) + 360) % 360;
+    const sunlit = isSatelliteSunlit(pv.position, dt);
+    pts.push({
+      time: dt,
+      altitudeDeg: altDeg,
+      azimuthDeg: azDeg,
+      isSunlit: sunlit,
+    });
+  }
+
+  return pts;
 }

@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Eye, Trash2 } from 'lucide-react';
+import { Bell, Download, Eye, Smartphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { STORAGE_KEYS } from '../../lib/constants';
+import { clearPersistedQueryCache } from '../../lib/queryPersistence';
 import { Modal } from '../ui/Modal';
 import { PillTabs } from '../ui/PillTabs';
 
@@ -15,6 +17,7 @@ interface SettingsModalProps {
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { theme, setTheme } = useTheme();
   const { settings, updateSettings } = useSettings();
+  const { canInstall, promptInstall, isIos, isStandalone } = useInstallPrompt();
   const queryClient = useQueryClient();
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -34,12 +37,28 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     );
   };
 
-  const clearCache = () => {
-    queryClient.clear();
-    setStatusMsg('Wyczyszczono pamięć podręczną API.');
+  const handleInstall = async () => {
+    const accepted = await promptInstall();
+    if (accepted) {
+      setStatusMsg('Galacti została zainstalowana jako aplikacja.');
+    }
   };
 
-  const clearLocalData = () => {
+  const clearCache = async () => {
+    queryClient.clear();
+    await clearPersistedQueryCache();
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        reg?.active?.postMessage({ type: 'CLEAR_RUNTIME_CACHE' });
+      } catch {
+        // Ignore
+      }
+    }
+    setStatusMsg('Wyczyszczono pamięć podręczną API i obrazów offline.');
+  };
+
+  const clearLocalData = async () => {
     Object.values(STORAGE_KEYS).forEach((key) => {
       try {
         localStorage.removeItem(key);
@@ -47,6 +66,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         // Ignore
       }
     });
+    await clearPersistedQueryCache();
     setStatusMsg('Wyczyszczono dane lokalne. Odśwież stronę, aby przywrócić domyślne.');
   };
 
@@ -55,7 +75,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       open={open}
       onClose={onClose}
       title="Ustawienia"
-      subtitle="Wygląd, jednostki, powiadomienia i pamięć lokalna."
+      subtitle="Wygląd, jednostki, powiadomienia i tryb offline."
     >
       <div className="space-y-5">
         <div className="space-y-2">
@@ -76,6 +96,39 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             Tryb Red Light ogranicza emisję światła do czerwieni. Do pełnej ochrony nocnego widzenia użyj systemowego przyciemnienia lub filtra czerwonego telefonu.
           </p>
         </div>
+
+        {(canInstall || (isIos && !isStandalone)) && (
+          <div className="rounded-[20px] bg-[var(--g-surface-container)] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                {canInstall ? (
+                  <Download className="h-4 w-4 shrink-0 text-[var(--g-on-surface-variant)]" />
+                ) : (
+                  <Smartphone className="h-4 w-4 shrink-0 text-[var(--g-on-surface-variant)]" />
+                )}
+                <div>
+                  <p className="text-[13px] font-semibold text-[var(--g-on-surface)]">
+                    Aplikacja na ekran główny (PWA)
+                  </p>
+                  <p className="text-[12px] text-[var(--g-on-surface-variant)]">
+                    {canInstall
+                      ? 'Uruchamiaj Galacti w trybie pełnoekranowym także offline.'
+                      : 'iOS: Udostępnij → Dodaj do ekranu głównego.'}
+                  </p>
+                </div>
+              </div>
+              {canInstall && (
+                <button
+                  type="button"
+                  onClick={handleInstall}
+                  className="shrink-0 cursor-pointer rounded-full bg-[var(--g-primary)] px-4 py-2 text-[12px] font-bold text-[var(--g-on-primary)]"
+                >
+                  Zainstaluj aplikację
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           <p className="text-[13px] font-semibold text-[var(--g-on-surface)]">

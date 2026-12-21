@@ -3,14 +3,17 @@ import { CloudOff, Droplets, Sparkles, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import {
   buildSevenNightsSummary,
   type NightSummary,
 } from '../../lib/astro/bestNight';
 import { formatTime } from '../../lib/format';
-import { openMeteoHourlyQuery } from '../../lib/queries';
+import { openMeteoHourlyQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
+import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
+import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
 function formatNightDay(date: Date, idx: number, timeZone: string): string {
@@ -224,13 +227,13 @@ function NightTimelineSvg({
 
 export function BestNightCard() {
   const { location } = useLocation();
+  const isOnline = useOnlineStatus();
   const now = useNow(5 * 60_000);
   const timeZone = location.timezone ?? 'Europe/Warsaw';
   const [selectedNightIdx, setSelectedNightIdx] = useState(0);
+  const qOpts = openMeteoHourlyQuery(location.lat, location.lon);
 
-  const { data: forecast, isLoading, isError, error, refetch } = useQuery(
-    openMeteoHourlyQuery(location.lat, location.lon),
-  );
+  const { data: forecast, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery(qOpts);
 
   const dayBucket = Math.floor(now.getTime() / (15 * 60_000));
   const nights = useMemo(() => {
@@ -242,6 +245,10 @@ export function BestNightCard() {
       new Date(dayBucket * 15 * 60_000),
     );
   }, [forecast, location.lat, location.lon, dayBucket]);
+
+  if (!forecast && !isOnline) {
+    return <OfflineEmptyState title="Brak zapisanej prognozy na 7 nocy" />;
+  }
 
   if (isLoading && !forecast) {
     return (
@@ -288,10 +295,15 @@ export function BestNightCard() {
       {/* Best window timeline card */}
       <Card variant="hero" className="p-5 sm:p-6 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13px] font-medium text-[var(--g-on-surface-variant)] sm:text-[14px]">
               {activeTitle}
             </span>
+            <DataAgeBadge
+              dataUpdatedAt={dataUpdatedAt}
+              staleTimeMs={QUERY_STALE_TIMES.hourly}
+              prefix="ostatni odczyt"
+            />
             {activeIdx !== 0 && (
               <button
                 type="button"

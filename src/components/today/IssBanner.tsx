@@ -4,21 +4,18 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
-import { fetchIssTle } from '../../lib/api/celestrak';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { predictIssPasses, selectBestIssPass } from '../../lib/astro/satellites';
 import { formatRelativePassDay } from '../../lib/format';
+import { celestrakTleQuery } from '../../lib/queries';
 
 export function IssBanner() {
   const { location } = useLocation();
+  const isOnline = useOnlineStatus();
   const now = useNow(60_000);
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
 
-  const { data: tle, isLoading, isError } = useQuery({
-    queryKey: ['celestrak-tle'],
-    queryFn: fetchIssTle,
-    staleTime: 15 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: tle, isLoading, isError } = useQuery(celestrakTleQuery);
 
   const bestPass = useMemo(() => {
     if (!tle) return null;
@@ -28,9 +25,11 @@ export function IssBanner() {
   }, [tle, location.lat, location.lon, minuteMs]);
 
   let label = 'Brak przelotu ISS ≥15° (18h)';
-  if (isLoading) {
+  if (!tle && !isOnline) {
+    label = 'Brak zapisanych TLE (offline)';
+  } else if (isLoading && !tle) {
     label = 'Szukam przelotów ISS…';
-  } else if (isError) {
+  } else if (isError && !tle) {
     label = 'Przeloty ISS niedostępne';
   } else if (bestPass) {
     const when = formatRelativePassDay(

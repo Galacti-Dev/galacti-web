@@ -78,6 +78,7 @@ export function AppRouter() {
           <Route path="/" element={<TodayPage />} />
           <Route path="/kosmos" element={<Navigate to="/kosmos/aktualnosci" replace />} />
           <Route path="/kosmos/:tab" element={<SpacePage />} />
+          <Route path="/kalendarz" element={<Navigate to="/kosmos/kalendarz" replace />} />
           <Route path="/narzedzia" element={<ToolsPage />} />
           <Route path="/katalogi" element={<CatalogsPage />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -1,39 +1,81 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { fetchIssTle } from './api/celestrak';
 import { fetchUpcomingLaunches } from './api/launchLibrary';
 import { fetchNasaApod } from './api/nasaApod';
-import { fetchOpenMeteoHourly7d } from './api/openMeteo';
+import { fetchNoaaKp } from './api/noaaKp';
+import { fetchOpenMeteoHourly7d, fetchOpenMeteoSeeing } from './api/openMeteo';
 import { fetchSpaceflightNews } from './api/spaceflightNews';
+
+export const QUERY_STALE_TIMES = {
+  news: 10 * 60 * 1000,
+  apod: 60 * 60 * 1000,
+  launches: 10 * 60 * 1000,
+  kp: 5 * 60 * 1000,
+  tle: 15 * 60 * 1000,
+  seeing: 10 * 60 * 1000,
+  hourly: 15 * 60 * 1000,
+} as const;
 
 export const spaceflightNewsQuery = queryOptions({
   queryKey: ['spaceflight-news'] as const,
   queryFn: () => fetchSpaceflightNews(20),
-  staleTime: 10 * 60 * 1000,
+  staleTime: QUERY_STALE_TIMES.news,
   retry: 1,
   refetchOnWindowFocus: true,
+  networkMode: 'offlineFirst',
 });
 
 export const nasaApodQuery = queryOptions({
   queryKey: ['nasa-apod'] as const,
   queryFn: fetchNasaApod,
-  staleTime: 60 * 60 * 1000,
+  staleTime: QUERY_STALE_TIMES.apod,
   retry: 1,
   refetchOnWindowFocus: true,
+  networkMode: 'offlineFirst',
 });
 
 export const upcomingLaunchesQuery = queryOptions({
   queryKey: ['ll2-launches'] as const,
   queryFn: fetchUpcomingLaunches,
-  staleTime: 10 * 60 * 1000,
+  staleTime: QUERY_STALE_TIMES.launches,
   retry: 1,
   refetchOnWindowFocus: true,
+  networkMode: 'offlineFirst',
 });
+
+export const noaaKpQuery = queryOptions({
+  queryKey: ['noaa-kp'] as const,
+  queryFn: fetchNoaaKp,
+  staleTime: QUERY_STALE_TIMES.kp,
+  retry: 1,
+  networkMode: 'offlineFirst',
+});
+
+export const celestrakTleQuery = queryOptions({
+  queryKey: ['celestrak-tle'] as const,
+  queryFn: fetchIssTle,
+  staleTime: QUERY_STALE_TIMES.tle,
+  retry: 1,
+  networkMode: 'offlineFirst',
+});
+
+export function openMeteoSeeingQuery(lat: number, lon: number) {
+  return queryOptions({
+    queryKey: ['open-meteo-seeing', lat, lon] as const,
+    queryFn: () => fetchOpenMeteoSeeing(lat, lon),
+    staleTime: QUERY_STALE_TIMES.seeing,
+    retry: 1,
+    networkMode: 'offlineFirst',
+  });
+}
 
 export function openMeteoHourlyQuery(lat: number, lon: number) {
   return queryOptions({
     queryKey: ['open-meteo-hourly-7d', Number(lat.toFixed(3)), Number(lon.toFixed(3))] as const,
     queryFn: () => fetchOpenMeteoHourly7d(lat, lon),
-    staleTime: 15 * 60 * 1000,
+    staleTime: QUERY_STALE_TIMES.hourly,
     retry: 1,
+    networkMode: 'offlineFirst',
   });
 }
 
@@ -58,9 +100,15 @@ export function preloadImage(url: string | null | undefined): void {
 /**
  * Prefetches Spaceflight News, NASA APOD, and upcoming launches into the
  * TanStack Query cache without blocking render or throwing on failure.
- * Also preloads the APOD image (`url`, matching ApodTab) and the first 3 news covers.
+ * Preloads the APOD image (`url`, matching ApodTab) and the first 3 news covers.
+ * Note: When hydrated from IndexedDB first, fresh data is served immediately and
+ * stale entries refresh silently in the background.
  */
 export async function prefetchStartupData(queryClient: QueryClient): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
+
   const newsTask = queryClient
     .prefetchQuery(spaceflightNewsQuery)
     .then(() => {

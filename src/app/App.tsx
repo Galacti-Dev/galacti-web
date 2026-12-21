@@ -1,28 +1,43 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { QueryClient, useQueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { UpdateToast } from '../components/ui/UpdateToast';
 import { LocationProvider } from '../hooks/useLocation';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { SettingsProvider } from '../hooks/useSettings';
 import { ThemeProvider } from '../hooks/useTheme';
+import { PERSIST_MAX_AGE_MS, shouldPersistQueryKey } from '../lib/cachePolicy';
 import { prefetchStartupData } from '../lib/queries';
+import { persistOptions } from '../lib/queryPersistence';
 import { AppRouter } from './router';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000,
-      gcTime: 30 * 60 * 1000,
+      gcTime: PERSIST_MAX_AGE_MS,
       retry: 1,
       refetchOnWindowFocus: false,
+      networkMode: 'offlineFirst',
     },
   },
 });
 
-function StartupPrefetch() {
+function RuntimeManager({ hydrated }: { hydrated: boolean }) {
   const client = useQueryClient();
 
+  const handleReconnect = useCallback(() => {
+    void client.invalidateQueries({
+      predicate: (query) => shouldPersistQueryKey(query.queryKey),
+    });
+  }, [client]);
+
+  useOnlineStatus(handleReconnect);
+
   useEffect(() => {
+    if (!hydrated) return;
     void prefetchStartupData(client);
 
     const prefetchSpaceChunk = () => {
@@ -41,26 +56,33 @@ function StartupPrefetch() {
 
     const timeoutId = window.setTimeout(prefetchSpaceChunk, 1500);
     return () => window.clearTimeout(timeoutId);
-  }, [client]);
+  }, [client, hydrated]);
 
   return null;
 }
 
 export function App() {
+  const [hydrated, setHydrated] = useState(false);
+
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <StartupPrefetch />
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+        onSuccess={() => setHydrated(true)}
+      >
+        <RuntimeManager hydrated={hydrated} />
         <ThemeProvider>
           <LocationProvider>
             <SettingsProvider>
               <BrowserRouter>
                 <AppRouter />
+                <UpdateToast />
               </BrowserRouter>
             </SettingsProvider>
           </LocationProvider>
         </ThemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </ErrorBoundary>
   );
 }

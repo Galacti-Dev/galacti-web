@@ -260,10 +260,15 @@ export function buildSevenNightsSummary(
 
     const startMs = start.getTime() - 30 * 60_000;
     const endMs = end.getTime();
-    const matched = forecast.points.filter((pt) => {
-      const t = pt.time.getTime();
-      return t >= startMs && t < endMs;
-    });
+    const matched = forecast.points
+      .map((pt) => {
+        const dt = pt.time instanceof Date ? pt.time : new Date(pt.timeIso || pt.time);
+        return { ...pt, time: dt };
+      })
+      .filter((pt) => {
+        const t = pt.time.getTime();
+        return Number.isFinite(t) && t >= startMs && t < endMs;
+      });
 
     if (matched.length === 0) continue;
 

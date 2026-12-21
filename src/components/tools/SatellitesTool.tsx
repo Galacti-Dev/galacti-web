@@ -3,14 +3,17 @@ import { AlertTriangle, RefreshCw, Satellite } from 'lucide-react';
 import { useMemo } from 'react';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
-import { fetchIssTle } from '../../lib/api/celestrak';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import {
   getTleAgeDays,
   predictIssPasses,
 } from '../../lib/astro/satellites';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
+import { celestrakTleQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
+import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
+import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
 function formatPassDuration(sec: number): string {
@@ -29,16 +32,14 @@ function formatTleAge(ageDays: number | null): string {
 
 export function SatellitesTool() {
   const { location } = useLocation();
+  const isOnline = useOnlineStatus();
   const now = useNow(60_000);
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
-  const { data: tle, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['celestrak-tle'],
-    queryFn: fetchIssTle,
-    staleTime: 15 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: tle, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery(
+    celestrakTleQuery,
+  );
 
   const passes = useMemo(() => {
     if (!tle) return [];
@@ -51,7 +52,11 @@ export function SatellitesTool() {
   );
   const isTleStale = tleAgeDays !== null && tleAgeDays > 7;
 
-  if (isLoading) {
+  if (!tle && !isOnline) {
+    return <OfflineEmptyState title="Brak zapisanych elementów TLE" />;
+  }
+
+  if (isLoading && !tle) {
     return (
       <div className="space-y-3">
         <Skeleton className="h-32 w-full rounded-[28px]" />
@@ -62,11 +67,11 @@ export function SatellitesTool() {
     );
   }
 
-  if (isError || !tle) {
+  if (!tle) {
     return (
       <ErrorState
         message={
-          error instanceof Error
+          isError && error instanceof Error
             ? error.message
             : 'Nie udało się pobrać elementów TLE z CelesTrak.'
         }
@@ -123,6 +128,12 @@ export function SatellitesTool() {
             <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--g-on-surface-variant)]">
               {formatTleAge(tleAgeDays)}
             </p>
+            <DataAgeBadge
+              dataUpdatedAt={dataUpdatedAt}
+              staleTimeMs={QUERY_STALE_TIMES.tle}
+              prefix="dane z"
+              className="mt-1.5"
+            />
           </Card>
         </div>
 

@@ -1,18 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, ImageOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { nasaApodQuery } from '../../lib/queries';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { nasaApodQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
+import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
+import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function ApodTab() {
   const [imgFailed, setImgFailed] = useState(false);
-  const { data: apod, isLoading, isError, error, refetch } = useQuery(nasaApodQuery);
+  const isOnline = useOnlineStatus();
+  const { data: apod, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery(nasaApodQuery);
 
   useEffect(() => {
     setImgFailed(false);
   }, [apod?.url]);
+
+  if (!apod && !isOnline) {
+    return <OfflineEmptyState title="Brak zapisanego zdjęcia APOD" />;
+  }
 
   if (isLoading && !apod) {
     return (
@@ -57,13 +65,18 @@ export function ApodTab() {
       ) : imgFailed ? (
         <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 bg-[var(--g-surface-container-high)] px-4 text-center text-[13px] text-[var(--g-on-surface-variant)]">
           <ImageOff className="h-6 w-6 opacity-60" />
-          <span>Nie udało się wczytać zdjęcia z serwera NASA. Użyj linku „Pełna rozdzielczość”.</span>
+          <span>
+            {isOnline
+              ? 'Nie udało się wczytać zdjęcia z serwera NASA. Użyj linku „Pełna rozdzielczość”.'
+              : 'Zdjęcie nie było zapisane w pamięci offline.'}
+          </span>
         </div>
       ) : (
         <div className="w-full overflow-hidden bg-[var(--g-surface-container-high)]">
           <img
             src={apod.url}
             alt={apod.title}
+            referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="max-h-[70vh] w-full object-cover"
           />
@@ -72,9 +85,15 @@ export function ApodTab() {
 
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono-tabular text-[12px] text-[var(--g-on-surface-variant)]">
-            NASA APOD • {apod.date}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono-tabular text-[12px] text-[var(--g-on-surface-variant)]">
+              NASA APOD • {apod.date}
+            </p>
+            <DataAgeBadge
+              dataUpdatedAt={dataUpdatedAt}
+              staleTimeMs={QUERY_STALE_TIMES.apod}
+            />
+          </div>
           {apod.hdurl && (
             <a
               href={apod.hdurl}

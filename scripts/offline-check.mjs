@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * Offline verification script using Playwright (Chromium).
+ * Usage:
+ *   npm run build
+ *   npm run preview -- --port 4173 --strictPort   # in another terminal
+ *   node scripts/offline-check.mjs [baseUrl]
+ */
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error(
+    'Playwright nie jest zainstalowany w node_modules. Zainstaluj przez: npm i -D playwright (lub użyj globalnego środowiska z Playwright).',
+  );
+  process.exit(1);
+}
+
+const BASE_URL = process.argv[2] || 'http://localhost:4173';
+const ROUTES = [
+  '/',
+  '/kosmos/aktualnosci',
+  '/kosmos/starty',
+  '/kosmos/apod',
+  '/kosmos/kalendarz',
+  '/kalendarz',
+  '/katalogi',
+  '/narzedzia',
+  '/narzedzia?tool=planner',
+  '/narzedzia?tool=exposure',
+  '/narzedzia?tool=altitude&object=M42',
+  '/narzedzia?tool=satellites',
+];
+
+async function main() {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+
+  console.log(`[online] Warm-up: ${BASE_URL}/`);
+  await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    () =>
+      navigator.serviceWorker &&
+      navigator.serviceWorker.ready.then(() => Boolean(navigator.serviceWorker.controller)),
+    { timeout: 20000 },
+  );
+  // Allow startup prefetch + IndexedDB persistence to settle
+  await page.waitForTimeout(5000);
+  // Visit Kalendarz once online so lazy chunk is also cached (already precached by SW)
+  await page.goto(`${BASE_URL}/kosmos/kalendarz`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1000);
+
+  console.log('[offline] Switching context.setOffline(true)...');
+  await context.setOffline(true);
+
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      // Ignore expected offline external-image / network fetch warnings when uncached
+      if (!/ERR_INTERNET_DISCONNECTED|Failed to load resource/i.test(txt)) {
+        errors.push(`console.error: ${txt}`);
+      }
+    }
+  });
+
+  let failed = 0;
+  for (const route of ROUTES) {
+    try {
+      await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      await page.waitForTimeout(800);
+      const text = (await page.locator('main').innerText({ timeout: 5000 })).trim();
+      const hasOfflineBanner = await page.getByText(/Tryb offline/i).isVisible().catch(() => false);
+      if (!text) {
+        console.error(`  FAIL ${route} — pusta zawartość <main>`);
+        failed++;
+      } else {
+        console.log(`  OK   ${route} (offline banner: ${hasOfflineBanner ? 'yes' : 'no'}, ${text.length} chars)`);
+      }
+    } catch (err) {
+      console.error(`  FAIL ${route} — ${err.message}`);
+      failed++;
+    }
+  }
+
+  await browser.close();
+
+  if (errors.length > 0) {
+    console.error('\nNieoczekiwane błędy konsoli/strony:');
+    for (const e of errors) console.error(' ', e);
+    process.exit(1);
+  }
+  if (failed > 0) {
+    process.exit(1);
+  }
+  console.log(`\nWszystkie ${ROUTES.length} tras działa poprawnie w trybie offline!`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

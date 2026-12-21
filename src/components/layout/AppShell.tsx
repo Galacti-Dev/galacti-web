@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { LocationModal } from './LocationModal';
+import { OfflineBanner } from '../ui/OfflineBanner';
 import { SettingsModal } from './SettingsModal';
 import { TopBar } from './TopBar';
 
@@ -90,6 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineBanner />
         <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col px-4 pb-28 sm:px-6 lg:px-10 lg:pb-12">
           <TopBar
             onOpenLocation={() => setLocationOpen(true)}

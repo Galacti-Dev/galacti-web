@@ -7,11 +7,12 @@ import {
   Sun,
   Telescope,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import {
   computeAstronomicalCalendar,
+  type AstroEvent,
   type AstroEventIcon,
 } from '../../lib/astro/events';
 import { formatDateShort } from '../../lib/format';
@@ -39,15 +40,46 @@ function EventSmallIcon({ icon }: { icon: AstroEventIcon }) {
 export function NextEventsCard() {
   const { location } = useLocation();
   const timeZone = location.timezone ?? 'Europe/Warsaw';
-  const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [todayKey] = useState(() => new Date().toISOString().slice(0, 10));
+  const [upcoming, setUpcoming] = useState<AstroEvent[] | null>(null);
 
-  const upcoming = useMemo(() => {
-    const start = new Date(`${todayKey}T00:00:00Z`);
-    const nowMs = Date.now();
-    // 2-month window is fast (~100 ms) and always yields plenty of upcoming events
-    return computeAstronomicalCalendar(start, location.lat, location.lon, timeZone, 2)
-      .filter((e) => e.date.getTime() >= nowMs - 3600_000)
-      .slice(0, 3);
+  useEffect(() => {
+    let cancelled = false;
+    const compute = () => {
+      if (cancelled) return;
+      const start = new Date(`${todayKey}T00:00:00Z`);
+      const nowMs = Date.now();
+      // 2-month window yields upcoming events while staying lightweight
+      const events = computeAstronomicalCalendar(
+        start,
+        location.lat,
+        location.lon,
+        timeZone,
+        2,
+      )
+        .filter((e) => e.date.getTime() >= nowMs - 3600_000)
+        .slice(0, 3);
+      if (!cancelled) setUpcoming(events);
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(compute, { timeout: 600 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+
+    const timer = window.setTimeout(compute, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [todayKey, location.lat, location.lon, timeZone]);
 
   return (
@@ -65,7 +97,19 @@ export function NextEventsCard() {
         </Link>
       </div>
 
-      {upcoming.length === 0 ? (
+      {upcoming === null ? (
+        <div className="space-y-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3 py-1.5">
+              <div className="h-9 w-9 shrink-0 animate-pulse rounded-[12px] bg-[var(--g-surface-container-high)]" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--g-surface-container-high)]" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--g-surface-container-high)]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : upcoming.length === 0 ? (
         <p className="text-[13px] text-[var(--g-on-surface-variant)]">
           Brak nadchodzących zjawisk w najbliższym czasie.
         </p>

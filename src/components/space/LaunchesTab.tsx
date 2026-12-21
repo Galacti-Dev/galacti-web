@@ -2,21 +2,25 @@ import { useQuery } from '@tanstack/react-query';
 import { Bell, BellRing } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from '../../hooks/useLocation';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useReminders } from '../../hooks/useReminders';
 import { useSettings } from '../../hooks/useSettings';
 import { formatCountdown, formatDateShort, formatLaunchTitle } from '../../lib/format';
-import { upcomingLaunchesQuery } from '../../lib/queries';
+import { QUERY_STALE_TIMES, upcomingLaunchesQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
+import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
+import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function LaunchesTab() {
   const { location } = useLocation();
   const { settings } = useSettings();
   const { hasReminder, toggleReminder, feedback } = useReminders();
+  const isOnline = useOnlineStatus();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const { data: launches, isLoading, isError, error, refetch } = useQuery(
+  const { data: launches, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery(
     upcomingLaunchesQuery,
   );
 
@@ -24,6 +28,10 @@ export function LaunchesTab() {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  if (!launches && !isOnline) {
+    return <OfflineEmptyState title="Brak zapisanych startów" />;
+  }
 
   if (isLoading && !launches) {
     return (
@@ -63,9 +71,15 @@ export function LaunchesTab() {
 
   return (
     <div className="space-y-3">
-      <p className="text-[12px] text-[var(--g-on-surface-variant)]">
-        Przypomnienie działa, gdy strona jest otwarta.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-[var(--g-on-surface-variant)]">
+          Przypomnienie działa, gdy strona jest otwarta.
+        </p>
+        <DataAgeBadge
+          dataUpdatedAt={dataUpdatedAt}
+          staleTimeMs={QUERY_STALE_TIMES.launches}
+        />
+      </div>
 
       {feedback && (
         <div

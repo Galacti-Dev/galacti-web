@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchNoaaKp } from '../../lib/api/noaaKp';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { noaaKpQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
+import { DataAgeBadge } from '../ui/DataAgeBadge';
+import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function KpIndexCard() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['noaa-kp'],
-    queryFn: fetchNoaaKp,
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
+  const isOnline = useOnlineStatus();
+  const { data, isLoading, isError, refetch, dataUpdatedAt } = useQuery(noaaKpQuery);
 
   const filledDots = data?.filledDots ?? 0;
 
@@ -20,12 +19,14 @@ export function KpIndexCard() {
       </span>
 
       <div className="mt-3">
-        {isLoading ? (
+        {!data && !isOnline ? (
+          <OfflineEmptyState compact />
+        ) : isLoading && !data ? (
           <div className="space-y-2">
             <Skeleton className="h-8 w-20" />
             <Skeleton className="h-4 w-full" />
           </div>
-        ) : isError || !data ? (
+        ) : isError && !data ? (
           <div className="space-y-2">
             <p className="text-[12px] font-medium leading-snug text-[var(--g-error)]">
               Błąd odczytu NOAA Kp
@@ -38,7 +39,7 @@ export function KpIndexCard() {
               Ponów
             </button>
           </div>
-        ) : (
+        ) : data ? (
           <>
             <div className="flex items-end justify-between gap-1.5">
               <p className="whitespace-nowrap text-[32px] font-bold leading-none text-[var(--g-on-surface)] tabular-nums sm:text-[36px]">
@@ -64,8 +65,14 @@ export function KpIndexCard() {
             <p className="mt-2 text-[12px] leading-snug text-[var(--g-on-surface-variant)]">
               {data.description}
             </p>
+            <DataAgeBadge
+              dataUpdatedAt={dataUpdatedAt}
+              staleTimeMs={QUERY_STALE_TIMES.kp}
+              prefix="ostatni odczyt"
+              className="mt-2"
+            />
           </>
-        )}
+        ) : null}
       </div>
     </Card>
   );

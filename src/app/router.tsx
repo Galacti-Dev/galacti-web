@@ -16,6 +16,9 @@ const ToolsPage = lazy(() =>
 const CatalogsPage = lazy(() =>
   import('../pages/CatalogsPage').then((m) => ({ default: m.CatalogsPage })),
 );
+const ObjectDetailPage = lazy(() =>
+  import('../pages/ObjectDetailPage').then((m) => ({ default: m.ObjectDetailPage })),
+);
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -25,6 +28,11 @@ function RouteTitleUpdater() {
 
   useEffect(() => {
     const params = new URLSearchParams(search);
+    // Detail page sets its own rich per-object title/meta/JSON-LD
+    if (/^\/katalogi\/[^/]+/.test(pathname)) {
+      return;
+    }
+
     let title = 'Galacti — Astronomia i Kosmos';
 
     if (pathname === '/') {
@@ -81,6 +89,7 @@ export function AppRouter() {
           <Route path="/kalendarz" element={<Navigate to="/kosmos/kalendarz" replace />} />
           <Route path="/narzedzia" element={<ToolsPage />} />
           <Route path="/katalogi" element={<CatalogsPage />} />
+          <Route path="/katalogi/:id" element={<ObjectDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

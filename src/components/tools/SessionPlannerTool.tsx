@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { BookPlus, Check, CloudOff, Droplets, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import catalogRaw from '../../data/catalog.json';
 import { useJournal } from '../../hooks/useJournal';
 import { useLocation } from '../../hooks/useLocation';
@@ -473,15 +474,16 @@ export function SessionPlannerTool() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p
-                    className={`text-[15px] font-bold ${
+                  <Link
+                    to={`/katalogi/${encodeURIComponent(t.item.id)}`}
+                    className={`text-[15px] font-bold hover:underline ${
                       checked
                         ? 'text-[var(--g-on-surface-variant)] line-through'
                         : 'text-[var(--g-on-surface)]'
                     }`}
                   >
                     {t.item.id} • {t.item.name}
-                  </p>
+                  </Link>
                   <div className="flex items-center gap-1.5">
                     {bestWindow && !inBestWindow && (
                       <span

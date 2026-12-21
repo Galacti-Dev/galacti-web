@@ -2,6 +2,10 @@ import type { HourlyForecast7d } from '../lib/api/openMeteo';
 import { buildSevenNightsSummary } from '../lib/astro/bestNight';
 import { computeAstronomicalCalendar } from '../lib/astro/events';
 import {
+  computeBestObservingNight,
+  type BestObservingNight,
+} from '../lib/astro/objectInfo';
+import {
   predictIssPasses,
   selectBestIssPass,
   type SatellitePass,
@@ -13,6 +17,13 @@ import {
   type SerializedNightSummary,
 } from '../lib/astro/serialize';
 import type { TleRecord } from '../lib/astro/tle';
+import type { CatalogItem } from '../types';
+
+export interface SerializedBestObservingNight
+  extends Omit<BestObservingNight, 'date' | 'culminationTime'> {
+  date: string;
+  culminationTime: string | null;
+}
 
 export interface SerializedSatellitePass
   extends Omit<SatellitePass, 'startTime' | 'maxTime' | 'endTime'> {
@@ -46,12 +57,21 @@ export type AstroWorkerRequest =
       lat: number;
       lon: number;
       minuteMs: number;
+    }
+  | {
+      id: number;
+      type: 'bestObservingNight';
+      item: CatalogItem;
+      refMs: number;
+      lat: number;
+      lon: number;
     };
 
 export type AstroWorkerResponse =
   | { id: number; ok: true; type: 'calendar'; events: SerializedAstroEvent[] }
   | { id: number; ok: true; type: 'bestNight'; nights: SerializedNightSummary[] }
   | { id: number; ok: true; type: 'issPass'; pass: SerializedSatellitePass | null }
+  | { id: number; ok: true; type: 'bestObservingNight'; best: SerializedBestObservingNight }
   | { id: number; ok: false; error: string };
 
 self.addEventListener('message', (event: MessageEvent<AstroWorkerRequest>) => {
@@ -113,6 +133,27 @@ self.addEventListener('message', (event: MessageEvent<AstroWorkerRequest>) => {
               endTime: best.endTime.toISOString(),
             }
           : null,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'bestObservingNight') {
+      const best = computeBestObservingNight(
+        req.item,
+        new Date(req.refMs),
+        req.lat,
+        req.lon,
+      );
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'bestObservingNight',
+        best: {
+          ...best,
+          date: best.date.toISOString(),
+          culminationTime: best.culminationTime ? best.culminationTime.toISOString() : null,
+        },
       };
       self.postMessage(response);
       return;

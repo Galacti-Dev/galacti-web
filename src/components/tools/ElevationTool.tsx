@@ -1,5 +1,6 @@
 import { Horizon, Observer } from 'astronomy-engine';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import catalogRaw from '../../data/catalog.json';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
@@ -162,6 +163,15 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
             </>
           )}
         </p>
+
+        <div className="mt-3">
+          <Link
+            to={`/katalogi/${encodeURIComponent(target.id)}`}
+            className="inline-flex items-center rounded-full bg-[var(--g-surface-container-highest)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-opacity hover:opacity-85"
+          >
+            Otwórz stronę obiektu →
+          </Link>
+        </div>
       </Card>
 
       {/* Interactive Chart Card */}

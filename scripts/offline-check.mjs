@@ -28,6 +28,7 @@ const ROUTES = [
   '/kosmos/kalendarz',
   '/kalendarz',
   '/katalogi',
+  '/katalogi/M42',
   '/narzedzia',
   '/narzedzia?tool=planner',
   '/narzedzia?tool=exposure',

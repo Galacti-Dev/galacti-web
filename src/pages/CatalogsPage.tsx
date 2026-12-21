@@ -1,11 +1,13 @@
 import { Search } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CatalogRow } from '../components/catalogs/CatalogRow';
 import { JournalTab } from '../components/catalogs/JournalTab';
 import { ObjectDetailModal } from '../components/catalogs/ObjectDetailModal';
 import { Card } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
 import { PillTabs } from '../components/ui/PillTabs';
+import aliasesRaw from '../data/aliases.json';
 import catalogRaw from '../data/catalog.json';
 import { useFavorites } from '../hooks/useFavorites';
 import { useLocation } from '../hooks/useLocation';
@@ -15,23 +17,56 @@ import {
   computeNightWindowBounds,
   type CatalogComputedItem,
 } from '../lib/astro/catalog';
+import { findCatalogItemById, matchesCatalogQuery } from '../lib/astro/objectInfo';
 import type { CatalogItem } from '../types';
 
 type CatalogTab = 'katalog' | 'dziennik';
 type CatalogFilter = 'visible' | 'Messier' | 'Caldwell' | 'SolarSystem' | 'favorites';
 
 const catalogItems = catalogRaw as CatalogItem[];
+const aliasesMap = aliasesRaw as Record<string, string[]>;
+
+function isValidFilter(value: string | null): value is CatalogFilter {
+  return (
+    value === 'visible' ||
+    value === 'Messier' ||
+    value === 'Caldwell' ||
+    value === 'SolarSystem' ||
+    value === 'favorites'
+  );
+}
 
 export function CatalogsPage() {
+  const [searchParams] = useSearchParams();
   const { location } = useLocation();
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  const [tab, setTab] = useState<CatalogTab>('katalog');
-  const [filter, setFilter] = useState<CatalogFilter>('visible');
+  const initialTab = searchParams.get('tab') === 'dziennik' ? 'dziennik' : 'katalog';
+  const rawFilter = searchParams.get('filter');
+  const initialFilter: CatalogFilter = isValidFilter(rawFilter) ? rawFilter : 'visible';
+
+  const [tab, setTab] = useState<CatalogTab>(initialTab);
+  const [filter, setFilter] = useState<CatalogFilter>(initialFilter);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [prefillObject, setPrefillObject] = useState<{ id: string; name: string } | null>(null);
+  const [prefillObject, setPrefillObject] = useState<{ id: string; name: string } | null>(() => {
+    const objParam = searchParams.get('object');
+    const found = findCatalogItemById(catalogItems, objParam ?? undefined);
+    return found ? { id: found.id, name: found.name } : null;
+  });
   const now = useNow(60_000);
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'dziennik' || t === 'katalog') setTab(t);
+    const f = searchParams.get('filter');
+    if (isValidFilter(f)) setFilter(f);
+    const obj = searchParams.get('object');
+    if (obj) {
+      const found = findCatalogItemById(catalogItems, obj);
+      if (found) setPrefillObject({ id: found.id, name: found.name });
+    }
+  }, [searchParams]);
 
   const minuteBucket = Math.floor(now.getTime() / 60_000);
 
@@ -42,7 +77,6 @@ export function CatalogsPage() {
   }, [minuteBucket, location.lat, location.lon]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const list = computedCatalog.filter((entry) => {
       const { item, horizontal } = entry;
       if (filter === 'visible' && horizontal.altitudeDeg <= 0) return false;
@@ -51,13 +85,8 @@ export function CatalogsPage() {
       if (filter === 'SolarSystem' && item.catalog !== 'SolarSystem') return false;
       if (filter === 'favorites' && !isFavorite(item.id)) return false;
 
-      if (q) {
-        return (
-          item.id.toLowerCase().includes(q) ||
-          item.name.toLowerCase().includes(q) ||
-          item.constellation.toLowerCase().includes(q) ||
-          item.objectType.toLowerCase().includes(q)
-        );
+      if (query.trim()) {
+        return matchesCatalogQuery(item, aliasesMap[item.id], query);
       }
       return true;
     });

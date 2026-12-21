@@ -137,12 +137,14 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 
 ### Jak przetestować tryb offline
 ```bash
+npm ci
+npx playwright install chromium   # jednorazowo
 npm run build
 npm run preview -- --port 4173 --strictPort
-# w drugim terminalu (wymaga npm i -D playwright):
+# w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza każdą trasę aplikacji bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 13 tras aplikacji (w tym `/katalogi/M42`) bez błędów w konsoli.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -150,7 +152,29 @@ Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza C
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `/` | Przed *(Etap 7)* | 53 *(z 46)* | 100 | 96 | 2.6 s | 5.6 s | 1 020 ms | 0.008 | 3.6 s |
 | `/` | **Po poprawkach** | **82** | **100** | **96** | **2.3 s** | **4.1 s** (`11h 56m`) | **120 ms** | **0.008** | **3.3 s** |
-| `/katalogi` | Przed *(Etap 7)* | 81 | 100 | 96 | 2.5 s | 3.7 s | 260 ms | 0 | 1.9 s |
-| `/katalogi` | **Po poprawkach** | **77** | **100** | **96** | **2.4 s** | **4.3 s** | **270 ms** | **0** | **2.0 s** |
+| `/katalogi` | Etap 8 | **79** | **100** | **96** | **2.3 s** | **4.1 s** | **270 ms** | **0** | **1.9 s** |
+| `/katalogi/M42` | Etap 8 *(po workerze)* | **80** *(z 53)* | **100** | **96** | **2.3 s** | **4.4 s** | **130 ms** *(z 1 170)* | **0** | **3.3 s** |
 
-*Wpływ zmian: wyodrębnienie `tle.ts` usunęło `astronomy-engine` (`63.7 kB`) i `satellite.js` (`20.3 kB`) z `modulepreload` w `dist/index.html`; przeniesienie kalendarza zjawisk, „Najlepszej nocy” i przelotów ISS do Web Workera (`astroWorker.ts`) oraz odroczenie preloadu obrazów na czas bezczynności zbiło `TBT` na `/` z `1 020 ms` do `120 ms`. Wynik `Best Practices = 96` wynika wyłącznie z błędów sieciowych zewnętrznych API w środowisku audytu (`429`/`403`/`504`).*
+*Wpływ zmian: wyodrębnienie `tle.ts` usunęło `astronomy-engine` (`63.7 kB`) i `satellite.js` (`20.3 kB`) z `modulepreload` w `dist/index.html`; przeniesienie kalendarza zjawisk, „Najlepszej nocy”, przelotów ISS oraz `computeBestObservingNight` do Web Workera (`astroWorker.ts`) zbiło `TBT` na `/` do `120 ms` i na `/katalogi/M42` do `130 ms`. Wynik `Best Practices = 96` wynika wyłącznie z błędów sieciowych zewnętrznych API w środowisku audytu (`429`/`403`/`504`).*
+
+## Strony obiektów (`/katalogi/:id`)
+
+Każdy ze `128` obiektów katalogu ma własną leniwie ładowaną trasę:
+- `/katalogi/M42`, `/katalogi/m42` (wielkość liter nie ma znaczenia)
+- `/katalogi/C14` .. `/katalogi/C65` (Caldwell)
+- `/katalogi/MOON`, `/katalogi/JUP`, `/katalogi/SAT`, `/katalogi/MAR`, `/katalogi/VEN`, `/katalogi/MER`, `/katalogi/URA`, `/katalogi/NEP`
+
+Modal (`ObjectDetailModal.tsx`) służy jako szybki podgląd z przyciskiem **„Otwórz stronę obiektu”**. Nieprawidłowy identyfikator (np. `/katalogi/XYZ`) wyświetla czytelny stan *„Nie znaleziono obiektu”* z wyszukiwarką po aliasach.
+
+### Jak dodać lub zaktualizować opis obiektu
+- **`src/data/descriptions.json`** — klucz musi dokładnie odpowiadać `id` w `src/data/catalog.json`:
+  ```json
+  "M42": {
+    "description": "2–4 rzeczowe zdania po polsku (maks. 500 znaków).",
+    "facts": ["Fakt 1", "Fakt 2", "Fakt 3"],
+    "tip": "Jedna praktyczna wskazówka obserwacyjna."
+  }
+  ```
+- **`src/data/aliases.json`** — tablica potocznych nazw, nazw angielskich oraz oznaczeń NGC/IC używanych w wyszukiwarce (ignorowane są wielkość liter i polskie znaki).
+- Plik `descriptions.json` jest importowany wyłącznie w leniwym chunku `ObjectDetailPage` — nie powiększa głównego bundla ani listy `/katalogi`. Po edycji uruchom `npm test` (testy integralności w `tests/stage8.test.ts` sprawdzą kompletność wszystkich 128 wpisów, limity długości, brak podwójnych spacji i placeholderów).
+

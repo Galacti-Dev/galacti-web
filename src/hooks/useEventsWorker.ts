@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { HourlyForecast7d } from '../lib/api/openMeteo';
 import type { NightSummary } from '../lib/astro/bestNight';
 import type { AstroEvent } from '../lib/astro/events';
+import type { BestObservingNight } from '../lib/astro/objectInfo';
 import type { SatellitePass } from '../lib/astro/satellites';
 import {
   hydrateEvents,
@@ -12,6 +13,7 @@ import {
   type SerializedNightSummary,
 } from '../lib/astro/serialize';
 import type { TleRecord } from '../lib/astro/tle';
+import type { CatalogItem } from '../types';
 import type { AstroWorkerRequest, AstroWorkerResponse } from '../workers/astroWorker';
 
 let sharedWorker: Worker | null = null;
@@ -57,7 +59,8 @@ function callAstroWorker(
   payload:
     | Omit<Extract<AstroWorkerRequest, { type: 'calendar' }>, 'id'>
     | Omit<Extract<AstroWorkerRequest, { type: 'bestNight' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'issPass' }>, 'id'>,
+    | Omit<Extract<AstroWorkerRequest, { type: 'issPass' }>, 'id'>
+    | Omit<Extract<AstroWorkerRequest, { type: 'bestObservingNight' }>, 'id'>,
 ): Promise<AstroWorkerResponse> {
   const worker = getAstroWorker();
   if (!worker) {
@@ -280,4 +283,61 @@ export function useIssPassWorker(
   }, [tle, lat, lon, minuteMs]);
 
   return { pass, loading };
+}
+
+/**
+ * Computes the nearest best observing night for a single catalog object
+ * off the main thread via the shared astronomical Web Worker.
+ */
+export function useBestObservingNightWorker(
+  item: CatalogItem | undefined,
+  refMs: number,
+  lat: number,
+  lon: number,
+): { bestNight: BestObservingNight | null; loading: boolean } {
+  const [bestNight, setBestNight] = useState<BestObservingNight | null>(null);
+  const [loading, setLoading] = useState(Boolean(item));
+
+  useEffect(() => {
+    if (!item) {
+      setBestNight(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    callAstroWorker({
+      type: 'bestObservingNight',
+      item,
+      refMs,
+      lat,
+      lon,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok && res.type === 'bestObservingNight') {
+          setBestNight({
+            ...res.best,
+            date: new Date(res.best.date),
+            culminationTime: res.best.culminationTime
+              ? new Date(res.best.culminationTime)
+              : null,
+          });
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBestNight(null);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item, refMs, lat, lon]);
+
+  return { bestNight, loading };
 }

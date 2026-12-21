@@ -167,12 +167,20 @@ export function ObjectDetailModal({
 
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <Link
+            to={`/katalogi/${encodeURIComponent(item.id)}`}
+            onClick={onClose}
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--g-primary)] px-4 py-2.5 text-[13px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90"
+          >
+            Otwórz stronę obiektu
+          </Link>
+
           <button
             type="button"
             onClick={() => onToggleFavorite(item.id)}
             className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors ${
               favorite
-                ? 'bg-[var(--g-primary)] text-[var(--g-on-primary)]'
+                ? 'bg-[var(--g-surface-container-highest)] text-[var(--g-on-surface)]'
                 : 'bg-[var(--g-surface-container)] text-[var(--g-on-surface)] hover:bg-[var(--g-surface-container-high)]'
             }`}
           >

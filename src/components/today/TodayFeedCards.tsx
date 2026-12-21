@@ -3,9 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
-import { fetchUpcomingLaunches } from '../../lib/api/launchLibrary';
-import { fetchSpaceflightNews } from '../../lib/api/spaceflightNews';
 import { formatDateShort, formatLaunchTitle, formatRelativeHoursAgo } from '../../lib/format';
+import { spaceflightNewsQuery, upcomingLaunchesQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -34,19 +33,9 @@ function TodayFeedCardsInner() {
   const { location } = useLocation();
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
-  const { data: articles, isLoading: newsLoading } = useQuery({
-    queryKey: ['spaceflight-news'],
-    queryFn: () => fetchSpaceflightNews(20),
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: articles, isLoading: newsLoading } = useQuery(spaceflightNewsQuery);
 
-  const { data: launches, isLoading: launchesLoading } = useQuery({
-    queryKey: ['ll2-launches'],
-    queryFn: fetchUpcomingLaunches,
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: launches, isLoading: launchesLoading } = useQuery(upcomingLaunchesQuery);
 
   const topNews = articles?.slice(0, 3) ?? [];
   const topLaunches = launches?.slice(0, 3) ?? [];

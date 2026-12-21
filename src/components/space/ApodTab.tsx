@@ -1,25 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, ImageOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { fetchNasaApod } from '../../lib/api/nasaApod';
+import { nasaApodQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function ApodTab() {
   const [imgFailed, setImgFailed] = useState(false);
-  const { data: apod, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['nasa-apod'],
-    queryFn: fetchNasaApod,
-    staleTime: 60 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: apod, isLoading, isError, error, refetch } = useQuery(nasaApodQuery);
 
   useEffect(() => {
     setImgFailed(false);
   }, [apod?.url]);
 
-  if (isLoading) {
+  if (isLoading && !apod) {
     return (
       <Card variant="hero" className="overflow-hidden">
         <Skeleton className="aspect-[16/10] w-full rounded-none" />
@@ -34,12 +29,12 @@ export function ApodTab() {
     );
   }
 
-  if (isError || !apod) {
+  if (!apod) {
     return (
       <ErrorState
         title="Nie udało się pobrać NASA APOD"
         message={
-          error instanceof Error
+          isError && error instanceof Error
             ? error.message
             : 'Brak odpowiedzi z serwera NASA APOD i kanału RSS. Spróbuj ponownie za chwilę.'
         }

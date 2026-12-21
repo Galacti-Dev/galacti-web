@@ -1,22 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { ImageOff } from 'lucide-react';
 import { useState } from 'react';
-import { fetchSpaceflightNews } from '../../lib/api/spaceflightNews';
 import { formatRelativeHoursAgo } from '../../lib/format';
+import { spaceflightNewsQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function NewsTab() {
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-  const { data: articles, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['spaceflight-news'],
-    queryFn: () => fetchSpaceflightNews(20),
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: articles, isLoading, isError, error, refetch } = useQuery(
+    spaceflightNewsQuery,
+  );
 
-  if (isLoading) {
+  if (isLoading && !articles) {
     return (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -34,11 +31,11 @@ export function NewsTab() {
     );
   }
 
-  if (isError || !articles) {
+  if (!articles) {
     return (
       <ErrorState
         message={
-          error instanceof Error
+          isError && error instanceof Error
             ? error.message
             : 'Nie udało się pobrać aktualności kosmicznych.'
         }

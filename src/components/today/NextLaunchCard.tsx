@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
-import { fetchUpcomingLaunches } from '../../lib/api/launchLibrary';
 import { formatCountdown, formatDateShort, formatLaunchTitle } from '../../lib/format';
+import { upcomingLaunchesQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -11,12 +11,7 @@ export function NextLaunchCard() {
   const { location } = useLocation();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const { data: launches, isLoading, isError } = useQuery({
-    queryKey: ['ll2-launches'],
-    queryFn: fetchUpcomingLaunches,
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: launches, isLoading, isError } = useQuery(upcomingLaunchesQuery);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);

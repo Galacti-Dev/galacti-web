@@ -118,11 +118,11 @@ export function parseApodRss(xmlText: string): ApodData {
 
 async function fetchWithTimeout(url: string, timeoutMs = 8_000): Promise<Response> {
   const controller = new AbortController();
-  const id = window.setTimeout(() => controller.abort(), timeoutMs);
+  const id = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { signal: controller.signal });
   } finally {
-    window.clearTimeout(id);
+    globalThis.clearTimeout(id);
   }
 }
 

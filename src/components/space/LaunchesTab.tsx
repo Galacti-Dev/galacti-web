@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { useLocation } from '../../hooks/useLocation';
 import { useReminders } from '../../hooks/useReminders';
 import { useSettings } from '../../hooks/useSettings';
-import { fetchUpcomingLaunches } from '../../lib/api/launchLibrary';
 import { formatCountdown, formatDateShort, formatLaunchTitle } from '../../lib/format';
+import { upcomingLaunchesQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
@@ -16,19 +16,16 @@ export function LaunchesTab() {
   const { hasReminder, toggleReminder, feedback } = useReminders();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const { data: launches, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['ll2-launches'],
-    queryFn: fetchUpcomingLaunches,
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const { data: launches, isLoading, isError, error, refetch } = useQuery(
+    upcomingLaunchesQuery,
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  if (isLoading) {
+  if (isLoading && !launches) {
     return (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -49,11 +46,11 @@ export function LaunchesTab() {
     );
   }
 
-  if (isError || !launches) {
+  if (!launches) {
     return (
       <ErrorState
         message={
-          error instanceof Error
+          isError && error instanceof Error
             ? error.message
             : 'Nie udało się pobrać nadchodzących startów z Launch Library 2.'
         }

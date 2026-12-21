@@ -1,4 +1,229 @@
 {
+  "M1": {
+    "description": "Rozszerzająca się pozostałość po supernowej, którą zaobserwowali chińscy astronomowie w 1054 roku. W jej centrum znajduje się szybko rotujący pulsar rozświetlający włóknistą otoczkę gazu. To pierwszy obiekt wpisany przez Charlesa Messiera do jego katalogu.",
+    "facts": [
+      "Odległość: ok. 6 500 lat świetlnych",
+      "Średnica fizyczna: ok. 11 lat świetlnych",
+      "Odkrycie: John Bevis (1731), katalog Messiera (1758)"
+    ],
+    "tip": "Szukaj jej w Byku, ok. 1° na północny zachód od gwiazdy Zeta Tauri. W lornetce widać słabą mgiełkę, a teleskop od 150 mm pod ciemnym niebem pokaże nieregularny kształt."
+  },
+  "M2": {
+    "description": "Gęsta, kulista gromada gwiazd w Wodniku o wyraźnie spłaszczonym kształcie. Należy do najstarszych i najbogatszych gromad kulistych w naszej Galaktyce. Zgromadzone w niej gwiazdy tworzą jasne, silnie skoncentrowane jądro.",
+    "facts": [
+      "Odległość: ok. 37 000–55 000 lat świetlnych (zależnie od metody)",
+      "Odkrycie: Jean-Dominique Maraldi (1746)",
+      "Średnica fizyczna: ok. 175 lat świetlnych"
+    ],
+    "tip": "Najlepiej obserwować jesienią w Wodniku. Lornetka ujawni okrągłą plamkę, a teleskop od 150 mm rozdzieli zewnętrzne gwiazdy."
+  },
+  "M3": {
+    "description": "Jedna z największych i najjaśniejszych gromad kulistych nieba północnego, zawierająca około pół miliona gwiazd. Znana jest z wyjątkowo dużej liczby gwiazd zmiennych typu RR Lyrae. W średnim teleskopie jej obrzeża rozpadają się na gęsty rój iskierek.",
+    "facts": [
+      "Odległość: ok. 34 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Pierwszy obiekt odkryty samodzielnie przez Messiera"
+    ],
+    "tip": "Wiosną znajdziesz ją w Psach Gończych, niemal w połowie drogi między Arkturem a gwiazdą Cor Caroli. Teleskop 100–150 mm pięknie rozbija jej otoczkę."
+  },
+  "M4": {
+    "description": "Jedna z najbliższych Ziemi gromad kulistych, położona na niebie tuż obok jasnego Antaresa w Skorpionie. Ze względu na niewielką gęstość i bliskość jej najjaśniejsze gwiazdy łatwo rozdzielić już w małym teleskopie. Przez centrum przebiega charakterystyczny poprzeczny rząd gwiazd.",
+    "facts": [
+      "Odległość: ok. 7 200 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745–1746)",
+      "Położenie: ok. 1,3° na zachód od Antaresa"
+    ],
+    "tip": "W Polsce wschodzi nisko nad południowym horyzontem późną wiosną i latem. Wybierz miejsce z odsłoniętym południem i użyj powiększenia 60–100x."
+  },
+  "M5": {
+    "description": "Bogata i efektowna gromada kulista w gwiazdozbiorze Węża, uważana za jedną z najpiękniejszych na północnym niebie. Jej jądro jest silnie zagęszczone, a zewnętrzne gwiazdy układają się w delikatne łańcuszki. Należy do bardzo starych obiektów w halo Drogi Mlecznej.",
+    "facts": [
+      "Odległość: ok. 24 500 lat świetlnych",
+      "Odkrycie: Gottfried Kirch (1702)",
+      "Średnica fizyczna: ok. 165 lat świetlnych"
+    ],
+    "tip": "Szukaj późną wiosną i latem w głowie Węża. W teleskopie od 150 mm zewnętrzna część gromady wyraźnie rozpada się na pojedyncze gwiazdy."
+  },
+  "M6": {
+    "description": "Jasna gromada otwarta w Skorpionie, której układ najjaśniejszych gwiazd przypomina rozpostarte skrzydła motyla. W jej obrębie wyróżnia się pomarańczowy olbrzym BM Scorpii kontrastujący z błękitnymi sąsiadami. To atrakcyjny cel dla szerokich pól widzenia.",
+    "facts": [
+      "Odległość: ok. 1 600 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "Średnica fizyczna: ok. 12 lat świetlnych"
+    ],
+    "tip": "Z Polski widać ją nisko nad południowym horyzontem w czerwcu i lipcu. Najlepiej prezentuje się w lornetce lub małym refraktorze z małym powiększeniem."
+  },
+  "M7": {
+    "description": "Rozległa i bardzo jasna gromada otwarta w Skorpionie, widoczna gołym okiem spod ciemnego nieba. Opisywał ją już Klaudiusz Ptolemeusz w starożytności jako mglistą plamę za żądłem Skorpiona. Zawiera kilkadziesiąt jasnych gwiazd zanurzonych w bogatym tle Drogi Mlecznej.",
+    "facts": [
+      "Odległość: ok. 980 lat świetlnych",
+      "Pierwsza wzmianka: Ptolemeusz (ok. 130 r. n.e.)",
+      "Rozmiar kątowy przekracza dwie tarcze Księżyca"
+    ],
+    "tip": "W Polsce przechodzi bardzo nisko nad południem wczesnym latem. Najlepszy obraz daje zwykła lornetka przy całkowicie czystym horyzoncie."
+  },
+  "M8": {
+    "description": "Ogromna mgławica emisyjna w Strzelcu, dzielona ciemnym pasem pyłu na dwie główne części. W jej wnętrzu świeci młoda gromada otwarta NGC 6530, która jonizuje otaczający wodór. Przy dobrych warunkach można ją dostrzec nawet gołym okiem jako pojaśnienie Drogi Mlecznej.",
+    "facts": [
+      "Odległość: ok. 4 100–5 200 lat świetlnych",
+      "Odkrycie: Giovanni Battista Hodierna (przed 1654)",
+      "Rozmiar kątowy: ok. 90′ × 40′"
+    ],
+    "tip": "Latem w Strzelcu sięgnij po lornetkę lub szerokokątny okular w teleskopie. Filtr UHC albo O-III znacząco podbije kontrast pasm gazowych."
+  },
+  "M9": {
+    "description": "Niewielka gromada kulista w południowej części Wężownika, leżąca stosunkowo blisko centrum naszej Galaktyki. Jej światło jest częściowo osłabiane przez gęste obłoki pyłu międzygwiazdowego. Mimo to w średnim teleskopie prezentuje się jako zwarty, lekko wydłużony obiekt.",
+    "facts": [
+      "Odległość: ok. 25 800 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Położenie: niedaleko środka Drogi Mlecznej"
+    ],
+    "tip": "Wypatruj jej latem w Wężowniku. W teleskopie od 200 mm pod ciemnym niebem można rozdzielić najjaśniejsze gwiazdy na jej brzegu."
+  },
+  "M10": {
+    "description": "Stosunkowo jasna i luźniejsza gromada kulista w centrum Wężownika, często obserwowana w parze z pobliską M12. Jej zewnętrzne obszary łatwo rozpadają się na gwiazdy w teleskopach średniej wielkości. Ma spokojny, symetryczny wygląd bez bardzo ostrego jądra.",
+    "facts": [
+      "Odległość: ok. 14 300 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Średnica fizyczna: ok. 83 lata świetlne"
+    ],
+    "tip": "Najlepsza pora to czerwiec i lipiec. Szukaj w Wężowniku razem z M12 — dzielą zaledwie nieco ponad 3° na niebie."
+  },
+  "M11": {
+    "description": "Jedna z najbogatszych i najgęstszych znanych gromad otwartych, położona na bogatym tle Drogi Mlecznej w Tarczy. Jej nazwa pochodzi od układu najjaśniejszych gwiazd w kształt litery V, przypominającego klucz lecących kaczek. W okularze robi wrażenie niemal jak gromada kulista.",
+    "facts": [
+      "Odległość: ok. 6 200 lat świetlnych",
+      "Odkrycie: Gottfried Kirch (1681)",
+      "Wiek: ok. 250–300 milionów lat"
+    ],
+    "tip": "Latem w Tarczy użyj powiększenia 80–120x w teleskopie od 100 mm, aby zobaczyć gęste pole gwiazd i charakterystyczną jasną gwiazdę blisko środka."
+  },
+  "M12": {
+    "description": "Gromada kulista w Wężowniku, położona na niebie blisko M10 i bardzo do niej podobna pod względem jasności. Ma jednak jeszcze luźniejszą budowę i mniej zwarte centrum. Dzięki temu stosunkowo łatwo rozdzielić jej gwiazdy w teleskopie amatorskim.",
+    "facts": [
+      "Odległość: ok. 15 700 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Średnica fizyczna: ok. 75 lat świetlnych"
+    ],
+    "tip": "Obserwuj latem w jednej sesji z M10. Powiększenie rzędu 100–150x w teleskopie 150 mm ujawnia ziarnistą strukturę całej gromady."
+  },
+  "M13": {
+    "description": "Najsłynniejsza i jedna z najjaśniejszych gromad kulistych nieba północnego, zawierająca setki tysięcy gwiazd. W dużych teleskopach widać w niej ciemny układ trzech pasm pyłowych przypominający śmigło. Spod ciemnego nieba można ją dostrzec nawet nieuzbrojonym okiem.",
+    "facts": [
+      "Odległość: ok. 22 000–25 000 lat świetlnych",
+      "Odkrycie: Edmond Halley (1714)",
+      "Średnica fizyczna: ok. 145 lat świetlnych"
+    ],
+    "tip": "Od wiosny do jesieni szukaj w trapezie Herkulesa. Już lornetka 10x50 ją pokaże, a teleskop od 150 mm rozbija ją aż po samo jądro."
+  },
+  "M14": {
+    "description": "Odległa i dość zbita gromada kulista we wschodniej części Wężownika. Ma nieco eliptyczny zarys i równomierną jasność bez ostrego centrum. Jej najjaśniejsze gwiazdy są słabsze niż w pobliskich M10 i M12, dlatego trudniej ją rozdzielić wizualnie.",
+    "facts": [
+      "Odległość: ok. 30 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "W 1938 roku zaobserwowano w niej nową"
+    ],
+    "tip": "Najlepsze warunki przypadają latem. W małych teleskopach wygląda jak gładka mgiełka; do rozbicia pojedynczych gwiazd przyda się teleskop 200 mm lub większy."
+  },
+  "M15": {
+    "description": "Wyjątkowo gęsta i stara gromada kulista w Pegazie, z bardzo jasnym, niemal punktowym jądrem. W jej wnętrzu odkryto rzadką mgławicę planetarną Pease 1. Jest jedną z najbardziej skoncentrowanych gromad kulistych katalogu Messiera.",
+    "facts": [
+      "Odległość: ok. 33 600–35 700 lat świetlnych",
+      "Odkrycie: Jean-Dominique Maraldi (1746)",
+      "Wiek: ok. 12 miliardów lat"
+    ],
+    "tip": "Jesienią znajdź ją przedłużając linię przez gwiazdy Theta i Epsilon Pegasi (Enif). W powiększeniu 120x świetnie widać kontrast ostrego jądra i świetlistej otoczki."
+  },
+  "M16": {
+    "description": "Młoda gromada otwarta otoczona rozległą mgławicą emisyjną w gwiazdozbiorze Węża. Jej centrum słynie z gigantycznych kolumn pyłu i gazu, zwanych Filarami Stworzenia, w których powstają nowe gwiazdy. Wizualnie gromada jest łatwa, natomiast subtelny gaz wymaga ciemnego nieba.",
+    "facts": [
+      "Odległość: ok. 5 700–7 000 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745–1746)",
+      "Gromada ma katalogowe oznaczenie NGC 6611"
+    ],
+    "tip": "Obserwuj latem w ogonie Węża. Aby wydobyć mgławicę wokół gwiazd, użyj filtra UHC lub O-III i małego powiększenia z szerokim polem."
+  },
+  "M17": {
+    "description": "Jedna z najjaśniejszych i najbardziej wyrazistych mgławic emisyjnych letniego nieba, nazywana Mgławicą Omega lub Łabędź. Jej kształt rzeczywiście przypomina sylwetkę ptaka płynącego po ciemnym niebie. Jest aktywnym obszarem gwiazdotwórczym ukrytym częściowo za pasami pyłu.",
+    "facts": [
+      "Odległość: ok. 5 000–6 000 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745)",
+      "Średnica fizyczna: ok. 15 lat świetlnych (najgęstsza część)"
+    ],
+    "tip": "Wypatruj jej latem tuż nad Strzelcem. Świetnie reaguje na filtr UHC lub O-III i nawet w niewielkim teleskopie wyraźnie pokazuje kształt haczyka."
+  },
+  "M18": {
+    "description": "Niewielka i stosunkowo luźna gromada otwarta w Strzelcu, leżąca na tle gęstego pasa Drogi Mlecznej między M17 a M24. Składa się głównie z młodych, błękitnych gwiazd. Choć skromna rozmiarami, stanowi przyjemny przystanek podczas letniego przeczesywania okolicy.",
+    "facts": [
+      "Odległość: ok. 4 900 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Szacowany wiek: ok. 30 milionów lat"
+    ],
+    "tip": "Najlepiej oglądać latem w lornetce lub przy małym powiększeniu (40–60x), przechodząc prosto z sąsiedniej Mgławicy Omega (M17)."
+  },
+  "M19": {
+    "description": "Gromada kulista w Wężowniku znana z wyraźnie spłaszczonego, owalnego kształtu. W rzeczywistości za ten efekt odpowiada częściowo silne pochłanianie światła przez okoliczny pył międzygwiazdowy. Znajduje się stosunkowo blisko jądra Drogi Mlecznej.",
+    "facts": [
+      "Odległość: ok. 28 700 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Jedna z najbardziej spłaszczonych gromad kulistych Messiera"
+    ],
+    "tip": "Szukaj latem w południowym Wężowniku. W teleskopie od 150 mm pod ciemnym niebem wyraźnie widać owalny zarys gromady."
+  },
+  "M20": {
+    "description": "Barwna mgławica w Strzelcu łącząca w sobie część emisyjną i refleksyjną. Ciemne pasma pyłu dzielą jej czerwonawy obszar na trzy płaty, od czego pochodzi nazwa Trójlistna Koniczyna. Na zdjęciach efektownie kontrastuje niebieskie obrzeże refleksyjne z różowym wnętrzem.",
+    "facts": [
+      "Odległość: ok. 4 100–5 200 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Położenie: tuż na północny zachód od Mgławicy Laguna (M8)"
+    ],
+    "tip": "Latem oglądaj ją razem z pobliską M8. Do dostrzeżenia ciemnych podziałów przyda się teleskop od 150 mm, ciemne niebo i filtr UHC."
+  },
+  "M21": {
+    "description": "Młoda, zwarta gromada otwarta położona na niebie tuż obok Mgławicy Trójlistna Koniczyna (M20). Zawiera około kilkudziesięciu gwiazd, z których najjaśniejsze są bardzo gorące i błękitne. Razem z M20 często mieści się w jednym szerokokątnym okularze.",
+    "facts": [
+      "Odległość: ok. 4 250 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Bardzo młoda gromada — kilka milionów lat"
+    ],
+    "tip": "Najwygodniej znaleźć ją latem razem z M20 przy małym powiększeniu (30–60x), które obejmie oba obiekty w jednym polu."
+  },
+  "M22": {
+    "description": "Jedna z najbliższych i najjaśniejszych gromad kulistych widocznych z północnej półkuli, położona w Strzelcu. Jest większa i jaśniejsza niż słynna M13, choć z Polski wschodzi znacznie niżej. Nawet niewielki teleskop łatwo rozdziela w niej dziesiątki gwiazd.",
+    "facts": [
+      "Odległość: ok. 10 600 lat świetlnych",
+      "Odkrycie: Abraham Ihle (1665)",
+      "Jedna z pierwszych odkrytych gromad kulistych"
+    ],
+    "tip": "Szukaj latem nieco na północny wschód od gwiazdy Kaus Borealis (Lambda Sagittarii). Z ciemnego miejsca z czystym południem zachwyca już w lornetce."
+  },
+  "M23": {
+    "description": "Duża, regularna gromada otwarta w Strzelcu, dobrze odcinająca się od bogatego tła Drogi Mlecznej. Gwiazdy układają się w niej w łuki i równomierne skupisko o zbliżonej jasności. Jest wdzięcznym celem dla lornetek oraz krótkich refraktorów.",
+    "facts": [
+      "Odległość: ok. 2 150 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Zawiera ponad sto gwiazd członkowskich"
+    ],
+    "tip": "Najlepiej prezentuje się latem w małych powiększeniach (25–50x) lub w lornetce 10x50, która obejmuje całe jej szerokie pole."
+  },
+  "M24": {
+    "description": "W przeciwieństwie do zwykłych gromad, M24 to ogromny wycinek Drogi Mlecznej widziany przez „okno” w ciemnych obłokach pyłu. Dzięki temu zaglądamy głębiej w kierunku ramienia Strzelca. Na niebie zajmuje bardzo duży obszar i mieni się tysiącami słabych gwiazd.",
+    "facts": [
+      "Odległość: ok. 10 000–16 000 lat świetlnych",
+      "Odkrycie: Charles Messier (1764)",
+      "Rozmiar kątowy: ok. 90′ × 30′"
+    ],
+    "tip": "Spod ciemnego letniego nieba dostrzeżesz ją gołym okiem w Strzelcu. Lornetka daje tu niesamowity efekt gęstego dywanu gwiazd."
+  },
+  "M25": {
+    "description": "Jasna, rozłożysta gromada otwarta w Strzelcu, zawierająca zarówno młode błękitne gwiazdy, jak i kilka żółtych olbrzymów. Należy do niej także jasna cefeida U Sagittarii, zmieniająca blask w cyklu poniżej tygodnia. Dobrze kontrastuje na ciemnym tle pyłowym.",
+    "facts": [
+      "Odległość: ok. 2 000 lat świetlnych",
+      "Odkrycie: Philippe Loys de Chéseaux (1745)",
+      "Jedna z niewielu gromad Messiera oznaczona głównie jako IC 4725"
+    ],
+    "tip": "Wypatruj latem w Strzelcu na wschód od M24. Wystarczy lornetka lub teleskop z szerokim okularem o powiększeniu 30–50x."
+  },
   "M26": {
     "description": "Niewielka, dość zbita gromada otwarta w Tarczy, położona kilka stopni od efektowniejszej M11. Ma mniej gwiazd niż jej słynna sąsiadka, a w samym środku widoczna jest ciekawa luka o mniejszej gęstości gwiazd. Najlepiej prezentuje się na tle ciemnego letniego nieba.",
     "facts": [

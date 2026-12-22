@@ -29,6 +29,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { FilterChip } from '../../ui/FilterChip';
 import { OfflineEmptyState } from '../../ui/OfflineEmptyState';
 import { GlobeView, START_RADIUS, type GlobeHandle } from './GlobeView';
+import { OrbitDataDate } from './OrbitDataDate';
 import { SatelliteCard, type SatelliteDetails } from './SatelliteCard';
 import { SatelliteList } from './SatelliteList';
 import { TimeControls } from './TimeControls';
@@ -56,16 +57,6 @@ const LEGEND = [
   ['·', 'Starlink'],
   ['•', 'pozostałe'],
 ];
-
-function formatDateTime(ms: number, timeZone: string): string {
-  return new Date(ms).toLocaleString('pl-PL', {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function Warning({ children }: { children: string }) {
   return (
@@ -273,12 +264,11 @@ export function OrbitTab() {
             </span>
           </span>
           {orbits && (
-            <span>
-              dane z:{' '}
-              <span className="font-mono-tabular font-semibold text-[var(--g-on-surface)]">
-                {formatDateTime(orbits.fetchedAt, timeZone)}
-              </span>
-            </span>
+            <OrbitDataDate
+              fetchedAt={orbits.fetchedAt}
+              refreshFailed={orbits.refreshFailed}
+              timeZone={timeZone}
+            />
           )}
         </p>
         {orbits && dataAgeMs > OLD_DATA_MS && (

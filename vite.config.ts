@@ -97,7 +97,12 @@ export default defineConfig(({ mode }) => {
       '/api/proxy/apod': {
         target: 'https://api.nasa.gov',
         changeOrigin: true,
-        rewrite: () => `/planetary/apod?api_key=${encodeURIComponent(nasaKey)}`,
+        // Unlike api/proxy.ts, does not check the date
+        rewrite: (path) => {
+          const date = new URL(path, 'http://localhost').searchParams.get('date');
+          const query = new URLSearchParams({ api_key: nasaKey, ...(date && { date }) });
+          return `/planetary/apod?${query}`;
+        },
       },
     },
   },

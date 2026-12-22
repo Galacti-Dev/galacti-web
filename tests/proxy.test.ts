@@ -27,12 +27,12 @@ const START = Date.parse('2026-12-22T13:00:00Z');
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-async function request(service: string) {
+async function request(service: string, query: Record<string, string | string[]> = {}) {
   const headers: Record<string, string> = {};
   let status = 0;
   let body: unknown;
   await handler(
-    { query: { service } },
+    { query: { service, ...query } },
     {
       setHeader: (name, value) => {
         headers[name] = value;
@@ -184,5 +184,73 @@ describe('CelesTrak proxy', () => {
     const [header, first] = sampleCsv.split('\n');
     const quoted = ['"A, B"', ...first.split(',').slice(1)].join(',');
     expect(parseOmmCsv(reduceOrbitCsv(`${header}\n${quoted}`))[0].name).toBe('A, B');
+  });
+});
+
+describe('APOD proxy', () => {
+  // The same stub of fetch as above, under a fitting name
+  const nasa = () => celestrak;
+  const LATEST = 'https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY';
+
+  beforeEach(() => {
+    vi.stubEnv('NASA_API_KEY', '');
+    nasa().mockImplementation(async () => new Response('{"title":"APOD"}'));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('works as before without a date', async () => {
+    const { status, body, headers } = await request('apod');
+    expect(status).toBe(200);
+    expect(body).toBe('{"title":"APOD"}');
+    expect(nasa().mock.calls[0][0]).toBe(LATEST);
+    expect(headers['Cache-Control']).toBe('public, s-maxage=3600, stale-while-revalidate=7200');
+  });
+
+  it('passes a past date on and keeps the answer for a day', async () => {
+    const { status, headers } = await request('apod', { date: '2026-07-20' });
+    expect(status).toBe(200);
+    expect(nasa().mock.calls[0][0]).toBe(`${LATEST}&date=2026-07-20`);
+    expect(headers['Cache-Control']).toBe('public, s-maxage=86400, stale-while-revalidate=172800');
+  });
+
+  it.each(['1995-06-16', '2024-02-29', '2026-12-22'])('accepts %s', async (date) => {
+    expect((await request('apod', { date })).status).toBe(200);
+  });
+
+  it('keeps today only for an hour', async () => {
+    const { headers } = await request('apod', { date: '2026-12-22' });
+    expect(headers['Cache-Control']).toBe('public, s-maxage=3600, stale-while-revalidate=7200');
+  });
+
+  it.each([
+    ['no value', ''],
+    ['a wrong order', '20-07-2026'],
+    ['a missing zero', '2026-7-20'],
+    ['another parameter smuggled in', '2026-07-20&count=100'],
+    ['a line break', '2026-07-20\n'],
+    ['two dates', ['2026-07-20', '2026-07-21']],
+    ['a day that does not exist', '2026-02-30'],
+    ['a month that does not exist', '2026-13-01'],
+    ['a day before the first APOD', '1995-06-15'],
+    ['tomorrow', '2026-12-23'],
+  ])('refuses %s without asking NASA', async (_, date) => {
+    const { status, body } = await request('apod', { date });
+    expect(status).toBe(400);
+    expect(body).toHaveProperty('error', expect.stringMatching(/date/i));
+    expect(nasa()).not.toHaveBeenCalled();
+  });
+
+  it('changes the day at midnight US Eastern time, like NASA', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T04:59:00Z'));
+    expect((await request('apod', { date: '2026-12-23' })).status).toBe(400);
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    expect((await request('apod', { date: '2026-12-23' })).status).toBe(200);
+  });
+
+  it('ignores a date for other services', async () => {
+    expect((await request('apod-rss', { date: 'x' })).status).toBe(200);
+    expect(nasa().mock.calls[0][0]).toBe('https://science.nasa.gov/feed/apod-basic/');
   });
 });

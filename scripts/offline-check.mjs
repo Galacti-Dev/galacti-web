@@ -26,6 +26,7 @@ const ROUTES = [
   '/kosmos/starty',
   '/kosmos/apod',
   '/kosmos/kalendarz',
+  '/kosmos/zorza',
   '/kalendarz',
   '/katalogi',
   '/katalogi/M42',

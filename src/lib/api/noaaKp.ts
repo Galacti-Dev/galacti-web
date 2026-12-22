@@ -15,7 +15,7 @@ export function describeKp(kp: number): { filledDots: number; description: strin
     return { filledDots, description: 'Lekko podwyższona aktywność' };
   }
   if (kp < 5) {
-    return { filledDots, description: 'Aktywne pole — szansa na zorzę' };
+    return { filledDots, description: 'Aktywne pole geomagnetyczne' };
   }
   if (kp < 6) {
     return { filledDots, description: 'Burza geomagnetyczna G1' };

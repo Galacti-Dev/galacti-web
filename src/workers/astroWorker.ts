@@ -1,4 +1,7 @@
+import type { KpForecastSlot } from '../lib/api/noaaAurora';
 import type { HourlyForecast7d } from '../lib/api/openMeteo';
+import type { AuroraOutlook, CloudPoint } from '../lib/astro/aurora';
+import { buildAuroraOutlook } from '../lib/astro/auroraNights';
 import { buildSevenNightsSummary } from '../lib/astro/bestNight';
 import { computeAstronomicalCalendar } from '../lib/astro/events';
 import {
@@ -65,6 +68,15 @@ export type AstroWorkerRequest =
       refMs: number;
       lat: number;
       lon: number;
+    }
+  | {
+      id: number;
+      type: 'aurora';
+      slots: KpForecastSlot[];
+      clouds: CloudPoint[] | undefined;
+      lat: number;
+      lon: number;
+      nowMs: number;
     };
 
 export type AstroWorkerResponse =
@@ -72,6 +84,7 @@ export type AstroWorkerResponse =
   | { id: number; ok: true; type: 'bestNight'; nights: SerializedNightSummary[] }
   | { id: number; ok: true; type: 'issPass'; pass: SerializedSatellitePass | null }
   | { id: number; ok: true; type: 'bestObservingNight'; best: SerializedBestObservingNight }
+  | { id: number; ok: true; type: 'aurora'; outlook: AuroraOutlook }
   | { id: number; ok: false; error: string };
 
 self.addEventListener('message', (event: MessageEvent<AstroWorkerRequest>) => {
@@ -108,6 +121,17 @@ self.addEventListener('message', (event: MessageEvent<AstroWorkerRequest>) => {
         ok: true,
         type: 'bestNight',
         nights: serializeNights(nights),
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'aurora') {
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'aurora',
+        outlook: buildAuroraOutlook(req.slots, req.clouds, req.lat, req.lon, req.nowMs),
       };
       self.postMessage(response);
       return;

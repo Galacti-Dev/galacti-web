@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApodTab } from '../components/space/ApodTab';
+import { AuroraSkeleton } from '../components/space/AuroraSkeleton';
 import { LaunchesTab } from '../components/space/LaunchesTab';
 import { NewsTab } from '../components/space/NewsTab';
 import { Card } from '../components/ui/Card';
@@ -11,13 +12,18 @@ const CalendarTab = lazy(() =>
   import('../components/space/CalendarTab').then((m) => ({ default: m.CalendarTab })),
 );
 
-type SpaceTab = 'aktualnosci' | 'starty' | 'apod' | 'kalendarz';
+const AuroraTab = lazy(() =>
+  import('../components/space/AuroraTab').then((m) => ({ default: m.AuroraTab })),
+);
+
+type SpaceTab = 'aktualnosci' | 'starty' | 'apod' | 'kalendarz' | 'zorza';
 
 const TABS: { value: SpaceTab; label: string }[] = [
   { value: 'aktualnosci', label: 'Aktualności' },
   { value: 'starty', label: 'Starty' },
   { value: 'apod', label: 'APOD' },
   { value: 'kalendarz', label: 'Kalendarz' },
+  { value: 'zorza', label: 'Zorza' },
 ];
 
 export function SpacePage() {
@@ -25,7 +31,9 @@ export function SpacePage() {
   const navigate = useNavigate();
 
   const activeTab: SpaceTab =
-    tab === 'starty' || tab === 'apod' || tab === 'kalendarz' ? tab : 'aktualnosci';
+    tab === 'starty' || tab === 'apod' || tab === 'kalendarz' || tab === 'zorza'
+      ? tab
+      : 'aktualnosci';
 
   return (
     <div className="space-y-4">
@@ -54,6 +62,11 @@ export function SpacePage() {
           }
         >
           <CalendarTab />
+        </Suspense>
+      )}
+      {activeTab === 'zorza' && (
+        <Suspense fallback={<AuroraSkeleton />}>
+          <AuroraTab />
         </Suspense>
       )}
     </div>

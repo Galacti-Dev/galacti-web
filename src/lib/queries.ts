@@ -2,6 +2,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { fetchIssTle } from './api/celestrak';
 import { fetchUpcomingLaunches } from './api/launchLibrary';
 import { fetchNasaApod } from './api/nasaApod';
+import { fetchKpForecast, fetchSolarWind } from './api/noaaAurora';
 import { fetchNoaaKp } from './api/noaaKp';
 import { fetchOpenMeteoHourly7d, fetchOpenMeteoSeeing } from './api/openMeteo';
 import { fetchSpaceflightNews } from './api/spaceflightNews';
@@ -11,6 +12,8 @@ export const QUERY_STALE_TIMES = {
   apod: 60 * 60 * 1000,
   launches: 10 * 60 * 1000,
   kp: 5 * 60 * 1000,
+  kpForecast: 15 * 60 * 1000,
+  solarWind: 5 * 60 * 1000,
   tle: 15 * 60 * 1000,
   seeing: 10 * 60 * 1000,
   hourly: 15 * 60 * 1000,
@@ -47,6 +50,22 @@ export const noaaKpQuery = queryOptions({
   queryKey: ['noaa-kp'] as const,
   queryFn: fetchNoaaKp,
   staleTime: QUERY_STALE_TIMES.kp,
+  retry: 1,
+  networkMode: 'offlineFirst',
+});
+
+export const kpForecastQuery = queryOptions({
+  queryKey: ['noaa-kp-forecast'] as const,
+  queryFn: fetchKpForecast,
+  staleTime: QUERY_STALE_TIMES.kpForecast,
+  retry: 1,
+  networkMode: 'offlineFirst',
+});
+
+export const solarWindQuery = queryOptions({
+  queryKey: ['noaa-solar-wind'] as const,
+  queryFn: fetchSolarWind,
+  staleTime: QUERY_STALE_TIMES.solarWind,
   retry: 1,
   networkMode: 'offlineFirst',
 });

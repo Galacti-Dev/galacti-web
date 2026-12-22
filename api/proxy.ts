@@ -1,3 +1,6 @@
+// Only what this function needs, so tests can import it without Node typings.
+declare const process: { env: Record<string, string | undefined> };
+
 interface ProxyTarget {
   getUrl: () => string;
   cacheSeconds: number;
@@ -17,6 +20,21 @@ const TARGETS: Record<string, ProxyTarget> = {
   },
   noaa: {
     getUrl: () => 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+    cacheSeconds: 300, // 5 min
+    contentType: 'application/json; charset=utf-8',
+  },
+  'noaa-kp-forecast': {
+    getUrl: () => 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
+    cacheSeconds: 900, // 15 min
+    contentType: 'application/json; charset=utf-8',
+  },
+  'noaa-wind-speed': {
+    getUrl: () => 'https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json',
+    cacheSeconds: 300, // 5 min
+    contentType: 'application/json; charset=utf-8',
+  },
+  'noaa-wind-mag': {
+    getUrl: () => 'https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json',
     cacheSeconds: 300, // 5 min
     contentType: 'application/json; charset=utf-8',
   },
@@ -55,7 +73,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   const target = service ? TARGETS[service] : undefined;
   if (!target) {
     res.status(400).json({
-      error: 'Unknown proxy service. Allowed: celestrak, ll2, noaa, apod, apod-rss',
+      error: `Unknown proxy service. Allowed: ${Object.keys(TARGETS).join(', ')}`,
     });
     return;
   }

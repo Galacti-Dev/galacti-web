@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { noaaKpQuery, QUERY_STALE_TIMES } from '../../lib/queries';
 import { Card } from '../ui/Card';
@@ -13,10 +15,16 @@ export function KpIndexCard() {
   const filledDots = data?.filledDots ?? 0;
 
   return (
-    <Card variant="card" className="flex flex-col justify-between p-4 sm:p-5">
-      <span className="text-[13px] text-[var(--g-on-surface-variant)] sm:text-[14px]">
+    <Card variant="card" className="relative flex flex-col justify-between p-4 transition-colors hover:bg-[var(--g-surface-container-high)] sm:p-5">
+      {/* The link covers the whole card; the retry button below sits above it. */}
+      <Link
+        to="/kosmos/zorza"
+        aria-label="Indeks Kp: zobacz prognozę zorzy"
+        className="flex items-center justify-between gap-1 rounded-[24px] text-[13px] text-[var(--g-on-surface-variant)] after:absolute after:inset-0 after:rounded-[24px] sm:text-[14px]"
+      >
         Indeks Kp
-      </span>
+        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </Link>
 
       <div className="mt-3">
         {!data && !isOnline ? (
@@ -34,7 +42,7 @@ export function KpIndexCard() {
             <button
               type="button"
               onClick={() => refetch()}
-              className="cursor-pointer rounded-full bg-[var(--g-surface-container-high)] px-3 py-1 text-[11px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
+              className="relative z-10 cursor-pointer rounded-full bg-[var(--g-surface-container-high)] px-3 py-1 text-[11px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
             >
               Ponów
             </button>

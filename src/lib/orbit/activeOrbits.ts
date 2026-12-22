@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { get, set } from 'idb-keyval';
+import { orbitDownloadError } from '../api/proxyError';
 import { ORBITS_STORAGE_KEY } from '../queryPersistence';
 
 const CYCLE_MS = 2 * 60 * 60 * 1000;
@@ -33,7 +34,7 @@ function isActiveOrbits(value: unknown): value is ActiveOrbits {
 
 async function download(): Promise<ActiveOrbits> {
   const res = await fetch('/api/proxy/celestrak/active');
-  if (!res.ok) throw new Error(`Nie udało się pobrać orbit z CelesTrak (HTTP ${res.status}).`);
+  if (!res.ok) throw await orbitDownloadError(res, 'orbit');
   const orbits = {
     csv: await res.text(),
     fetchedAt: Date.parse(res.headers.get('X-Orbits-Fetched-At') ?? ''),

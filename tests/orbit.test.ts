@@ -330,6 +330,18 @@ describe('list of active satellites', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('tells why CelesTrak refused and when the proxy asks again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ error: 'CelesTrak: timeout' }, { status: 502, headers: { 'Retry-After': '1800' } }),
+      ),
+    );
+    await expect(loadActiveOrbits(storage(undefined), NOW)).rejects.toThrow(
+      /^Nie udało się pobrać orbit z CelesTrak \(HTTP 502, CelesTrak: timeout\)\. Serwer zapyta ponownie po \d\d:\d\d\.$/,
+    );
+  });
+
   it('fails with a message when there is nothing saved, or something unreadable', async () => {
     respond(NOW, { status: 502 });
     const unreadable: OrbitStorage = storage({ csv: 5 });

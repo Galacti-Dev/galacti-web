@@ -187,6 +187,9 @@ async function downloadGroup(group: string): Promise<OrbitEntry> {
       { signal: controller.signal, headers: { 'User-Agent': USER_AGENT }, redirect: 'manual' },
     );
     if (upstream.status !== 200) {
+      // CelesTrak explains blocks in the body. Only for the server log.
+      const explanation = (await upstream.text()).replace(/<[^>]*>|\s+/g, ' ').slice(0, 500);
+      console.error(`CelesTrak HTTP ${upstream.status} (${group}): ${explanation}`);
       throw new CelestrakError(
         `CelesTrak HTTP ${upstream.status}`,
         upstream.status === 500 || upstream.status === 503 ? OVERLOAD_PAUSE_MS : ERROR_PAUSE_MS,

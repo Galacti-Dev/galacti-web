@@ -1,6 +1,8 @@
-import { parseTleFromText, type TleRecord } from '../astro/tle';
+import { findStation, ISS_NORAD_ID, TIANGONG_NORAD_ID } from '../astro/stations';
+import { parseTleList, type TleRecord } from '../astro/tle';
 
-export async function fetchIssTle(): Promise<TleRecord> {
+/** Orbital elements of the CelesTrak `stations` group: ISS, Tiangong, their ships and others. */
+export async function fetchStationTles(): Promise<TleRecord[]> {
   const endpoints = [
     '/api/proxy/celestrak/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle',
     'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle',
@@ -11,12 +13,11 @@ export async function fetchIssTle(): Promise<TleRecord> {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`CelesTrak HTTP ${res.status}`);
-      const text = await res.text();
-      const tle = parseTleFromText(text, 'ISS');
-      if (!tle) {
-        throw new Error('Nie znaleziono elementów TLE dla ISS.');
+      const tles = parseTleList(await res.text());
+      if (!findStation(tles, ISS_NORAD_ID) && !findStation(tles, TIANGONG_NORAD_ID)) {
+        throw new Error('Nie znaleziono elementów TLE dla ISS ani Tiangong.');
       }
-      return tle;
+      return tles;
     } catch (err) {
       lastError = err;
     }

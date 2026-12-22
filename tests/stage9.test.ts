@@ -135,12 +135,14 @@ describe('Stage 9: Sky Map', () => {
         new URLSearchParams({
           t: validIso,
           pass: '1797800400000',
+          sat: '48274',
           radiant: 'PER',
           select: 'm42',
         }),
       );
       expect(ok.timeMs).toBe(Date.parse(validIso));
       expect(ok.passId).toBe('1797800400000');
+      expect(ok.satId).toBe('48274');
       expect(ok.radiantId).toBe('per');
       expect(ok.selectId).toBe('M42');
       expect(findMeteorShowerById(ok.radiantId)?.namePl).toBe('Perseidy');
@@ -149,6 +151,7 @@ describe('Stage 9: Sky Map', () => {
         new URLSearchParams({
           t: 'not-a-date',
           pass: '   ',
+          sat: '48274; DROP',
           radiant: 'unknown-shower',
           select: 'XYZ',
         }),
@@ -156,6 +159,7 @@ describe('Stage 9: Sky Map', () => {
       expect(bad).toEqual({
         timeMs: null,
         passId: null,
+        satId: null,
         radiantId: null,
         selectId: null,
       });

@@ -5,7 +5,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 ## Stos technologiczny
 
 - **Frontend**: Vite 8, React 19, TypeScript (strict), Tailwind CSS v4, React Router, TanStack Query, `lucide-react`
-- **Obliczenia astronomiczne**: `astronomy-engine` (zmierzchy, noc astronomiczna, Księżyc, planety, transformacje RA/Dec → Alt/Az), `satellite.js` (przeloty ISS z TLE)
+- **Obliczenia astronomiczne**: `astronomy-engine` (zmierzchy, noc astronomiczna, Księżyc, planety, transformacje RA/Dec → Alt/Az), `satellite.js` (przeloty ISS, Tiangong i innych stacji z TLE)
 - **PWA**: `manifest.webmanifest` (`display: standalone`, ikony PNG 192×192, 512×512 i maskable), minimalny Service Worker (`public/sw.js`)
 - **Podział paczek (code splitting)**: leniwe ładowanie stron (`React.lazy` + `Suspense`) oraz osobne chunki `astronomy` i `satellite`
 - **Testy i CI**: Vitest (`tests/astro.test.ts`), GitHub Actions (`.github/workflows/ci.yml`)
@@ -35,7 +35,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 4. **Narzędzia (`/narzedzia`)**:
    - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, preset *Własny sprzęt*, zapis zaznaczeń w `localStorage`, eksport do dziennika),
    - *Wykres wysokości* (`?tool=altitude&object=KOD`, interaktywny wykres SVG na całą noc z separacją od Księżyca),
-   - *Przeloty ISS* (`?tool=satellites`, widoczne przeloty na 48 h, epoka/wiek TLE i ostrzeżenie powyżej 7 dni),
+   - *Przeloty ISS i satelitów* (`?tool=satellites`, widoczne przeloty na 48 h z filtrem *Wszystkie / ISS / Tiangong / Inne stacje*, epoka/wiek TLE i ostrzeżenie powyżej 7 dni, sekcja [Przeloty stacji](#przeloty-stacji-narzedziatoolsatellites)),
    - *Kalkulator ekspozycji* (`?tool=exposure`, formuły NPF, reguła 500, skala obrazu, smużenie w pikselach — port 1:1 z aplikacji mobilnej).
 
 ## Struktura projektu
@@ -84,7 +84,7 @@ galacti-web/
 
 - **Przypomnienia o startach**: działają wyłącznie, gdy Galacti jest otwarta w przeglądarce (dowolny ekran, także karta w tle). Nie używamy powiadomień push, więc po zamknięciu karty albo uśpieniu jej przez system przypomnienie nie przyjdzie.
 - **Seeing (szac.)**: Open-Meteo nie udostępnia bezpośrednio seeingu astronomicznego — wyświetlana wartość w sekundach łuku (`"`) jest szacunkiem heurystycznym z zachmurzenia, wiatru i porywów.
-- **Przeloty ISS (TLE)**: dokładność predykcji zależy od świeżości elementów orbitalnych TLE z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
+- **Przeloty stacji (TLE)**: dokładność predykcji zależy od świeżości elementów orbitalnych TLE z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
 - **NASA APOD**: publiczne API `api.nasa.gov` bywa przeciążone lub zwraca timeout; w razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`.
 
 ## Uruchomienie lokalne
@@ -222,11 +222,21 @@ Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą
 | Parametr | Przykład | Działanie |
 | :--- | :--- | :--- |
 | `t` | `?t=2026-12-20T21:00:00Z` lub epoch `ms` | Ustawia czas mapy (w zakresie ±12 h przesuwa suwak czasu; dalej ustawia czas zakotwiczony z przyciskiem **„Teraz”**). |
-| `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu ISS (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanego lub pobranego TLE z CelesTrak. |
+| `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu stacji (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanego lub pobranego TLE z CelesTrak. |
+| `sat` | `?pass=...&sat=48274` | Numer NORAD satelity, którego tor rysuje `pass`. Bez niego: ISS. |
 | `radiant` | `?radiant=per` | Kotwiczy czas na maksimum roju z `src/data/meteor-showers.json` (`qua`, `lyr`, `eta`, `sda`, `per`, `dra`, `ori`, `sta`, `nta`, `leo`, `gem`, `urs`) i rysuje znacznik radiantu z pigułką informacyjną. |
 | `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`, obiekty NGC/IC do `8 mag`) i otwiera dolny panel szczegółów. |
 
 Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Trasa `/narzedzia/mapa-nieba` przekierowuje na `/narzedzia?tool=skymap` z zachowaniem wszystkich parametrów.
+
+## Przeloty stacji (`/narzedzia?tool=satellites`)
+
+Wszystkie obiekty pochodzą z jednego zapytania do grupy `stations` w CelesTrak (`stationTlesQuery`; baner ISS na ekranie *Dzisiaj* korzysta z tych samych danych). Filtr działa jak w aplikacji mobilnej i jest zapisany w adresie: `?station=iss`, `tiangong` lub `other`.
+
+- **Tiangong** to obiekt NORAD `48274`, w CelesTrak pod nazwą modułu bazowego `CSS (TIANHE)`. Orbita ma nachylenie ok. 41,5°, więc z Pewli Wielkiej stacja wznosi się najwyżej na ok. 18–19° nad południowym horyzontem. Narzędzie liczy ten pułap dla wybranej lokalizacji.
+- **Inne stacje** to pozostałe obiekty z grupy. Moduły i zadokowane statki CelesTrak podaje osobno, więc obiekty bliżej niż 100 km od ISS lub Tiangong są pomijane, żeby nie powtarzać tych samych przelotów.
+- **Jasność** jest szacowana z odległości. Punkt odniesienia to typowe maksimum według Heavens-Above: `-3.9` mag dla ISS i `-2.2` mag dla Tiangong ([źródło](https://www.cloudynights.com/forums/topic/984245-tonights-tiangong-pass/)). Dla innych obiektów jasność nie jest podawana.
+- Od lipca 2026 nowe obiekty dostają 6-cyfrowe numery i nie są dostępne w formacie TLE ([CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php)). ISS i Tiangong to nie dotyczy, ale najnowszych statków może w *Inne stacje* brakować.
 
 ## Przypomnienia o startach
 

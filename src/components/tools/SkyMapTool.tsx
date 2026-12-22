@@ -43,8 +43,9 @@ import {
   loadExtendedStarCatalog,
   type ExtendedStarCatalog,
 } from '../../lib/astro/starsExtended';
+import { findStation, ISS_NORAD_ID, stationLabel } from '../../lib/astro/stations';
 import { formatDateShort, formatTime } from '../../lib/format';
-import { celestrakTleQuery } from '../../lib/queries';
+import { stationTlesQuery } from '../../lib/queries';
 import { OpenNgcCredit } from '../catalogs/OpenNgcCredit';
 import { Card } from '../ui/Card';
 
@@ -325,11 +326,14 @@ export function SkyMapTool() {
     [activeRadiantId],
   );
 
-  // Lazy TLE fetch only when an ISS pass overlay is explicitly requested via `?pass=`
-  const { data: tle } = useQuery({
-    ...celestrakTleQuery,
+  // Lazy TLE fetch only when a pass overlay is explicitly requested via `?pass=`
+  const { data: tles } = useQuery({
+    ...stationTlesQuery,
     enabled: Boolean(activePassId),
   });
+  const passSatId = parsedParams.satId ?? ISS_NORAD_ID;
+  const tle = useMemo(() => tles && findStation(tles, passSatId), [tles, passSatId]);
+  const passLabel = stationLabel(passSatId, tle?.name ?? `NORAD ${passSatId}`);
 
   const [passOverlay, setPassOverlay] = useState<ActivePassOverlay | null>(null);
   useEffect(() => {
@@ -371,6 +375,7 @@ export function SkyMapTool() {
           matched && Math.abs(matched.maxTime.getTime() - targetMs) <= 20 * 60_000
             ? matched
             : {
+                noradId: passSatId,
                 name: tle.name,
                 startTime: new Date(targetMs - 5 * 60_000),
                 maxTime: new Date(targetMs),
@@ -380,7 +385,7 @@ export function SkyMapTool() {
                 maxAzimuthDeg: 0,
                 endAzimuthDeg: 0,
                 durationSec: 600,
-                approxMagnitude: -2.0,
+                approxMagnitude: null,
                 sunAltitudeDeg: -10,
               };
 
@@ -422,7 +427,7 @@ export function SkyMapTool() {
     return () => {
       cancelled = true;
     };
-  }, [activePassId, tle, parsedParams.timeMs, displayTimeMs, location.lat, location.lon]);
+  }, [activePassId, tle, passSatId, parsedParams.timeMs, displayTimeMs, location.lat, location.lon]);
 
   // Lazily load extended star & 88-constellation catalog chunk (shows 61 built-in stars meanwhile)
   const [extendedCatalog, setExtendedCatalog] = useState<ExtendedStarCatalog | null>(null);
@@ -903,7 +908,7 @@ export function SkyMapTool() {
         ctx.textBaseline = 'top';
         ctx.fillStyle = palette.primary;
         ctx.fillText(
-          `ISS ${formatTime(passOverlay.pass.startTime, timeZone)}`,
+          `${passLabel} ${formatTime(passOverlay.pass.startTime, timeZone)}`,
           startPos.x + 6,
           startPos.y - 12,
         );
@@ -1130,6 +1135,7 @@ export function SkyMapTool() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete('pass');
+      next.delete('sat');
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -1192,7 +1198,7 @@ export function SkyMapTool() {
                 </button>
               </div>
 
-              {/* Active overlay pills (ISS Pass / Meteor Shower Radiant) */}
+              {/* Active overlay pills (Station Pass / Meteor Shower Radiant) */}
               {(activePassId || activeShower) && (
                 <div className="flex flex-wrap gap-2">
                   {activePassId && (
@@ -1200,13 +1206,13 @@ export function SkyMapTool() {
                       <Satellite className="h-3.5 w-3.5 text-[var(--g-primary)]" />
                       <span className="font-mono-tabular">
                         {passOverlay
-                          ? `Tor ISS • MAX ${Math.round(passOverlay.pass.maxElevationDeg)}° (${formatTime(passOverlay.pass.maxTime, timeZone)})`
-                          : 'Tor ISS • ładowanie TLE…'}
+                          ? `Tor ${passLabel} • MAX ${Math.round(passOverlay.pass.maxElevationDeg)}° (${formatTime(passOverlay.pass.maxTime, timeZone)})`
+                          : `Tor ${passLabel} • ${tles && !tle ? 'brak TLE' : 'ładowanie TLE…'}`}
                       </span>
                       <button
                         type="button"
                         onClick={dismissPass}
-                        aria-label="Ukryj tor ISS"
+                        aria-label={`Ukryj tor ${passLabel}`}
                         className="cursor-pointer rounded-full p-0.5 hover:bg-[var(--g-surface-container-highest)]"
                       >
                         <X className="h-3.5 w-3.5" />

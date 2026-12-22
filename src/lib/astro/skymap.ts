@@ -112,6 +112,8 @@ export interface ComputedSkyScene {
 export interface ParsedSkyMapParams {
   timeMs: number | null;
   passId: string | null;
+  /** NORAD number of the satellite on that pass; the ISS when absent */
+  satId: string | null;
   radiantId: string | null;
   selectId: string | null;
 }
@@ -308,6 +310,7 @@ export function formatShowerPeakShort(shower: MeteorShowerEntry): string {
  * Safely parses URL search parameters for the sky map:
  * - `t`: ISO date string or epoch milliseconds (validated within year 1970–2100)
  * - `pass`: opaque non-empty pass identifier (e.g. culmination timestamp)
+ * - `sat`: NORAD number of the satellite on that pass (digits, or a letter and digits)
  * - `radiant`: meteor shower id present in `meteor-showers.json`
  * - `select`: object ID (uppercased if matching known sky map IDs)
  * Never throws on malformed or adversarial inputs.
@@ -333,6 +336,9 @@ export function parseSkyMapParams(searchParams: URLSearchParams): ParsedSkyMapPa
   const rawPass = searchParams.get('pass')?.trim();
   const passId = rawPass && rawPass.length <= 80 ? rawPass : null;
 
+  const rawSat = searchParams.get('sat')?.trim();
+  const satId = rawSat && /^[A-Z\d]\d{0,4}$/.test(rawSat) ? rawSat : null;
+
   const rawRadiant = searchParams.get('radiant')?.trim();
   const shower = findMeteorShowerById(rawRadiant);
   const radiantId = shower ? shower.id : null;
@@ -345,7 +351,7 @@ export function parseSkyMapParams(searchParams: URLSearchParams): ParsedSkyMapPa
     selectId = isObjectOnSkyMap(upper) ? upper : normalizeNgcId(upper);
   }
 
-  return { timeMs, passId, radiantId, selectId };
+  return { timeMs, passId, satId, radiantId, selectId };
 }
 
 /**

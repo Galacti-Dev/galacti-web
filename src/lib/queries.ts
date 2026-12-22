@@ -1,11 +1,13 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { fetchIssTle } from './api/celestrak';
+import { fetchStationTles } from './api/celestrak';
 import { fetchUpcomingLaunches } from './api/launchLibrary';
 import { fetchNasaApod } from './api/nasaApod';
 import { fetchKpForecast, fetchSolarWind } from './api/noaaAurora';
 import { fetchNoaaKp } from './api/noaaKp';
 import { fetchOpenMeteoHourly7d, fetchOpenMeteoSeeing } from './api/openMeteo';
 import { fetchSpaceflightNews } from './api/spaceflightNews';
+import { findStation, ISS_NORAD_ID } from './astro/stations';
+import type { TleRecord } from './astro/tle';
 
 export const QUERY_STALE_TIMES = {
   news: 10 * 60 * 1000,
@@ -70,13 +72,23 @@ export const solarWindQuery = queryOptions({
   networkMode: 'offlineFirst',
 });
 
-export const celestrakTleQuery = queryOptions({
-  queryKey: ['celestrak-tle'] as const,
-  queryFn: fetchIssTle,
+export const stationTlesQuery = queryOptions({
+  // Not plain ['celestrak-tle']: browsers may still hold a single ISS record saved under it
+  queryKey: ['celestrak-tle', 'stations'] as const,
+  queryFn: fetchStationTles,
   staleTime: QUERY_STALE_TIMES.tle,
   retry: 1,
   networkMode: 'offlineFirst',
 });
+
+function selectIssTle(tles: TleRecord[]): TleRecord {
+  const iss = findStation(tles, ISS_NORAD_ID);
+  if (!iss) throw new Error('Nie znaleziono elementów TLE dla ISS.');
+  return iss;
+}
+
+/** ISS only, from the same request and cache as `stationTlesQuery`. */
+export const issTleQuery = { ...stationTlesQuery, select: selectIssTle };
 
 export function openMeteoSeeingQuery(lat: number, lon: number) {
   return queryOptions({

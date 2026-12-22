@@ -6,7 +6,7 @@ import type { AuroraOutlook, CloudPoint } from '../lib/astro/aurora';
 import type { NightSummary } from '../lib/astro/bestNight';
 import type { AstroEvent } from '../lib/astro/events';
 import type { BestObservingNight } from '../lib/astro/objectInfo';
-import type { SatellitePass } from '../lib/astro/satellites';
+import type { SatellitePass, StationPasses } from '../lib/astro/satellites';
 import {
   hydrateEvents,
   hydrateNights,
@@ -16,7 +16,11 @@ import {
 } from '../lib/astro/serialize';
 import type { TleRecord } from '../lib/astro/tle';
 import type { CatalogItem } from '../types';
-import type { AstroWorkerRequest, AstroWorkerResponse } from '../workers/astroWorker';
+import type {
+  AstroWorkerRequest,
+  AstroWorkerResponse,
+  SerializedSatellitePass,
+} from '../workers/astroWorker';
 
 let sharedWorker: Worker | null = null;
 let nextRequestId = 1;
@@ -268,6 +272,55 @@ export function useAuroraWorker(
   return { outlook, error };
 }
 
+function hydratePass(pass: SerializedSatellitePass): SatellitePass {
+  return {
+    ...pass,
+    startTime: new Date(pass.startTime),
+    maxTime: new Date(pass.maxTime),
+    endTime: new Date(pass.endTime),
+  };
+}
+
+/**
+ * Predicts visible passes of every station for the next 48 h off the main thread.
+ * The previous result stays until the next one arrives.
+ */
+export function useStationPassesWorker(
+  tles: TleRecord[] | undefined,
+  lat: number,
+  lon: number,
+  minuteMs: number,
+): { result: StationPasses | null; error: string | null } {
+  const [result, setResult] = useState<StationPasses | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tles) {
+      setResult(null);
+      return;
+    }
+
+    let cancelled = false;
+    callAstroWorker({ type: 'stationPasses', tles, lat, lon, minuteMs })
+      .then((res) => {
+        if (cancelled || !res.ok || res.type !== 'stationPasses') return;
+        setResult({ noradIds: res.noradIds, passes: res.passes.map(hydratePass) });
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Nie udało się obliczyć przelotów.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tles, lat, lon, minuteMs]);
+
+  return { result, error };
+}
+
 /**
  * Predicts the best upcoming visible ISS pass (18 h, ≥15°) off the main thread
  * via the shared astronomical Web Worker.
@@ -300,16 +353,7 @@ export function useIssPassWorker(
       .then((res) => {
         if (cancelled) return;
         if (res.ok && res.type === 'issPass') {
-          setPass(
-            res.pass
-              ? {
-                  ...res.pass,
-                  startTime: new Date(res.pass.startTime),
-                  maxTime: new Date(res.pass.maxTime),
-                  endTime: new Date(res.pass.endTime),
-                }
-              : null,
-          );
+          setPass(res.pass ? hydratePass(res.pass) : null);
         }
         setLoading(false);
       })

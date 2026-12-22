@@ -34,7 +34,7 @@ const TOOL_TITLES: Record<ToolId, string> = {
   planner: 'Planer Sesji',
   skymap: 'Mapa Nieba',
   altitude: 'Wykres wysokości',
-  satellites: 'Przeloty ISS',
+  satellites: 'Przeloty ISS i satelitów',
   exposure: 'Kalkulator ekspozycji',
 };
 
@@ -181,7 +181,7 @@ export function ToolsPage() {
                 Mapa Nieba
               </h2>
               <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
-                Interaktywna kopuła nieba, konstelacje, planety i tor ISS
+                Interaktywna kopuła nieba, konstelacje, planety i tor stacji
               </p>
               <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
                 2854 gwiazdy • 88 gwiazdozb.
@@ -233,7 +233,7 @@ export function ToolsPage() {
                 Przeloty ISS
               </h2>
               <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
-                Widoczne przeloty na 48 h (TLE CelesTrak / SGP4)
+                ISS, Tiangong i inne stacje na 48 h (TLE CelesTrak / SGP4)
               </p>
               <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
                 Oświetlone • Słońce &lt; -6°

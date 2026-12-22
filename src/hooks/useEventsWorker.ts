@@ -6,6 +6,7 @@ import type { AuroraOutlook, CloudPoint } from '../lib/astro/aurora';
 import type { NightSummary } from '../lib/astro/bestNight';
 import type { AstroEvent } from '../lib/astro/events';
 import type { BestObservingNight } from '../lib/astro/objectInfo';
+import type { OrbitRecord } from '../lib/astro/orbitRecord';
 import type { SatellitePass, StationPasses } from '../lib/astro/satellites';
 import {
   hydrateEvents,
@@ -14,7 +15,6 @@ import {
   type SerializedAstroEvent,
   type SerializedNightSummary,
 } from '../lib/astro/serialize';
-import type { TleRecord } from '../lib/astro/tle';
 import type { CatalogItem } from '../types';
 import type {
   AstroWorkerRequest,
@@ -286,7 +286,7 @@ function hydratePass(pass: SerializedSatellitePass): SatellitePass {
  * The previous result stays until the next one arrives.
  */
 export function useStationPassesWorker(
-  tles: TleRecord[] | undefined,
+  orbits: OrbitRecord[] | undefined,
   lat: number,
   lon: number,
   minuteMs: number,
@@ -295,13 +295,13 @@ export function useStationPassesWorker(
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!tles) {
+    if (!orbits) {
       setResult(null);
       return;
     }
 
     let cancelled = false;
-    callAstroWorker({ type: 'stationPasses', tles, lat, lon, minuteMs })
+    callAstroWorker({ type: 'stationPasses', orbits, lat, lon, minuteMs })
       .then((res) => {
         if (cancelled || !res.ok || res.type !== 'stationPasses') return;
         setResult({ noradIds: res.noradIds, passes: res.passes.map(hydratePass) });
@@ -316,7 +316,7 @@ export function useStationPassesWorker(
     return () => {
       cancelled = true;
     };
-  }, [tles, lat, lon, minuteMs]);
+  }, [orbits, lat, lon, minuteMs]);
 
   return { result, error };
 }
@@ -326,7 +326,7 @@ export function useStationPassesWorker(
  * via the shared astronomical Web Worker.
  */
 export function useIssPassWorker(
-  tle: TleRecord | undefined,
+  orbit: OrbitRecord | undefined,
   lat: number,
   lon: number,
   minuteMs: number,
@@ -335,7 +335,7 @@ export function useIssPassWorker(
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!tle) {
+    if (!orbit) {
       setPass(null);
       setLoading(false);
       return;
@@ -345,7 +345,7 @@ export function useIssPassWorker(
     setLoading(true);
     callAstroWorker({
       type: 'issPass',
-      tle,
+      orbit,
       lat,
       lon,
       minuteMs,
@@ -367,7 +367,7 @@ export function useIssPassWorker(
     return () => {
       cancelled = true;
     };
-  }, [tle, lat, lon, minuteMs]);
+  }, [orbit, lat, lon, minuteMs]);
 
   return { pass, loading };
 }

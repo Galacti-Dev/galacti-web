@@ -1,5 +1,9 @@
+import { getCache } from '@vercel/functions';
+
 // Only what this function needs, so tests can import it without Node typings.
 declare const process: { env: Record<string, string | undefined> };
+
+const USER_AGENT = 'GalactiWeb/1.0 (+https://github.com/Galacti-Dev/galacti-web)';
 
 interface ProxyTarget {
   getUrl: () => string;
@@ -8,11 +12,6 @@ interface ProxyTarget {
 }
 
 const TARGETS: Record<string, ProxyTarget> = {
-  celestrak: {
-    getUrl: () => 'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle',
-    cacheSeconds: 900, // 15 min
-    contentType: 'text/plain; charset=utf-8',
-  },
   ll2: {
     getUrl: () => 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=15&mode=normal',
     cacheSeconds: 600, // 10 min (respect LL2 rate limit)
@@ -53,6 +52,217 @@ const TARGETS: Record<string, ProxyTarget> = {
   },
 };
 
+/*
+ * CelesTrak. Its usage policy (https://celestrak.org/usage-policy.php) allows one download per
+ * 2-hour update and tells software to stop asking after any answer other than HTTP 200.
+ * The CDN cache alone cannot promise that: it is separate in every region, starts empty after a
+ * deployment and never stores errors. The Runtime Cache covers those gaps.
+ */
+const CELESTRAK_GROUPS: Record<string, string> = {
+  'celestrak-stations': 'stations',
+  'celestrak-active': 'active',
+};
+
+/** The only columns the app needs to compute positions. */
+const ORBIT_COLUMNS = [
+  'OBJECT_NAME',
+  'NORAD_CAT_ID',
+  'EPOCH',
+  'MEAN_MOTION',
+  'ECCENTRICITY',
+  'INCLINATION',
+  'RA_OF_ASC_NODE',
+  'ARG_OF_PERICENTER',
+  'MEAN_ANOMALY',
+  'BSTAR',
+];
+
+const MINUTE_MS = 60_000;
+const UPDATE_CYCLE_MS = 120 * MINUTE_MS;
+/** After HTTP 500, 503 and timeouts. CelesTrak asks for at least 15 minutes. */
+const OVERLOAD_PAUSE_MS = 30 * MINUTE_MS;
+/** After every other error. They do not go away by themselves. */
+const ERROR_PAUSE_MS = 120 * MINUTE_MS;
+/** Long enough to have something to serve while CelesTrak is unavailable. */
+const KEEP_LAST_GOOD_SEC = 7 * 24 * 60 * 60;
+const CELESTRAK_TIMEOUT_MS = 20_000;
+/** Shared by all groups: when CelesTrak refuses one, it wants all queries to stop. */
+const PAUSE_KEY = 'celestrak-pause';
+
+interface OrbitEntry {
+  fetchedAt: number;
+  /** Gzip + base64: a Runtime Cache item may have at most 2 MB, the plain list is close to that */
+  body: string;
+}
+
+interface CelestrakPause {
+  until: number;
+  reason: string;
+}
+
+class CelestrakError extends Error {
+  readonly pauseMs: number;
+
+  constructor(message: string, pauseMs = ERROR_PAUSE_MS) {
+    super(message);
+    this.pauseMs = pauseMs;
+  }
+}
+
+/** Second copy, in case the Runtime Cache is unavailable or has evicted the entry. */
+const memory = new Map<string, unknown>();
+const downloads = new Map<string, Promise<OrbitEntry>>();
+
+/** For tests: a new function instance starts with nothing in memory. */
+export function resetInstanceMemory(): void {
+  memory.clear();
+  downloads.clear();
+}
+
+async function readStore<T>(key: string): Promise<T | undefined> {
+  try {
+    const value = await getCache().get(key);
+    if (value) return value as T;
+  } catch (err) {
+    console.error('Runtime Cache read failed', err);
+  }
+  return memory.get(key) as T | undefined;
+}
+
+async function writeStore(key: string, value: unknown, ttl: number): Promise<void> {
+  memory.set(key, value);
+  try {
+    await getCache().set(key, value, { ttl });
+  } catch (err) {
+    console.error('Runtime Cache write failed', err);
+  }
+}
+
+async function pack(text: string): Promise<string> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function unpack(packed: string): Promise<string> {
+  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
+  return new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
+  ).text();
+}
+
+/** Raw fields, quotes included, so that they can be joined back unchanged. */
+function splitCsvLine(line: string): string[] {
+  // The slow pattern skips commas inside quotes. CelesTrak names have had neither so far.
+  return line.includes('"') ? line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/) : line.split(',');
+}
+
+/** Drops the columns the app does not use. Throws when the text is not an element list. */
+export function reduceOrbitCsv(csv: string): string {
+  const lines = csv.split(/\r?\n/).filter(Boolean);
+  const header = splitCsvLine(lines[0] ?? '');
+  const indexes = ORBIT_COLUMNS.map((column) => header.indexOf(column));
+  if (indexes.includes(-1) || lines.length < 2) {
+    throw new CelestrakError('CelesTrak: unexpected response format');
+  }
+  const rows = lines.slice(1).map((line) => {
+    const fields = splitCsvLine(line);
+    return indexes.map((i) => fields[i] ?? '').join(',');
+  });
+  return [ORBIT_COLUMNS.join(','), ...rows].join('\n');
+}
+
+async function downloadGroup(group: string): Promise<OrbitEntry> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CELESTRAK_TIMEOUT_MS);
+  let text: string;
+  try {
+    const upstream = await fetch(
+      `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=csv`,
+      // A redirect means a wrong address. The policy wants it reported, not followed.
+      { signal: controller.signal, headers: { 'User-Agent': USER_AGENT }, redirect: 'manual' },
+    );
+    if (upstream.status !== 200) {
+      // CelesTrak explains blocks in the body. Only for the server log.
+      const explanation = (await upstream.text()).replace(/<[^>]*>|\s+/g, ' ').slice(0, 500);
+      console.error(`CelesTrak HTTP ${upstream.status} (${group}): ${explanation}`);
+      throw new CelestrakError(
+        `CelesTrak HTTP ${upstream.status}`,
+        upstream.status === 500 || upstream.status === 503 ? OVERLOAD_PAUSE_MS : ERROR_PAUSE_MS,
+      );
+    }
+    text = await upstream.text();
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new CelestrakError('CelesTrak: timeout', OVERLOAD_PAUSE_MS);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  const entry = { fetchedAt: Date.now(), body: await pack(reduceOrbitCsv(text)) };
+  await writeStore(`celestrak-${group}`, entry, KEEP_LAST_GOOD_SEC);
+  return entry;
+}
+
+/** Requests that arrive during a download wait for it instead of starting another one. */
+function downloadOnce(group: string): Promise<OrbitEntry> {
+  let download = downloads.get(group);
+  if (!download) {
+    download = downloadGroup(group).finally(() => downloads.delete(group));
+    downloads.set(group, download);
+  }
+  return download;
+}
+
+async function handleCelestrak(group: string, res: VercelRes): Promise<void> {
+  const sendOrbits = async (entry: OrbitEntry, freshUntil: number) => {
+    const body = await unpack(entry.body);
+    const maxAge = Math.max(1, Math.ceil((freshUntil - Date.now()) / 1000));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Cache-Control', `public, s-maxage=${maxAge}`);
+    res.setHeader('X-Orbits-Fetched-At', new Date(entry.fetchedAt).toISOString());
+    res.status(200).send(body);
+  };
+
+  const saved = await readStore<OrbitEntry>(`celestrak-${group}`);
+  if (saved && Date.now() - saved.fetchedAt < UPDATE_CYCLE_MS) {
+    await sendOrbits(saved, saved.fetchedAt + UPDATE_CYCLE_MS);
+    return;
+  }
+
+  let pause = await readStore<CelestrakPause>(PAUSE_KEY);
+  if (!pause || pause.until <= Date.now()) {
+    try {
+      const entry = await downloadOnce(group);
+      await sendOrbits(entry, entry.fetchedAt + UPDATE_CYCLE_MS);
+      return;
+    } catch (err) {
+      const pauseMs = err instanceof CelestrakError ? err.pauseMs : ERROR_PAUSE_MS;
+      pause = {
+        until: Date.now() + pauseMs,
+        reason: err instanceof Error ? err.message : 'CelesTrak: download failed',
+      };
+      console.error(
+        `${pause.reason} (${group}). No CelesTrak requests until ${new Date(pause.until).toISOString()}`,
+      );
+      await writeStore(PAUSE_KEY, pause, Math.ceil(pauseMs / 1000));
+    }
+  }
+
+  if (saved) {
+    await sendOrbits(saved, pause.until);
+    return;
+  }
+  res.setHeader('Retry-After', String(Math.max(1, Math.ceil((pause.until - Date.now()) / 1000))));
+  res.status(502).json({ error: pause.reason });
+}
+
 type VercelReq = {
   query?: Record<string, string | string[] | undefined>;
   url?: string;
@@ -70,10 +280,16 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   const rawService = req.query?.service;
   const service = Array.isArray(rawService) ? rawService[0] : rawService;
 
+  const celestrakGroup = service ? CELESTRAK_GROUPS[service] : undefined;
+  if (celestrakGroup) {
+    await handleCelestrak(celestrakGroup, res);
+    return;
+  }
+
   const target = service ? TARGETS[service] : undefined;
   if (!target) {
     res.status(400).json({
-      error: `Unknown proxy service. Allowed: ${Object.keys(TARGETS).join(', ')}`,
+      error: `Unknown proxy service. Allowed: ${[...Object.keys(CELESTRAK_GROUPS), ...Object.keys(TARGETS)].join(', ')}`,
     });
     return;
   }
@@ -84,7 +300,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     const upstream = await fetch(target.getUrl(), {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'GalactiWeb/1.0 (+https://github.com/Galacti-Dev/galacti-web)',
+        'User-Agent': USER_AGENT,
       },
     }).finally(() => clearTimeout(timeoutId));
 

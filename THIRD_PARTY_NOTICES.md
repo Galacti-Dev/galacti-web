@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This project includes star and constellation data generated from **`d3-celestial`** (a `devDependency` processed offline by `scripts/build-stars.mjs`) and NGC/IC data generated from **OpenNGC** (`scripts/build-ngc.mjs`).
+This project includes star and constellation data generated from **`d3-celestial`** (a `devDependency` processed offline by `scripts/build-stars.mjs`) NGC/IC data generated from **OpenNGC** (`scripts/build-ngc.mjs`) and land outlines generated from **Natural Earth** (`scripts/build-land.mjs`). It also shows satellite orbits downloaded from **CelesTrak**.
 
 ---
 
@@ -70,3 +70,29 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 - **Source:** https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles
 - **License:** U.S. Government work, public domain.
+
+---
+
+## CelesTrak (satellite orbits)
+
+- **Author:** Dr. T.S. Kelso, CelesTrak
+- **Source:** https://celestrak.org/NORAD/elements/ (groups `active` and `stations`, CSV)
+- **Terms:** usage policy at https://celestrak.org/usage-policy.php. The proxy (`api/proxy.ts`) downloads each group at most once per 2 hours and pauses after an error.
+- **Use:** downloaded while the app is running, reduced to the columns needed by SGP4. The Orbit tab names the source.
+- **In repository:** `tests/fixtures/celestrak-active-2026-12-22.csv` (50 objects) and `tests/fixtures/celestrak-stations-2026-12-22.csv` (17 objects), used only by tests.
+
+---
+
+## Natural Earth (land outlines)
+
+- **Source:** https://www.naturalearthdata.com/, 1:110m land, taken from the npm package `world-atlas` (devDependency, by Mike Bostock, ISC license)
+- **License:** public domain, https://www.naturalearthdata.com/about/terms-of-use/
+- **Generated output in repository:** `src/data/land-outline.json`
+
+---
+
+## NASA (ISS ephemeris, tests only)
+
+- **Source:** public ISS trajectory data, file created 2026-12-18, https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt
+- **In repository:** four positions in `tests/fixtures/orbit-reference-2026-12-22.json`
+- **License:** NASA material is generally not subject to copyright in the United States. No endorsement by NASA is implied.

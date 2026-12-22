@@ -1,8 +1,13 @@
+import { dehydrate, hydrate, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchStationTles } from '../src/lib/api/celestrak';
+import STATIONS_CSV from './fixtures/celestrak-stations-2026-12-22.csv?raw';
+import { fetchStationOrbits } from '../src/lib/api/celestrak';
+import { recordNoradId } from '../src/lib/astro/orbitRecord';
 import {
+  computePassTrajectory,
   predictPasses,
   predictStationPasses,
+  selectBestIssPass,
   selectSeparateStations,
 } from '../src/lib/astro/satellites';
 import {
@@ -15,7 +20,15 @@ import {
   TIANGONG_NORAD_ID,
 } from '../src/lib/astro/stations';
 import { getNoradId, parseTleList } from '../src/lib/astro/tle';
-import { issTleQuery } from '../src/lib/queries';
+import { issOrbitQuery, stationOrbitsQuery } from '../src/lib/queries';
+import { asyncQueryPersister, persistOptions } from '../src/lib/queryPersistence';
+
+const idb = vi.hoisted(() => ({ store: new Map<string, string>() }));
+vi.mock('idb-keyval', () => ({
+  get: async (key: string) => idb.store.get(key),
+  set: async (key: string, value: string) => void idb.store.set(key, value),
+  del: async (key: string) => void idb.store.delete(key),
+}));
 
 const PEWEL_LAT = 49.68;
 const PEWEL_LON = 19.44;
@@ -62,7 +75,7 @@ describe('station list', () => {
   });
 
   it('skips modules and docked ships, keeps objects flying on their own', () => {
-    const separate = selectSeparateStations(stations, NOW).map((tle) => getNoradId(tle.line1));
+    const separate = selectSeparateStations(stations, NOW).map((tle) => recordNoradId(tle));
     expect(separate).toEqual(['25544', '48274', '60002']);
   });
 });
@@ -166,19 +179,110 @@ describe('highest possible elevation', () => {
 describe('fetching stations', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('returns both stations from one request', async () => {
-    const fetchMock = vi.fn(async () => new Response(STATIONS_TEXT));
+  it('returns every object of the CSV list from one request to our proxy', async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response(STATIONS_CSV));
     vi.stubGlobal('fetch', fetchMock);
-    const tles = await fetchStationTles();
-    expect(tles).toHaveLength(5);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(issTleQuery.select(tles).name).toBe('ISS (ZARYA)');
+    const records = await fetchStationOrbits();
+    expect(records).toHaveLength(17);
+    expect(fetchMock.mock.calls).toEqual([['/api/proxy/celestrak/stations']]);
+    expect(issOrbitQuery.select(records).name).toBe('ISS (ZARYA)');
+    // A ship that has no TLE any more, because its number has six digits
+    expect(findStation(records, '100057')?.name).toBe('SOYUZ-MS 29');
+  });
+
+  it('does not ask CelesTrak directly or again after an error', async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response('{}', { status: 502 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchStationOrbits()).rejects.toThrow('HTTP 502');
+    expect(fetchMock.mock.calls).toEqual([['/api/proxy/celestrak/stations']]);
+    expect(stationOrbitsQuery.retry).toBe(false);
   });
 
   it('fails with a clear message when neither station is in the response', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('No GP data found')));
-    await expect(fetchStationTles()).rejects.toThrow(
-      'Nie znaleziono elementów TLE dla ISS ani Tiangong.',
+    await expect(fetchStationOrbits()).rejects.toThrow(
+      'Nie znaleziono elementów orbitalnych ISS ani Tiangong.',
     );
+  });
+});
+
+describe('stations saved in the browser by an older version', () => {
+  /** What the components get from the saved query cache while offline. */
+  function restore(savedData: unknown) {
+    const old = new QueryClient();
+    old.setQueryData(['celestrak-tle', 'stations'], savedData);
+    const client = new QueryClient();
+    hydrate(client, JSON.parse(JSON.stringify(dehydrate(old))));
+    return {
+      stations: new QueryObserver(client, { ...stationOrbitsQuery, enabled: false }).getCurrentResult(),
+      iss: new QueryObserver(client, { ...issOrbitQuery, enabled: false }).getCurrentResult(),
+    };
+  }
+
+  it('TLE keeps working in the passes, the ISS banner and the sky map', () => {
+    const restored = restore(stations);
+    const orbits = restored.stations.data!;
+    expect(predictStationPasses(orbits, PEWEL_LAT, PEWEL_LON, NOW)).toEqual(
+      predictStationPasses(stations, PEWEL_LAT, PEWEL_LON, NOW),
+    );
+
+    const iss = restored.iss.data!;
+    const noon = new Date('2026-12-21T12:00:00Z');
+    const banner = selectBestIssPass(predictPasses(iss, PEWEL_LAT, PEWEL_LON, noon), noon.getTime());
+    expect(banner?.noradId).toBe(ISS_NORAD_ID);
+    expect(banner?.maxTime.toISOString().slice(0, 16)).toBe('2026-12-21T15:52');
+    expect(banner?.maxElevationDeg).toBe(74);
+
+    const pass = predictPasses(findStation(orbits, TIANGONG_NORAD_ID)!, PEWEL_LAT, PEWEL_LON, NOW)[0];
+    const track = computePassTrajectory(
+      findStation(orbits, TIANGONG_NORAD_ID)!,
+      pass.startTime,
+      pass.endTime,
+      PEWEL_LAT,
+      PEWEL_LON,
+    );
+    expect(Math.max(...track.map((point) => point.altitudeDeg))).toBeCloseTo(17.7, 0);
+  });
+
+  it('stays saved with its real age when a refresh fails', async () => {
+    const storage = new Map<string, string>();
+    idb.store = storage;
+    const client = new QueryClient();
+    const savedAt = NOW.getTime() - 3 * 3_600_000;
+    client.setQueryData(['celestrak-tle', 'stations'], stations, { updatedAt: savedAt });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })));
+    await expect(client.fetchQuery({ ...stationOrbitsQuery, staleTime: 0 })).rejects.toThrow();
+
+    await asyncQueryPersister.persistClient({
+      buster: '',
+      timestamp: 0,
+      clientState: dehydrate(client, persistOptions.dehydrateOptions),
+    });
+    await vi.waitFor(() => expect(storage.size).toBe(1));
+    const restored = new QueryClient();
+    hydrate(restored, (await asyncQueryPersister.restoreClient())!.clientState);
+    const observer = new QueryObserver(restored, { ...stationOrbitsQuery, enabled: false });
+    expect(observer.getCurrentResult()).toMatchObject({
+      status: 'success',
+      data: stations,
+      dataUpdatedAt: savedAt,
+    });
+  });
+
+  it('drops broken records and keeps the good ones', () => {
+    const { data } = restore([null, 'x', { name: 'A' }, { name: 'B', line1: '1 1', line2: '2 1' }, stations[0]]).stations;
+    expect(data).toEqual([stations[0]]);
+  });
+
+  it.each([
+    ['an object', { name: 'ISS' }],
+    ['text', 'ISS (ZARYA)'],
+    ['a list of something else', [{ id: 25544 }]],
+  ])('turns %s into an error state instead of a crash', (_label, saved) => {
+    const { stations: list, iss } = restore(saved);
+    expect(list.data).toBeUndefined();
+    expect(list.status).toBe('error');
+    expect(iss.data).toBeUndefined();
+    expect(iss.status).toBe('error');
   });
 });

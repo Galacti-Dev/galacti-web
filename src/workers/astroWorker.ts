@@ -31,7 +31,7 @@ import {
   type SerializedAstroEvent,
   type SerializedNightSummary,
 } from '../lib/astro/serialize';
-import type { TleRecord } from '../lib/astro/tle';
+import type { OrbitRecord } from '../lib/astro/orbitRecord';
 import type { CatalogItem } from '../types';
 
 export interface SerializedBestObservingNight
@@ -68,7 +68,7 @@ export type AstroWorkerRequest =
   | {
       id: number;
       type: 'issPass';
-      tle: TleRecord;
+      orbit: OrbitRecord;
       lat: number;
       lon: number;
       minuteMs: number;
@@ -76,7 +76,7 @@ export type AstroWorkerRequest =
   | {
       id: number;
       type: 'stationPasses';
-      tles: TleRecord[];
+      orbits: OrbitRecord[];
       lat: number;
       lon: number;
       minuteMs: number;
@@ -243,7 +243,7 @@ self.addEventListener('message', async (event: MessageEvent<AstroWorkerRequest>)
 
     if (req.type === 'issPass') {
       const passes = predictPasses(
-        req.tle,
+        req.orbit,
         req.lat,
         req.lon,
         new Date(req.minuteMs),
@@ -261,7 +261,7 @@ self.addEventListener('message', async (event: MessageEvent<AstroWorkerRequest>)
 
     if (req.type === 'stationPasses') {
       const { noradIds, passes } = predictStationPasses(
-        req.tles,
+        req.orbits,
         req.lat,
         req.lon,
         new Date(req.minuteMs),

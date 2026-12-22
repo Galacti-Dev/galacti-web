@@ -6,6 +6,7 @@
  *   npm run preview -- --port 4173 --strictPort   # in another terminal
  *   node scripts/offline-check.mjs [baseUrl]
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -27,6 +28,7 @@ const ROUTES = [
   '/kosmos/apod',
   '/kosmos/kalendarz',
   '/kosmos/zorza',
+  '/kosmos/orbita',
   '/kalendarz',
   '/katalogi',
   '/katalogi/M42',
@@ -58,11 +60,48 @@ const ROUTES = [
 
 /** Routes that must show this text, not only a non-empty page */
 const EXPECTED_TEXT = {
+  // The start of the app must not download the list of all satellites
+  '/kosmos/orbita': 'Brak zapisanych orbit',
   '/katalogi?filter=NGC': 'Znalezione obiekty: 1666',
   '/katalogi/NGC457': 'Owl Cluster (ang.)',
   '/katalogi/NGC224': 'Galaktyka Andromedy',
   '/narzedzia?tool=altitude&object=NGC457': 'Owl Cluster (ang.) • Kasjopeja',
 };
+
+/** Orbit tab with orbits saved during an earlier visit: 50 real satellites, 3 days old. */
+async function checkSavedOrbits(page) {
+  const csv = readFileSync(
+    new URL('../tests/fixtures/celestrak-active-2026-12-22.csv', import.meta.url),
+    'utf8',
+  );
+  await page.evaluate(
+    (value) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('keyval-store');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('keyval', 'readwrite');
+          transaction.objectStore('keyval').put(value, 'galacti_active_orbits_v1');
+          transaction.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+      }),
+    { csv, fetchedAt: Date.now() - 3 * 24 * 3600 * 1000 },
+  );
+  await page.goto(`${BASE_URL}/kosmos/orbita`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page
+    .waitForFunction(
+      () => Number(document.querySelector('[data-testid="orbit-count"]')?.textContent) >= 45,
+      { timeout: 10000 },
+    )
+    .catch(() => {
+      throw new Error('brak policzonych satelitów');
+    });
+  await page.getByText('Orbity pobrano ponad 72 h temu').waitFor({ timeout: 2000 });
+}
 
 async function main() {
   const browser = await chromium.launch();
@@ -153,6 +192,14 @@ async function main() {
       console.error(`  FAIL ${route} — ${err.message}`);
       failed++;
     }
+  }
+
+  try {
+    await checkSavedOrbits(page);
+    console.log('  OK   /kosmos/orbita (zapisane orbity, data i ostrzeżenie o wieku)');
+  } catch (err) {
+    console.error(`  FAIL /kosmos/orbita (zapisane orbity) — ${err.message}`);
+    failed++;
   }
 
   await browser.close();

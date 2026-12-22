@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:stars": "node scripts/build-stars.mjs",
-    "build:ngc": "node scripts/build-ngc.mjs"
+    "build:ngc": "node scripts/build-ngc.mjs",
+    "build:land": "node scripts/build-land.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
@@ -18,6 +19,7 @@
     "@tanstack/query-async-storage-persister": "^5.108.9",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-query-persist-client": "^5.108.9",
+    "@vercel/functions": "^4.0.7",
     "astronomy-engine": "^2.1.19",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.94.0",
@@ -34,8 +36,10 @@
     "d3-celestial": "^0.7.35",
     "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
+    "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2"
   }
 }

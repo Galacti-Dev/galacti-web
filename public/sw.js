@@ -328,6 +328,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // About 2 MB. The Orbit tab saves it by itself, a second copy here would only take space.
+  if (url.pathname === '/api/proxy/celestrak/active') return;
+
   if (isApiRequest(url)) {
     event.respondWith(handleApiNetworkFirst(request));
     return;

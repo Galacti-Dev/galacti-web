@@ -1,7 +1,8 @@
 import { Body, Equator, GeoVector, Horizon, Observer } from 'astronomy-engine';
 import * as satellite from 'satellite.js';
+import { recordNoradId, type OrbitRecord } from './orbitRecord';
+import { toSatrec } from './satrec';
 import { findStation, ISS_NORAD_ID, TIANGONG_NORAD_ID } from './stations';
-import { getNoradId, type TleRecord } from './tle';
 
 export interface SatellitePass {
   noradId: string;
@@ -101,7 +102,7 @@ export interface PredictPassOptions {
  * illuminated by the Sun (outside Earth's shadow), and the Sun is below -6° at the observer.
  */
 export function predictSatellitePasses(
-  tle: TleRecord,
+  orbit: OrbitRecord,
   lat: number,
   lon: number,
   startFrom = new Date(),
@@ -111,8 +112,8 @@ export function predictSatellitePasses(
   maxSunAltitudeDeg = -6,
   requireSunlit = true,
 ): SatellitePass[] {
-  const noradId = getNoradId(tle.line1);
-  const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
+  const noradId = recordNoradId(orbit);
+  const satrec = toSatrec(orbit);
   const observer = new Observer(lat, lon, 0);
   const observerGd = {
     longitude: satellite.degreesToRadians(lon),
@@ -161,7 +162,7 @@ export function predictSatellitePasses(
       );
       passes.push({
         noradId,
-        name: tle.name,
+        name: orbit.name,
         startTime: passStart,
         maxTime: passMaxTime,
         endTime: lastVisibleTime,
@@ -243,14 +244,14 @@ export const PASS_PREDICTION_PARAMS = {
 } as const;
 
 export function predictPasses(
-  tle: TleRecord,
+  orbit: OrbitRecord,
   lat: number,
   lon: number,
   now: Date,
 ): SatellitePass[] {
   const startFrom = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
   return predictSatellitePasses(
-    tle,
+    orbit,
     lat,
     lon,
     startFrom,
@@ -272,19 +273,19 @@ const SAME_TRACK_KM = 100;
  * Drops modules and docked ships, which CelesTrak lists separately and which would repeat every
  * pass of their station. Also drops satellites whose elements no longer propagate.
  */
-export function selectSeparateStations(tles: TleRecord[], now: Date): TleRecord[] {
-  const positionOf = (tle: TleRecord) => {
-    const pv = satellite.propagate(satellite.twoline2satrec(tle.line1, tle.line2), now);
+export function selectSeparateStations(orbits: OrbitRecord[], now: Date): OrbitRecord[] {
+  const positionOf = (orbit: OrbitRecord) => {
+    const pv = satellite.propagate(toSatrec(orbit), now);
     return pv && typeof pv.position !== 'boolean' ? pv.position : null;
   };
   const mainStations = [ISS_NORAD_ID, TIANGONG_NORAD_ID]
-    .map((id) => findStation(tles, id))
-    .filter((tle) => tle !== undefined);
+    .map((id) => findStation(orbits, id))
+    .filter((orbit) => orbit !== undefined);
   const mainPositions = mainStations.map(positionOf).filter((pos) => pos !== null);
 
-  return tles.filter((tle) => {
-    if (mainStations.includes(tle)) return true;
-    const pos = positionOf(tle);
+  return orbits.filter((orbit) => {
+    if (mainStations.includes(orbit)) return true;
+    const pos = positionOf(orbit);
     if (!pos) return false;
     return mainPositions.every(
       (main) => Math.hypot(pos.x - main.x, pos.y - main.y, pos.z - main.z) > SAME_TRACK_KM,
@@ -300,16 +301,16 @@ export interface StationPasses {
 }
 
 export function predictStationPasses(
-  tles: TleRecord[],
+  orbits: OrbitRecord[],
   lat: number,
   lon: number,
   now: Date,
 ): StationPasses {
-  const stations = selectSeparateStations(tles, now);
+  const stations = selectSeparateStations(orbits, now);
   return {
-    noradIds: stations.map((tle) => getNoradId(tle.line1)),
+    noradIds: stations.map((orbit) => recordNoradId(orbit)),
     passes: stations
-      .flatMap((tle) => predictPasses(tle, lat, lon, now))
+      .flatMap((orbit) => predictPasses(orbit, lat, lon, now))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime()),
   };
 }
@@ -356,14 +357,14 @@ export function selectBestIssPass(
  * Reuses `satellite.js` and `isSatelliteSunlit` so the map path matches pass predictions 1:1.
  */
 export function computePassTrajectory(
-  tle: TleRecord,
+  orbit: OrbitRecord,
   startTime: Date,
   endTime: Date,
   lat: number,
   lon: number,
   stepSec = 15,
 ): SatelliteTrajectoryPoint[] {
-  const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
+  const satrec = toSatrec(orbit);
   const observerGd = {
     longitude: satellite.degreesToRadians(lon),
     latitude: satellite.degreesToRadians(lat),

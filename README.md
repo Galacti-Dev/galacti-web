@@ -5,11 +5,11 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 ## Stos technologiczny
 
 - **Frontend**: Vite 8, React 19, TypeScript (strict), Tailwind CSS v4, React Router, TanStack Query, `lucide-react`
-- **Obliczenia astronomiczne**: `astronomy-engine` (zmierzchy, noc astronomiczna, Księżyc, planety, transformacje RA/Dec → Alt/Az), `satellite.js` (przeloty ISS, Tiangong i innych stacji z TLE)
+- **Obliczenia astronomiczne**: `astronomy-engine` (zmierzchy, noc astronomiczna, Księżyc, planety, transformacje RA/Dec → Alt/Az), `satellite.js` (SGP4: przeloty stacji i Orbita 3D)
 - **PWA**: `manifest.webmanifest` (`display: standalone`, ikony PNG 192×192, 512×512 i maskable), minimalny Service Worker (`public/sw.js`)
 - **Podział paczek (code splitting)**: leniwe ładowanie stron (`React.lazy` + `Suspense`) oraz osobne chunki `astronomy` i `satellite`
 - **Testy i CI**: Vitest (`tests/astro.test.ts`), GitHub Actions (`.github/workflows/ci.yml`)
-- **Proxy serwerowe**: Vercel Functions (`api/proxy.ts`) z cache `s-maxage` (5 min–1 h)
+- **Proxy serwerowe**: Vercel Functions (`api/proxy.ts`) z cache `s-maxage` (5 min–2 h)
 
 ## Ekrany i funkcje
 
@@ -27,6 +27,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
    - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia działające na każdym ekranie, sekcja [Przypomnienia o startach](#przypomnienia-o-startach)),
    - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
+   - *Orbita* (`/kosmos/orbita`, aktywne satelity na żywo na globie 3D, sekcja [Orbita 3D](#orbita-3d-kosmosorbita)),
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**, zakładki *Obiekty*, *Dziennik*, *Wiedza*:
    - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
@@ -35,7 +36,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 4. **Narzędzia (`/narzedzia`)**:
    - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, preset *Własny sprzęt*, zapis zaznaczeń w `localStorage`, eksport do dziennika),
    - *Wykres wysokości* (`?tool=altitude&object=KOD`, interaktywny wykres SVG na całą noc z separacją od Księżyca),
-   - *Przeloty ISS i satelitów* (`?tool=satellites`, widoczne przeloty na 48 h z filtrem *Wszystkie / ISS / Tiangong / Inne stacje*, epoka/wiek TLE i ostrzeżenie powyżej 7 dni, sekcja [Przeloty stacji](#przeloty-stacji-narzedziatoolsatellites)),
+   - *Przeloty ISS i satelitów* (`?tool=satellites`, widoczne przeloty na 48 h z filtrem *Wszystkie / ISS / Tiangong / Inne stacje*, wiek danych i ostrzeżenie powyżej 7 dni, sekcja [Przeloty stacji](#przeloty-stacji-narzedziatoolsatellites)),
    - *Kalkulator ekspozycji* (`?tool=exposure`, formuły NPF, reguła 500, skala obrazu, smużenie w pikselach — port 1:1 z aplikacji mobilnej).
 
 ## Struktura projektu
@@ -57,7 +58,7 @@ galacti-web/
 │   │   ├── layout/               # AppShell, TopBar, LocationModal, SettingsModal
 │   │   ├── ui/                   # Card, PillTabs, FilterChip, Modal, Skeleton, ErrorState, ErrorBoundary
 │   │   ├── today/                # Karty ekranu Dzisiaj + TodayFeedCards (desktop)
-│   │   ├── space/                # NewsTab, LaunchesTab, ApodTab
+│   │   ├── space/                # NewsTab, LaunchesTab, ApodTab, orbit/ (Orbita 3D)
 │   │   ├── knowledge/            # GlossaryLink, RichText, SourceList
 │   │   ├── catalogs/             # CatalogTabs, CatalogRow, AltitudeCharts, ObjectDetailModal, JournalTab
 │   │   └── tools/                # ElevationTool, SatellitesTool, ExposureCalculatorTool, SessionPlannerTool
@@ -69,6 +70,7 @@ galacti-web/
 │   ├── lib/
 │   │   ├── api/                  # spaceflightNews, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
 │   │   ├── astro/                # twilight, moon, catalog, satellites, exposure, sessionPlanner
+│   │   ├── orbit/                # Orbita 3D: katalog, kamera, klatki pozycji, renderer WebGL
 │   │   ├── constants.ts
 │   │   └── format.ts
 │   ├── pages/                    # TodayPage, SpacePage, CatalogsPage, ToolsPage, KnowledgePage, GuidePage, GlossaryPage, NotFoundPage
@@ -84,7 +86,7 @@ galacti-web/
 
 - **Przypomnienia o startach**: działają wyłącznie, gdy Galacti jest otwarta w przeglądarce (dowolny ekran, także karta w tle). Nie używamy powiadomień push, więc po zamknięciu karty albo uśpieniu jej przez system przypomnienie nie przyjdzie.
 - **Seeing (szac.)**: Open-Meteo nie udostępnia bezpośrednio seeingu astronomicznego — wyświetlana wartość w sekundach łuku (`"`) jest szacunkiem heurystycznym z zachmurzenia, wiatru i porywów.
-- **Przeloty stacji (TLE)**: dokładność predykcji zależy od świeżości elementów orbitalnych TLE z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
+- **Przeloty stacji**: dokładność predykcji zależy od świeżości elementów orbitalnych z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
 - **NASA APOD**: publiczne API `api.nasa.gov` bywa przeciążone lub zwraca timeout; w razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`.
 
 ## Uruchomienie lokalne
@@ -133,8 +135,8 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 ### Co jest cache'owane i jak długo
 - **App shell i zasoby statyczne (`galacti-static-<hash>`)**: `index.html`, manifest, ikony PWA, czcionki self-hosted `.woff2` (`Plus Jakarta Sans` i `JetBrains Mono`, subsety `latin` + `latin-ext` dla polskich znaków) oraz wszystkie hashowane pliki `/assets/*` w tym Web Worker (`astroWorker-*.js`). Lista jest generowana automatycznie w `dist/sw.js` podczas `npm run build` (`hash=d566a88296`, `36` plików, `4` czcionki `.woff2`). Strategia **cache-first**, stare wersje są usuwane po aktywacji nowego Service Workera.
 - **Nawigacja SPA**: żądania `navigate` bez sieci zwracają z cache `/index.html`, dzięki czemu wszystkie trasy (`/`, `/kosmos/*`, `/kalendarz`, `/katalogi`, `/wiedza/*`, `/narzedzia/*`) działają offline.
-- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `noaa-kp-forecast`, `noaa-solar-wind`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie.
-- **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. CelesTrak TLE do **7 dni** (z ostrzeżeniem o wieku TLE), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
+- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `noaa-kp-forecast`, `noaa-solar-wind`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie. Nieudane odświeżenie nie usuwa zapisanych danych: zostają z datą ostatniego udanego pobrania.
+- **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. Orbity stacji z CelesTrak do **7 dni** (z ostrzeżeniem o wieku), lista aktywnych satelitów z pominięciem tego cache (sekcja [Orbita 3D](#orbita-3d-kosmosorbita)), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
 - **Obrazy (`galacti-img-v1`)**: **stale-while-revalidate**, limit **60 obrazów** i **30 dni** (automatyczne przycinanie; ostrożna obsługa odpowiedzi `opaque`).
 
 ### Aktualizacje i czyszczenie cache
@@ -151,7 +153,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 32 trasy aplikacji (w tym `/katalogi/M42`, `/katalogi/NGC457`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 34 trasy aplikacji (w tym `/katalogi/M42`, `/katalogi/NGC457`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli. `/kosmos/orbita` jest sprawdzana dwa razy: bez zapisanych orbit i z zapisanymi.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -222,7 +224,7 @@ Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą
 | Parametr | Przykład | Działanie |
 | :--- | :--- | :--- |
 | `t` | `?t=2026-12-20T21:00:00Z` lub epoch `ms` | Ustawia czas mapy (w zakresie ±12 h przesuwa suwak czasu; dalej ustawia czas zakotwiczony z przyciskiem **„Teraz”**). |
-| `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu stacji (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanego lub pobranego TLE z CelesTrak. |
+| `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu stacji (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanych lub pobranych orbit z CelesTrak. |
 | `sat` | `?pass=...&sat=48274` | Numer NORAD satelity, którego tor rysuje `pass`. Bez niego: ISS. |
 | `radiant` | `?radiant=per` | Kotwiczy czas na maksimum roju z `src/data/meteor-showers.json` (`qua`, `lyr`, `eta`, `sda`, `per`, `dra`, `ori`, `sta`, `nta`, `leo`, `gem`, `urs`) i rysuje znacznik radiantu z pigułką informacyjną. |
 | `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`, obiekty NGC/IC do `8 mag`) i otwiera dolny panel szczegółów. |
@@ -231,12 +233,39 @@ Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Tr
 
 ## Przeloty stacji (`/narzedzia?tool=satellites`)
 
-Wszystkie obiekty pochodzą z jednego zapytania do grupy `stations` w CelesTrak (`stationTlesQuery`; baner ISS na ekranie *Dzisiaj* korzysta z tych samych danych). Filtr działa jak w aplikacji mobilnej i jest zapisany w adresie: `?station=iss`, `tiangong` lub `other`.
+Wszystkie obiekty pochodzą z jednego zapytania do grupy `stations` w CelesTrak (`stationOrbitsQuery`, format CSV przez nasze proxy; baner ISS na ekranie *Dzisiaj* korzysta z tych samych danych). Filtr działa jak w aplikacji mobilnej i jest zapisany w adresie: `?station=iss`, `tiangong` lub `other`.
 
 - **Tiangong** to obiekt NORAD `48274`, w CelesTrak pod nazwą modułu bazowego `CSS (TIANHE)`. Orbita ma nachylenie ok. 41,5°, więc z Pewli Wielkiej stacja wznosi się najwyżej na ok. 18–19° nad południowym horyzontem. Narzędzie liczy ten pułap dla wybranej lokalizacji.
 - **Inne stacje** to pozostałe obiekty z grupy. Moduły i zadokowane statki CelesTrak podaje osobno, więc obiekty bliżej niż 100 km od ISS lub Tiangong są pomijane, żeby nie powtarzać tych samych przelotów.
 - **Jasność** jest szacowana z odległości. Punkt odniesienia to typowe maksimum według Heavens-Above: `-3.9` mag dla ISS i `-2.2` mag dla Tiangong ([źródło](https://www.cloudynights.com/forums/topic/984245-tonights-tiangong-pass/)). Dla innych obiektów jasność nie jest podawana.
-- Od lipca 2026 nowe obiekty dostają 6-cyfrowe numery i nie są dostępne w formacie TLE ([CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php)). ISS i Tiangong to nie dotyczy, ale najnowszych statków może w *Inne stacje* brakować.
+- Od lipca 2026 nowe obiekty dostają 6-cyfrowe numery i nie są dostępne w formacie TLE ([CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php)), dlatego pobieramy CSV. TLE zapisane w przeglądarce przez starszą wersję nadal działają (`OrbitRecord` w `src/lib/astro/orbitRecord.ts`), a nieczytelne wpisy są odrzucane.
+
+## Orbita 3D (`/kosmos/orbita`)
+
+Globus z aktywnymi satelitami na żywo, w prawdziwej skali odległości. Bez śmieci kosmicznych i członów rakiet.
+
+### Dane i proxy
+- Źródło: grupy `active` i `stations` z CelesTrak w CSV. Przeglądarka pyta tylko nasze proxy (`/api/proxy/celestrak/active` i `/stations`), nigdy CelesTrak bezpośrednio.
+- **Najwyżej jedno pobranie grupy na 2 h**, bez ponawiania, zgodnie z [zasadami CelesTrak](https://celestrak.org/usage-policy.php). Po błędzie 500, 503 lub przekroczeniu czasu (20 s) proxy nie pyta przez 30 min, po każdym innym przez 2 h. Przerwa dotyczy obu grup.
+- Proxy zostawia 10 kolumn potrzebnych do SGP4. 22.12.2026 lista miała 16 957 obiektów: 2,56 MB pełnej, 1,96 MB po skróceniu (limit odpowiedzi funkcji Vercel to 4,5 MB).
+- Dane i przerwy po błędach są w Runtime Cache (`@vercel/functions`), a ostatnia dobra lista zostaje tam 7 dni i jest oddawana, gdy CelesTrak nie odpowiada. Runtime Cache jest osobny dla regionu i Vercel może go wyczyścić wcześniej, więc limit 2 h jest pilnowany najlepiej, jak się da, ale nie jest gwarancją absolutną.
+- Lista aktywnych pobiera się dopiero po wejściu w zakładkę. Zapisuje się w IndexedDB pod osobnym kluczem `galacti_active_orbits_v1`, bez limitu wieku. Widać datę danych, a po 24 h także ostrzeżenie.
+
+### Obliczenia i rysowanie
+- SGP4 (`satellite.js`) liczy `orbitWorker.ts`: pozycje i prędkości wszystkich satelitów co 1–5 minut czasu symulacji. Między tymi klatkami karta graficzna interpoluje je wielomianem Hermite'a (błąd poniżej 1 km w testach).
+- Własny, mały renderer WebGL 2 (`src/lib/orbit/globeRenderer.ts`), bez biblioteki 3D. Kolory tylko z tokenów motywu, grupy różnią się kształtem i jasnością.
+- Rysowanie zatrzymuje się, gdy karta jest ukryta. Glob nie obraca się sam przy `prefers-reduced-motion`. Bez WebGL 2 zostaje komunikat i lista.
+- Obiekty, których SGP4 nie umie policzyć, są pomijane, a ich liczba jest pod listą.
+
+### Grupy
+- **Stacje**: lista `stations` z CelesTrak, a bez niej tylko ISS i Tiangong.
+- **Starlink** i **Nawigacja** (GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC): po nazwie.
+- **Geostacjonarne**: po orbicie, więc satelita nawigacyjny na orbicie geostacjonarnej jest w obu filtrach.
+
+### Dokładność
+Testy porównują ISS z efemerydą NASA (do 15 km) i 50 satelitów ze Skyfield (do 1 km). Pozycje pogarszają się z wiekiem danych, a przy czasie dalszym niż 3 dni od teraz widok ostrzega, że są przybliżone.
+
+Kontury lądów (`src/data/land-outline.json`) generuje `npm run build:land`.
 
 ## Przypomnienia o startach
 

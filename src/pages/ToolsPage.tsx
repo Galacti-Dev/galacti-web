@@ -233,7 +233,7 @@ export function ToolsPage() {
                 Przeloty ISS
               </h2>
               <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
-                ISS, Tiangong i inne stacje na 48 h (TLE CelesTrak / SGP4)
+                ISS, Tiangong i inne stacje na 48 h (CelesTrak / SGP4)
               </p>
               <p className="font-mono-tabular mt-3 text-[12px] font-semibold text-[var(--g-on-surface)]">
                 Oświetlone • Słońce &lt; -6°

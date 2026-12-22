@@ -6,7 +6,7 @@ import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { formatRelativePassDay } from '../../lib/format';
-import { issTleQuery } from '../../lib/queries';
+import { issOrbitQuery } from '../../lib/queries';
 
 export function IssBanner() {
   const { location } = useLocation();
@@ -14,15 +14,15 @@ export function IssBanner() {
   const now = useNow(60_000);
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
 
-  const { data: tle, isLoading, isError } = useQuery(issTleQuery);
-  const { pass: bestPass } = useIssPassWorker(tle, location.lat, location.lon, minuteMs);
+  const { data: orbit, isLoading, isError } = useQuery(issOrbitQuery);
+  const { pass: bestPass } = useIssPassWorker(orbit, location.lat, location.lon, minuteMs);
 
   let label = 'Brak przelotu ISS ≥15° (18h)';
-  if (!tle && !isOnline) {
-    label = 'Brak zapisanych TLE (offline)';
-  } else if (isLoading && !tle) {
+  if (!orbit && !isOnline) {
+    label = 'Brak zapisanych orbit (offline)';
+  } else if (isLoading && !orbit) {
     label = 'Szukam przelotów ISS…';
-  } else if (isError && !tle) {
+  } else if (isError && !orbit) {
     label = 'Przeloty ISS niedostępne';
   } else if (bestPass) {
     const when = formatRelativePassDay(

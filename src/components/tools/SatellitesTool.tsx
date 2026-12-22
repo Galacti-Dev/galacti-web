@@ -6,6 +6,7 @@ import { useStationPassesWorker } from '../../hooks/useEventsWorker';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { recordAgeDays, recordNoradId, type OrbitRecord } from '../../lib/astro/orbitRecord';
 import type { SatellitePass } from '../../lib/astro/satellites';
 import {
   findStation,
@@ -18,9 +19,8 @@ import {
   TIANGONG_NORAD_ID,
   type StationFilter,
 } from '../../lib/astro/stations';
-import { getNoradId, getTleAgeDays, type TleRecord } from '../../lib/astro/tle';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
-import { QUERY_STALE_TIMES, stationTlesQuery } from '../../lib/queries';
+import { QUERY_STALE_TIMES, stationOrbitsQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
@@ -35,11 +35,11 @@ function formatPassDuration(sec: number): string {
 }
 
 function formatTleAge(ageDays: number | null): string {
-  if (ageDays === null) return 'Wiek TLE nieznany';
+  if (ageDays === null) return 'Wiek danych nieznany';
   const rounded = Math.max(0, Math.floor(ageDays));
-  if (rounded === 0) return 'TLE sprzed < 1 dnia';
-  if (rounded === 1) return 'TLE sprzed 1 dnia';
-  return `TLE sprzed ${rounded} dni`;
+  if (rounded === 0) return 'Orbity sprzed < 1 dnia';
+  if (rounded === 1) return 'Orbity sprzed 1 dnia';
+  return `Orbity sprzed ${rounded} dni`;
 }
 
 function formatObjectCount(count: number): string {
@@ -49,13 +49,13 @@ function formatObjectCount(count: number): string {
 }
 
 /** Oldest elements among the filtered objects. "All" goes by the two stations people look for. */
-function getOldestTleAgeDays(tles: TleRecord[], filter: StationFilter, now: Date): number | null {
+function getOldestTleAgeDays(orbits: OrbitRecord[], filter: StationFilter, now: Date): number | null {
   const relevant =
     filter === 'all'
-      ? tles.filter((tle) => !matchesStationFilter(getNoradId(tle.line1), 'other'))
-      : tles;
+      ? orbits.filter((orbit) => !matchesStationFilter(recordNoradId(orbit), 'other'))
+      : orbits;
   const ages = relevant
-    .map((tle) => getTleAgeDays(tle.line1, now))
+    .map((orbit) => recordAgeDays(orbit, now))
     .filter((age) => age !== null);
   return ages.length > 0 ? Math.max(...ages) : null;
 }
@@ -86,38 +86,38 @@ export function SatellitesTool() {
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
-  const { data: tles, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery(
-    stationTlesQuery,
+  const { data: orbits, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery(
+    stationOrbitsQuery,
   );
   const { result, error: passesError } = useStationPassesWorker(
-    tles,
+    orbits,
     location.lat,
     location.lon,
     minuteMs,
   );
 
-  const filteredTles = useMemo(() => {
-    if (!tles || !result) return [];
-    return tles.filter((tle) => {
-      const noradId = getNoradId(tle.line1);
+  const filteredOrbits = useMemo(() => {
+    if (!orbits || !result) return [];
+    return orbits.filter((orbit) => {
+      const noradId = recordNoradId(orbit);
       return result.noradIds.includes(noradId) && matchesStationFilter(noradId, filter);
     });
-  }, [tles, result, filter]);
+  }, [orbits, result, filter]);
   const passes = useMemo(
     () => result?.passes.filter((pass) => matchesStationFilter(pass.noradId, filter)) ?? [],
     [result, filter],
   );
 
   const tleAgeDays = useMemo(
-    () => getOldestTleAgeDays(filteredTles, filter, now),
-    [filteredTles, filter, now],
+    () => getOldestTleAgeDays(filteredOrbits, filter, now),
+    [filteredOrbits, filter, now],
   );
   const isTleStale = tleAgeDays !== null && tleAgeDays > 7;
 
   const tiangongMaxElevationDeg = useMemo(() => {
-    const tle = tles && findStation(tles, TIANGONG_NORAD_ID);
-    return tle ? maxPossibleElevationDeg(tle, location.lat) : null;
-  }, [tles, location.lat]);
+    const orbit = orbits && findStation(orbits, TIANGONG_NORAD_ID);
+    return orbit ? maxPossibleElevationDeg(orbit, location.lat) : null;
+  }, [orbits, location.lat]);
 
   const selectFilter = (next: StationFilter) => {
     setSearchParams(
@@ -131,11 +131,11 @@ export function SatellitesTool() {
     );
   };
 
-  if (!tles && !isOnline) {
-    return <OfflineEmptyState title="Brak zapisanych elementów TLE" />;
+  if (!orbits && !isOnline) {
+    return <OfflineEmptyState title="Brak zapisanych orbit" />;
   }
 
-  if ((isLoading && !tles) || (tles && !result && !passesError)) {
+  if ((isLoading && !orbits) || (orbits && !result && !passesError)) {
     return (
       <div className="space-y-3">
         <Skeleton className="h-32 w-full rounded-[28px]" />
@@ -146,13 +146,13 @@ export function SatellitesTool() {
     );
   }
 
-  if (!tles) {
+  if (!orbits) {
     return (
       <ErrorState
         message={
           isError && error instanceof Error
             ? error.message
-            : 'Nie udało się pobrać elementów TLE z CelesTrak.'
+            : 'Nie udało się pobrać orbit z CelesTrak.'
         }
         onRetry={() => refetch()}
       />
@@ -185,7 +185,7 @@ export function SatellitesTool() {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            aria-label="Odśwież TLE"
+            aria-label="Odśwież orbity"
             className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--g-surface-container-high)] text-[var(--g-on-surface)] hover:bg-[var(--g-surface-container-highest)]"
           >
             <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
@@ -203,19 +203,19 @@ export function SatellitesTool() {
           </Card>
           <Card variant="small" tone="high" className="p-3">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--g-on-surface-variant)]">
-              {filteredTles.length === 1 ? 'Obiekt TLE' : 'Obiekty TLE'}
+              {filteredOrbits.length === 1 ? 'Obiekt' : 'Obiekty'}
             </p>
             <p className="font-mono-tabular mt-1 truncate text-[15px] font-bold text-[var(--g-on-surface)]">
-              {filteredTles.length === 1
-                ? filteredTles[0].name
-                : formatObjectCount(filteredTles.length)}
+              {filteredOrbits.length === 1
+                ? filteredOrbits[0].name
+                : formatObjectCount(filteredOrbits.length)}
             </p>
             <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--g-on-surface-variant)]">
               {formatTleAge(tleAgeDays)}
             </p>
             <DataAgeBadge
               dataUpdatedAt={dataUpdatedAt}
-              staleTimeMs={QUERY_STALE_TIMES.tle}
+              staleTimeMs={QUERY_STALE_TIMES.orbits}
               prefix="dane z"
               className="mt-1.5"
             />
@@ -229,7 +229,7 @@ export function SatellitesTool() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              Dane orbitalne TLE mają ponad 7 dni ({Math.floor(tleAgeDays)} dni) — godziny
+              Dane orbitalne mają ponad 7 dni ({Math.floor(tleAgeDays)} dni) — godziny
               przelotów mogą być mniej dokładne. Spróbuj odświeżyć dane.
             </p>
           </div>
@@ -267,12 +267,12 @@ export function SatellitesTool() {
       {passes.length === 0 ? (
         <Card variant="card" className="p-6 text-center">
           <p className="text-[15px] font-semibold text-[var(--g-on-surface)]">
-            {filteredTles.length === 0
+            {filteredOrbits.length === 0
               ? 'Brak danych orbitalnych dla tego filtra'
               : EMPTY_TITLES[filter]}
           </p>
           <p className="mt-1.5 text-[13px] text-[var(--g-on-surface-variant)]">
-            {filteredTles.length === 0
+            {filteredOrbits.length === 0
               ? 'Lista stacji CelesTrak nie zawiera teraz takiego obiektu.'
               : 'Przelot musi wznieść się co najmniej 10° nad horyzont i być oświetlony przez Słońce, które samo jest niżej niż 6° pod horyzontem.'}
           </p>

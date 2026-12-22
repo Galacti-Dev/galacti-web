@@ -13,8 +13,9 @@ import {
   Star,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AltitudeChart } from '../components/catalogs/AltitudeCharts';
+import { OpenNgcCredit } from '../components/catalogs/OpenNgcCredit';
 import { GlossaryLink } from '../components/knowledge/GlossaryLink';
 import { Card } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -25,6 +26,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useBestObservingNightWorker } from '../hooks/useEventsWorker';
 import { useFavorites } from '../hooks/useFavorites';
 import { useLocation } from '../hooks/useLocation';
+import { useNgcLookup } from '../hooks/useNgcCatalog';
 import { useNow } from '../hooks/useNow';
 import { computeDetailedCatalogItem } from '../lib/astro/catalog';
 import {
@@ -35,9 +37,11 @@ import {
   isWithinDarkness,
   matchesCatalogQuery,
 } from '../lib/astro/objectInfo';
+import { formatMagnitude, isNgcOnSkyMap, normalizeNgcId } from '../lib/astro/ngc';
 import { isObjectOnSkyMap } from '../lib/astro/skymap';
 import { computeAstronomicalNight } from '../lib/astro/twilight';
 import { formatDateShort, formatTime } from '../lib/format';
+import { titleWithId } from '../lib/text';
 import type { CatalogItem } from '../types';
 
 interface ObjectDescriptionEntry {
@@ -77,7 +81,8 @@ const COMPASS_PL: Record<string, string> = {
 };
 
 function catalogDisplayLabel(catalog: CatalogItem['catalog']): string {
-  return catalog === 'SolarSystem' ? 'Układ słoneczny' : catalog;
+  if (catalog === 'SolarSystem') return 'Układ słoneczny';
+  return catalog === 'NGC' ? 'NGC/IC' : catalog;
 }
 
 function ObjectNotFoundView({ rawId }: { rawId: string | undefined }) {
@@ -86,7 +91,7 @@ function ObjectNotFoundView({ rawId }: { rawId: string | undefined }) {
 
   useDocumentMeta({
     title: 'Nie znaleziono obiektu • Galacti',
-    description: 'Wskazany obiekt nie istnieje w katalogu Galacti. Wyszukaj obiekt Messiera, Caldwella lub z Układu Słonecznego.',
+    description: 'Wskazany obiekt nie istnieje w katalogu Galacti. Wyszukaj obiekt Messiera, Caldwella, NGC/IC lub z Układu Słonecznego.',
     jsonLd: null,
   });
 
@@ -112,8 +117,13 @@ function ObjectNotFoundView({ rawId }: { rawId: string | undefined }) {
           <span className="font-mono-tabular font-semibold text-[var(--g-on-surface)]">
             {rawId ?? '—'}
           </span>{' '}
-          nie występuje w katalogu 128 obiektów Galacti.
+          nie występuje w katalogu Galacti.
         </p>
+        {normalizeNgcId(rawId) && (
+          <p className="text-[13px] text-[var(--g-on-surface-variant)]">
+            Katalog NGC/IC obejmuje obiekty do 12 mag oraz duże mgławice bez podanej jasności.
+          </p>
+        )}
 
         <div className="relative text-left">
           <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--g-on-surface-variant)]" />
@@ -166,6 +176,28 @@ function ObjectNotFoundView({ rawId }: { rawId: string | undefined }) {
   );
 }
 
+function NgcStatusView({ failed }: { failed: boolean }) {
+  if (failed) {
+    return (
+      <Card variant="hero" role="alert" className="mx-auto max-w-xl p-6 text-center sm:p-8">
+        <h1 className="text-[20px] font-bold text-[var(--g-on-surface)]">
+          Nie udało się wczytać katalogu NGC/IC
+        </h1>
+        <p className="mt-2 text-[14px] text-[var(--g-on-surface-variant)]">
+          Odśwież stronę, żeby spróbować ponownie.
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <Skeleton className="h-9 w-48 rounded-full" />
+      <Skeleton className="h-[290px] w-full rounded-[28px]" />
+      <Skeleton className="h-[320px] w-full rounded-[24px]" />
+    </div>
+  );
+}
+
 export function ObjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -175,7 +207,10 @@ export function ObjectDetailPage() {
   const [cursorMs, setCursorMs] = useState<number | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
-  const item = useMemo(() => findCatalogItemById(catalogItems, id), [id]);
+  const catalogItem = useMemo(() => findCatalogItemById(catalogItems, id), [id]);
+  const ngcLookup = useNgcLookup(catalogItem ? null : normalizeNgcId(id));
+  const ngc = ngcLookup.status === 'found' ? ngcLookup : null;
+  const item = catalogItem ?? ngc?.item;
 
   const timeZone = location.timezone ?? 'Europe/Warsaw';
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
@@ -205,16 +240,20 @@ export function ObjectDetailPage() {
   );
 
   const desc = item ? descriptionsMap[item.id] : undefined;
-  const aliases = item ? aliasesMap[item.id] ?? [] : [];
-  const { prev, next } = useMemo(
-    () => (item ? getCatalogNeighbors(catalogItems, item) : { prev: null, next: null }),
-    [item],
-  );
+  const aliases = ngc?.aliases ?? (item ? aliasesMap[item.id] ?? [] : []);
+  const { prev, next } = useMemo(() => {
+    if (ngc) return { prev: ngc.prev, next: ngc.next };
+    return item ? getCatalogNeighbors(catalogItems, item) : { prev: null, next: null };
+  }, [item, ngc]);
 
   const metaTitle = item
-    ? `${item.id} ${item.name} • Galacti`
-    : 'Nie znaleziono obiektu • Galacti';
-  const metaDescription = item && desc ? desc.description : undefined;
+    ? `${titleWithId(item)} • Galacti`
+    : ngcLookup.status === 'loading'
+      ? `${id} • Galacti`
+      : 'Nie znaleziono obiektu • Galacti';
+  const metaDescription =
+    desc?.description ??
+    (item ? `${item.id} • ${item.objectType} • ${item.constellation}` : undefined);
   const jsonLd = useMemo(() => {
     if (!item || !desc) return null;
     return {
@@ -232,6 +271,12 @@ export function ObjectDetailPage() {
     jsonLd,
   });
 
+  if (ngcLookup.status === 'redirect') {
+    return <Navigate to={`/katalogi/${encodeURIComponent(ngcLookup.to)}`} replace />;
+  }
+  if (ngcLookup.status === 'loading' || ngcLookup.status === 'error') {
+    return <NgcStatusView failed={ngcLookup.status === 'error'} />;
+  }
   if (!item || !detailed) {
     return <ObjectNotFoundView rawId={id} />;
   }
@@ -255,7 +300,9 @@ export function ObjectDetailPage() {
   const moonCompare = formatRelativeToMoonSize(item.angularMajorArcmin);
 
   const sizeText =
-    item.angularMajorArcmin === item.angularMinorArcmin
+    item.angularMajorArcmin === 0
+      ? 'brak danych'
+      : item.angularMajorArcmin === item.angularMinorArcmin
       ? `${item.angularMajorArcmin.toFixed(1).replace('.', ',')}′`
       : `${item.angularMajorArcmin.toFixed(1).replace('.', ',')}′ × ${item.angularMinorArcmin.toFixed(1).replace('.', ',')}′`;
 
@@ -276,7 +323,7 @@ export function ObjectDetailPage() {
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}/katalogi/${encodeURIComponent(item.id)}`;
-    const shareTitle = `${item.id} — ${item.name}`;
+    const shareTitle = titleWithId(item, ' — ');
     try {
       if (navigator.share) {
         await navigator.share({
@@ -445,7 +492,7 @@ export function ObjectDetailPage() {
               <GlossaryLink id="magnitudo" term="Magnitudo" />
             </p>
             <p className="font-mono-tabular mt-1 text-[19px] font-bold text-[var(--g-on-surface)]">
-              {equatorial.magnitude.toFixed(1)} mag
+              {formatMagnitude(equatorial.magnitude, item.magnitudeBand)}
             </p>
           </div>
 
@@ -685,13 +732,16 @@ export function ObjectDetailPage() {
       {/* Actions */}
       <Card variant="card" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to={`/narzedzia?tool=planner&object=${encodeURIComponent(item.id)}`}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--g-primary)] px-4 py-2.5 text-[13px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90"
-          >
-            <CalendarClock className="h-4 w-4" />
-            Pokaż w planerze sesji
-          </Link>
+          {/* The planner picks targets from catalog.json only */}
+          {!ngc && (
+            <Link
+              to={`/narzedzia?tool=planner&object=${encodeURIComponent(item.id)}`}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--g-primary)] px-4 py-2.5 text-[13px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90"
+            >
+              <CalendarClock className="h-4 w-4" />
+              Pokaż w planerze sesji
+            </Link>
+          )}
 
           <Link
             to={`/narzedzia?tool=altitude&object=${encodeURIComponent(item.id)}`}
@@ -701,7 +751,7 @@ export function ObjectDetailPage() {
             Wykres wysokości
           </Link>
 
-          {isObjectOnSkyMap(item.id) && (
+          {(isObjectOnSkyMap(item.id) || isNgcOnSkyMap(item)) && (
             <Link
               to={`/narzedzia?tool=skymap&select=${encodeURIComponent(item.id)}`}
               className="inline-flex items-center gap-2 rounded-full bg-[var(--g-surface-container-high)] px-4 py-2.5 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
@@ -735,6 +785,8 @@ export function ObjectDetailPage() {
           </p>
         )}
       </Card>
+
+      {ngc && <OpenNgcCredit />}
     </div>
   );
 }

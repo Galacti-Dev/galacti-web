@@ -9,6 +9,17 @@ import {
   type BestObservingNight,
 } from '../lib/astro/objectInfo';
 import {
+  decodeNgcCatalog,
+  lookupNgc,
+  ngcForSkyMap,
+  queryNgc,
+  type NgcCatalog,
+  type NgcFilters,
+  type NgcLookup,
+  type NgcQueryResult,
+  type RawNgcPayload,
+} from '../lib/astro/ngc';
+import {
   predictIssPasses,
   selectBestIssPass,
   type SatellitePass,
@@ -77,7 +88,18 @@ export type AstroWorkerRequest =
       lat: number;
       lon: number;
       nowMs: number;
-    };
+    }
+  | {
+      id: number;
+      type: 'ngcQuery';
+      filters: NgcFilters;
+      nowMs: number;
+      lat: number;
+      lon: number;
+      limit: number;
+    }
+  | { id: number; type: 'ngcLookup'; ngcId: string }
+  | { id: number; type: 'ngcSkyMap' };
 
 export type AstroWorkerResponse =
   | { id: number; ok: true; type: 'calendar'; events: SerializedAstroEvent[] }
@@ -85,11 +107,68 @@ export type AstroWorkerResponse =
   | { id: number; ok: true; type: 'issPass'; pass: SerializedSatellitePass | null }
   | { id: number; ok: true; type: 'bestObservingNight'; best: SerializedBestObservingNight }
   | { id: number; ok: true; type: 'aurora'; outlook: AuroraOutlook }
+  | { id: number; ok: true; type: 'ngcQuery'; result: NgcQueryResult }
+  | { id: number; ok: true; type: 'ngcLookup'; lookup: NgcLookup }
+  | { id: number; ok: true; type: 'ngcSkyMap'; items: CatalogItem[] }
   | { id: number; ok: false; error: string };
 
-self.addEventListener('message', (event: MessageEvent<AstroWorkerRequest>) => {
+let ngcCatalog: Promise<NgcCatalog> | null = null;
+
+/** The dataset has its own chunk, fetched on the first NGC/IC request. */
+function loadNgcCatalog(): Promise<NgcCatalog> {
+  ngcCatalog ??= import('../data/ngc-ic.json').then(
+    (mod) => decodeNgcCatalog(mod.default as unknown as RawNgcPayload),
+    (err: unknown) => {
+      ngcCatalog = null;
+      throw err;
+    },
+  );
+  return ngcCatalog;
+}
+
+self.addEventListener('message', async (event: MessageEvent<AstroWorkerRequest>) => {
   const req = event.data;
   try {
+    if (req.type === 'ngcQuery') {
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'ngcQuery',
+        result: queryNgc(
+          await loadNgcCatalog(),
+          req.filters,
+          new Date(req.nowMs),
+          req.lat,
+          req.lon,
+          req.limit,
+        ),
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'ngcLookup') {
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'ngcLookup',
+        lookup: lookupNgc(await loadNgcCatalog(), req.ngcId),
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'ngcSkyMap') {
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'ngcSkyMap',
+        items: ngcForSkyMap(await loadNgcCatalog()),
+      };
+      self.postMessage(response);
+      return;
+    }
+
     if (req.type === 'calendar') {
       const startDate = new Date(req.startIso);
       const computed = computeAstronomicalCalendar(

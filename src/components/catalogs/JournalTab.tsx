@@ -3,7 +3,13 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import catalogRaw from '../../data/catalog.json';
 import { useJournal } from '../../hooks/useJournal';
 import { useLocation } from '../../hooks/useLocation';
-import { JournalImportError, describeJournalMerge } from '../../lib/journal';
+import {
+  JournalImportError,
+  describeJournalMerge,
+  journalObjectOptions,
+  resolveJournalObject,
+  type JournalObject,
+} from '../../lib/journal';
 import type { CatalogItem, JournalEntry } from '../../types';
 import { Card } from '../ui/Card';
 import { FilterChip } from '../ui/FilterChip';
@@ -12,7 +18,7 @@ import { Modal } from '../ui/Modal';
 const catalogItems = catalogRaw as CatalogItem[];
 
 interface JournalTabProps {
-  prefillObject?: { id: string; name: string } | null;
+  prefillObject?: JournalObject | null;
   onClearPrefill?: () => void;
 }
 
@@ -38,6 +44,8 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
   const [editing, setEditing] = useState<JournalEntry | null>(null);
 
   const [objectId, setObjectId] = useState('M31');
+  /** Object the form was opened with; keeps its name even when it is not in `catalog.json`. */
+  const [originalObject, setOriginalObject] = useState<JournalObject | null>(null);
   const [observedAt, setObservedAt] = useState(() =>
     toLocalDatetimeInput(new Date().toISOString()),
   );
@@ -47,9 +55,10 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
   const [rating, setRating] = useState(4);
   const [notes, setNotes] = useState('');
 
-  const openNewModal = (objId = 'M31') => {
+  const openNewModal = (object: JournalObject | null = null) => {
     setEditing(null);
-    setObjectId(objId);
+    setObjectId(object?.id ?? 'M31');
+    setOriginalObject(object);
     setObservedAt(toLocalDatetimeInput(new Date().toISOString()));
     setLocationName(location.name);
     setEquipment('');
@@ -61,7 +70,7 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
 
   useEffect(() => {
     if (prefillObject) {
-      openNewModal(prefillObject.id);
+      openNewModal(prefillObject);
       onClearPrefill?.();
     }
   }, [prefillObject, onClearPrefill]);
@@ -69,6 +78,7 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
   const openEditModal = (entry: JournalEntry) => {
     setEditing(entry);
     setObjectId(entry.objectId);
+    setOriginalObject({ id: entry.objectId, name: entry.objectName });
     setObservedAt(toLocalDatetimeInput(entry.observedAt));
     setLocationName(entry.locationName);
     setEquipment(entry.equipment);
@@ -80,11 +90,9 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const target = catalogItems.find((c) => c.id === objectId);
     const isoDate = observedAt ? new Date(observedAt).toISOString() : new Date().toISOString();
     const payload = {
-      objectId,
-      objectName: target?.name ?? objectId,
+      ...resolveJournalObject(catalogItems, objectId, originalObject),
       observedAt: isoDate,
       locationName: locationName.trim() || location.name,
       equipment: equipment.trim(),
@@ -319,9 +327,9 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
               onChange={(e) => setObjectId(e.target.value)}
               className="w-full rounded-[14px] border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)] px-3.5 py-2.5 text-[14px] text-[var(--g-on-surface)] outline-none focus:border-[var(--g-primary)]"
             >
-              {catalogItems.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.id} — {c.name} ({c.constellation})
+              {journalObjectOptions(catalogItems, originalObject).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
                 </option>
               ))}
             </select>

@@ -5,7 +5,9 @@ import {
   computeDetailedCatalogItem,
   type CatalogComputedItem,
 } from '../../lib/astro/catalog';
+import { formatMagnitude } from '../../lib/astro/ngc';
 import { formatTime } from '../../lib/format';
+import { titleWithId } from '../../lib/text';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
 import { AltitudeChart } from './AltitudeCharts';
@@ -69,7 +71,9 @@ export function ObjectDetailModal({
   } = detailed;
 
   const sizeText =
-    item.angularMajorArcmin === item.angularMinorArcmin
+    item.angularMajorArcmin === 0
+      ? 'brak danych'
+      : item.angularMajorArcmin === item.angularMinorArcmin
       ? `${item.angularMajorArcmin.toFixed(1)}′`
       : `${item.angularMajorArcmin.toFixed(1)}′ × ${item.angularMinorArcmin.toFixed(1)}′`;
 
@@ -86,13 +90,17 @@ export function ObjectDetailModal({
       : formatTime(setTime, timeZone);
 
   const catalogLabel =
-    item.catalog === 'SolarSystem' ? 'Układ słoneczny' : item.catalog;
+    item.catalog === 'SolarSystem'
+      ? 'Układ słoneczny'
+      : item.catalog === 'NGC'
+        ? 'NGC/IC'
+        : item.catalog;
 
   return (
     <Modal
       open={Boolean(entry)}
       onClose={onClose}
-      title={`${item.id} • ${item.name}`}
+      title={titleWithId(item, ' • ')}
       subtitle={`${item.objectType} • ${item.constellation}`}
       maxWidthClass="max-w-xl"
     >
@@ -108,7 +116,9 @@ export function ObjectDetailModal({
           <Card variant="small" tone="default" className="p-3">
             <p className="text-[11px] text-[var(--g-on-surface-variant)]">Magnitudo</p>
             <p className="font-mono-tabular mt-1 text-[18px] font-bold text-[var(--g-on-surface)]">
-              {equatorial.magnitude.toFixed(1)}
+              {item.magnitudeBand
+                ? formatMagnitude(equatorial.magnitude, item.magnitudeBand)
+                : equatorial.magnitude.toFixed(1)}
             </p>
           </Card>
           <Card variant="small" tone="default" className="p-3">

@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import { memo } from 'react';
 import type { CatalogComputedItem } from '../../lib/astro/catalog';
+import { formatMagnitude } from '../../lib/astro/ngc';
 import { Card } from '../ui/Card';
 import { AltitudeSparkline } from './AltitudeCharts';
 
@@ -31,7 +32,15 @@ export const CatalogRow = memo(function CatalogRow({
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left sm:gap-3.5"
       >
         <div className="font-mono-tabular flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[var(--g-surface-container-high)] text-[12.5px] font-semibold text-[var(--g-on-surface)] sm:w-14 sm:text-[14px]">
-          {item.id}
+          {item.catalog === 'NGC' ? (
+            <span className="text-center text-[11.5px] leading-tight sm:text-[12.5px]">
+              {item.id.replace(/\d.*/, '')}
+              <br />
+              {item.id.replace(/^\D+/, '')}
+            </span>
+          ) : (
+            item.id
+          )}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -44,8 +53,11 @@ export const CatalogRow = memo(function CatalogRow({
         </div>
 
         <div className="flex w-[108px] shrink-0 flex-col items-end gap-1 sm:w-[120px]">
-          <p className="font-mono-tabular whitespace-nowrap text-[10.5px] font-medium text-[var(--g-on-surface)] sm:text-[12px]">
-            {equatorial.magnitude.toFixed(1)} mag • {altRounded}° {horizontal.compass}
+          <p className="font-mono-tabular whitespace-nowrap text-right text-[10.5px] font-medium text-[var(--g-on-surface)] sm:text-[12px]">
+            {formatMagnitude(equatorial.magnitude, item.magnitudeBand)}
+            {/* Longer magnitude texts take the position to a second line */}
+            {item.magnitudeBand ? <br /> : ' • '}
+            {altRounded}° {horizontal.compass}
           </p>
           <AltitudeSparkline curve={curve} width={76} height={24} />
         </div>

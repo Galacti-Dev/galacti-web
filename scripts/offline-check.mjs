@@ -30,10 +30,14 @@ const ROUTES = [
   '/kalendarz',
   '/katalogi',
   '/katalogi/M42',
+  '/katalogi?filter=NGC',
+  '/katalogi/NGC457',
+  '/katalogi/NGC224',
   '/narzedzia',
   '/narzedzia?tool=planner',
   '/narzedzia?tool=exposure',
   '/narzedzia?tool=altitude&object=M42',
+  '/narzedzia?tool=altitude&object=NGC457',
   '/narzedzia?tool=satellites',
   '/narzedzia?tool=skymap',
   '/narzedzia/mapa-nieba',
@@ -50,6 +54,14 @@ const ROUTES = [
   '/wiedza/pierwsze-zdjecie-nieba',
   '/wiedza/obserwacja-slonca',
 ];
+
+/** Routes that must show this text, not only a non-empty page */
+const EXPECTED_TEXT = {
+  '/katalogi?filter=NGC': 'Znalezione obiekty: 1666',
+  '/katalogi/NGC457': 'Owl Cluster (ang.)',
+  '/katalogi/NGC224': 'Galaktyka Andromedy',
+  '/narzedzia?tool=altitude&object=NGC457': 'Owl Cluster (ang.) • Kasjopeja',
+};
 
 async function main() {
   const browser = await chromium.launch();
@@ -95,6 +107,20 @@ async function main() {
       if (!text) {
         console.error(`  FAIL ${route} — pusta zawartość <main>`);
         failed++;
+      } else if (EXPECTED_TEXT[route]) {
+        // Data from the lazy NGC/IC chunk has to be there, not just the page shell
+        const found = await page
+          .locator('main')
+          .getByText(EXPECTED_TEXT[route])
+          .first()
+          .waitFor({ timeout: 6000 })
+          .then(() => true, () => false);
+        if (found) {
+          console.log(`  OK   ${route} (offline banner: ${hasOfflineBanner ? 'yes' : 'no'}, „${EXPECTED_TEXT[route]}”)`);
+        } else {
+          console.error(`  FAIL ${route} — brak tekstu „${EXPECTED_TEXT[route]}”`);
+          failed++;
+        }
       } else if (route.includes('skymap') || route.includes('mapa-nieba')) {
         await page
           .waitForFunction(

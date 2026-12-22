@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:stars": "node scripts/build-stars.mjs"
+    "build:stars": "node scripts/build-stars.mjs",
+    "build:ngc": "node scripts/build-ngc.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",

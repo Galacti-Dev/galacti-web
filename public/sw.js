@@ -5,6 +5,8 @@ const PRECACHE_URLS = /*__GALACTI_PRECACHE_URLS__*/ [];
 const STATIC_CACHE = `galacti-static-${BUILD_HASH}`;
 const API_CACHE = 'galacti-api-v1';
 const IMG_CACHE = 'galacti-img-v1';
+/** Pictures of articles saved for later. Only the page writes and deletes them (savedArticles.ts). */
+const SAVED_IMG_CACHE = 'galacti-saved-img-v1';
 const IMG_META_KEY = '/__galacti_img_meta__';
 const API_META_KEY = '/__galacti_api_meta__';
 
@@ -23,7 +25,10 @@ function hasSecretParam(url) {
 
 function isApiRequest(url) {
   const href = url.href.toLowerCase();
-  if (url.origin === self.location.origin && url.pathname.startsWith('/api/proxy')) {
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/api/proxy') || url.pathname === '/api/nasa-article')
+  ) {
     return true;
   }
   return (
@@ -232,6 +237,9 @@ async function handleApiNetworkFirst(request) {
 }
 
 async function handleImageStaleWhileRevalidate(request) {
+  const saved = await (await caches.open(SAVED_IMG_CACHE)).match(request.url, { ignoreVary: true });
+  if (saved) return saved;
+
   const cache = await caches.open(IMG_CACHE);
   const cached = await cache.match(request);
 
@@ -342,6 +350,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (isImageRequest(request, url)) {
+    // Saving an article needs a readable copy, and the cache may hold an opaque one
+    if (request.mode === 'cors' && url.origin !== self.location.origin) return;
     event.respondWith(handleImageStaleWhileRevalidate(request));
   }
 });

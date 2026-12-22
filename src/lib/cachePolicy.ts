@@ -85,6 +85,7 @@ export function getCacheMaxAgeMs(url: string): number {
   }
   if (
     lower.includes('spaceflightnewsapi') ||
+    lower.includes('/api/nasa-article') ||
     lower.includes('ll2') ||
     lower.includes('thespacedevs') ||
     lower.includes('apod')

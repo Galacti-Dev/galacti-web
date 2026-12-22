@@ -96,3 +96,21 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - **Source:** public ISS trajectory data, file created 2026-12-18, https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt
 - **In repository:** four positions in `tests/fixtures/orbit-reference-2026-12-22.json`
 - **License:** NASA material is generally not subject to copyright in the United States. No endorsement by NASA is implied.
+
+---
+
+## NASA (text and pictures of news articles)
+
+- **Source:** RSS feeds of single articles on https://www.nasa.gov/ and https://science.nasa.gov/, read while the app is running by `api/nasa-article.ts`
+- **Guidelines:** https://www.nasa.gov/nasa-brand-center/images-and-media/. NASA content is generally not subject to copyright in the United States. Material of other authors is, so the function leaves out articles by authors outside NASA, JPL, NIAC and APOD articles, articles with a rights notice, and pictures credited to anyone else.
+- **Use:** the source and a link to the original are shown with every article. The NASA logo is not used. Galacti is not affiliated with NASA and no endorsement is implied.
+- **In repository:** `tests/fixtures/nasa-article-2026-12-21.xml`, one NASA press release, used only by tests.
+
+---
+
+## htmlparser2
+
+- **Author:** Felix Böhm and contributors
+- **Source:** https://github.com/fb55/htmlparser2
+- **License:** MIT. Its dependencies `domhandler`, `domutils`, `domelementtype`, `entities` are BSD-2-Clause and `dom-serializer` is MIT.
+- **Use:** only on the server, in `api/nasa-article.ts`.

@@ -1,24 +1,44 @@
 import { useQuery } from '@tanstack/react-query';
-import { ImageOff } from 'lucide-react';
-import { useState } from 'react';
+import { Bookmark } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useListPosition } from '../../hooks/useListPosition';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { formatRelativeHoursAgo } from '../../lib/format';
+import { useSavedArticles } from '../../hooks/useSavedArticles';
 import { QUERY_STALE_TIMES, spaceflightNewsQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
 import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
+import { NewsCard } from './NewsCard';
+
+function SavedLink() {
+  const count = useSavedArticles()?.size ?? 0;
+  return (
+    <Link
+      to="/kosmos/aktualnosci/zapisane"
+      className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--g-surface-container)] px-4 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-high)]"
+    >
+      <Bookmark className="h-4 w-4" aria-hidden="true" />
+      Zapisane{count > 0 && ` (${count})`}
+    </Link>
+  );
+}
 
 export function NewsTab() {
-  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
   const isOnline = useOnlineStatus();
   const { data: articles, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery(
     spaceflightNewsQuery,
   );
+  const rememberPosition = useListPosition(Boolean(articles));
 
   if (!articles && !isOnline) {
-    return <OfflineEmptyState title="Brak zapisanych aktualności" />;
+    return (
+      <div className="space-y-3">
+        <SavedLink />
+        <OfflineEmptyState title="Brak pobranych aktualności" />
+      </div>
+    );
   }
 
   if (isLoading && !articles) {
@@ -54,64 +74,14 @@ export function NewsTab() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-end empty:hidden">
-        <DataAgeBadge
-          dataUpdatedAt={dataUpdatedAt}
-          staleTimeMs={QUERY_STALE_TIMES.news}
-        />
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        <SavedLink />
+        <DataAgeBadge dataUpdatedAt={dataUpdatedAt} staleTimeMs={QUERY_STALE_TIMES.news} />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        {articles.map((article) => {
-        const showImage = article.imageUrl && !failedImages[article.id];
-        return (
-          <a
-            key={article.id}
-            href={article.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group block"
-          >
-            <Card
-              variant="card"
-              className="flex h-full flex-col overflow-hidden transition-colors hover:bg-[var(--g-surface-container-high)]"
-            >
-              {showImage ? (
-                <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--g-surface-container-high)]">
-                  <img
-                    src={article.imageUrl!}
-                    alt={article.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({ ...prev, [article.id]: true }))
-                    }
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                </div>
-              ) : (
-                <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 bg-[var(--g-surface-container-high)] text-[13px] text-[var(--g-on-surface-variant)]">
-                  <ImageOff className="h-5 w-5 opacity-60" />
-                  <span>Zdjęcie niedostępne</span>
-                </div>
-              )}
-
-            <div className="flex flex-1 flex-col p-5">
-              <p className="font-mono-tabular text-[12px] text-[var(--g-on-surface-variant)]">
-                {article.newsSite} • {formatRelativeHoursAgo(article.publishedAt)}
-              </p>
-              <h2 className="mt-2 text-[19px] font-bold leading-snug tracking-[-0.02em] text-[var(--g-on-surface)] sm:text-[20px]">
-                {article.title}
-              </h2>
-              {article.summary && (
-                <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-[var(--g-on-surface-variant)]">
-                  {article.summary}
-                </p>
-              )}
-            </div>
-          </Card>
-        </a>
-        );
-      })}
+        {articles.map((article) => (
+          <NewsCard key={article.id} article={article} onOpen={rememberPosition} />
+        ))}
       </div>
     </div>
   );

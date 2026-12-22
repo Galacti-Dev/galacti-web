@@ -10,6 +10,12 @@ const TodayPage = lazy(() =>
 const SpacePage = lazy(() =>
   import('../pages/SpacePage').then((m) => ({ default: m.SpacePage })),
 );
+const ArticlePage = lazy(() =>
+  import('../pages/ArticlePage').then((m) => ({ default: m.ArticlePage })),
+);
+const SavedArticlesPage = lazy(() =>
+  import('../pages/SavedArticlesPage').then((m) => ({ default: m.SavedArticlesPage })),
+);
 const ToolsPage = lazy(() =>
   import('../pages/ToolsPage').then((m) => ({ default: m.ToolsPage })),
 );
@@ -37,8 +43,8 @@ function RouteTitleUpdater() {
 
   useEffect(() => {
     const params = new URLSearchParams(search);
-    // Object pages and the knowledge base set their own title and meta
-    if (/^\/katalogi\/[^/]+/.test(pathname) || /^\/wiedza(\/|$)/.test(pathname)) {
+    // Object pages, articles and the knowledge base set their own title and meta
+    if (/^\/(?:katalogi|kosmos\/aktualnosci)\/[^/]+|^\/wiedza(\/|$)/.test(pathname)) {
       return;
     }
 
@@ -107,6 +113,8 @@ export function AppRouter() {
         <Routes>
           <Route path="/" element={<TodayPage />} />
           <Route path="/kosmos" element={<Navigate to="/kosmos/aktualnosci" replace />} />
+          <Route path="/kosmos/aktualnosci/zapisane" element={<SavedArticlesPage />} />
+          <Route path="/kosmos/aktualnosci/:id" element={<ArticlePage />} />
           <Route path="/kosmos/:tab" element={<SpacePage />} />
           <Route path="/kalendarz" element={<Navigate to="/kosmos/kalendarz" replace />} />
           <Route path="/narzedzia" element={<ToolsPage />} />

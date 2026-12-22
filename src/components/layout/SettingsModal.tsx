@@ -67,6 +67,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       }
     });
     await clearPersistedQueryCache();
+    const { clearSavedArticles } = await import('../../lib/savedArticles');
+    await clearSavedArticles();
     setStatusMsg('Wyczyszczono dane lokalne. Odśwież stronę, aby przywrócić domyślne.');
   };
 

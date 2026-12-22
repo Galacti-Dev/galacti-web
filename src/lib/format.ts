@@ -38,6 +38,21 @@ export function formatDateShort(date: Date | null | undefined, timeZone = 'Europ
   }
 }
 
+/** `21.12.2026, 22:27`, or an empty string when there is no valid date */
+export function formatDateTime(isoDate: string, timeZone = 'Europe/Warsaw'): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('pl-PL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone,
+  }).format(date);
+}
+
 export function formatDuration(totalMinutes: number): string {
   if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return '0h 00m';
   const rounded = Math.round(totalMinutes);

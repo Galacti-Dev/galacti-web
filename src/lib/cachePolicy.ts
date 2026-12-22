@@ -15,6 +15,8 @@ export const PERSISTED_QUERY_ROOT_KEYS = [
   'nasa-apod',
   'll2-launches',
   'noaa-kp',
+  'noaa-kp-forecast',
+  'noaa-solar-wind',
   'open-meteo-seeing',
   'open-meteo-hourly-7d',
   'celestrak-tle',

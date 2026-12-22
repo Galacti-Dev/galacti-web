@@ -18,6 +18,18 @@
       "destination": "/api/proxy?service=ll2"
     },
     {
+      "source": "/api/proxy/noaa/products/noaa-planetary-k-index-forecast.json",
+      "destination": "/api/proxy?service=noaa-kp-forecast"
+    },
+    {
+      "source": "/api/proxy/noaa/products/summary/solar-wind-speed.json",
+      "destination": "/api/proxy?service=noaa-wind-speed"
+    },
+    {
+      "source": "/api/proxy/noaa/products/summary/solar-wind-mag-field.json",
+      "destination": "/api/proxy?service=noaa-wind-mag"
+    },
+    {
       "source": "/api/proxy/noaa/(.*)",
       "destination": "/api/proxy?service=noaa"
     },

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AstronomicalNightCard } from '../components/today/AstronomicalNightCard';
+import { AuroraAlertCard } from '../components/today/AuroraAlertCard';
 import { BestNightCard } from '../components/today/BestNightCard';
 import { IssBanner } from '../components/today/IssBanner';
 import { KpIndexCard } from '../components/today/KpIndexCard';
@@ -33,6 +34,8 @@ export function TodayPage() {
   return (
     <div className="space-y-4">
       <IssBanner />
+
+      <AuroraAlertCard />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <AstronomicalNightCard info={nightInfo} now={now} timeZone={timeZone} />

@@ -1,6 +1,8 @@
 import { get, set } from 'idb-keyval';
 import { useEffect, useState } from 'react';
+import type { KpForecastSlot } from '../lib/api/noaaAurora';
 import type { HourlyForecast7d } from '../lib/api/openMeteo';
+import type { AuroraOutlook, CloudPoint } from '../lib/astro/aurora';
 import type { NightSummary } from '../lib/astro/bestNight';
 import type { AstroEvent } from '../lib/astro/events';
 import type { BestObservingNight } from '../lib/astro/objectInfo';
@@ -60,7 +62,8 @@ function callAstroWorker(
     | Omit<Extract<AstroWorkerRequest, { type: 'calendar' }>, 'id'>
     | Omit<Extract<AstroWorkerRequest, { type: 'bestNight' }>, 'id'>
     | Omit<Extract<AstroWorkerRequest, { type: 'issPass' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'bestObservingNight' }>, 'id'>,
+    | Omit<Extract<AstroWorkerRequest, { type: 'bestObservingNight' }>, 'id'>
+    | Omit<Extract<AstroWorkerRequest, { type: 'aurora' }>, 'id'>,
 ): Promise<AstroWorkerResponse> {
   const worker = getAstroWorker();
   if (!worker) {
@@ -223,6 +226,51 @@ export function useBestNightWorker(
   }, [forecast, lat, lon, nowMs]);
 
   return { nights, loading };
+}
+
+/**
+ * Assesses the aurora chance for each night of the Kp forecast off the main thread.
+ * Pass `slots` as undefined to skip the work. The previous result stays until the next arrives.
+ */
+export function useAuroraWorker(
+  slots: KpForecastSlot[] | undefined,
+  points: HourlyForecast7d['points'] | undefined,
+  lat: number,
+  lon: number,
+  nowMs: number,
+): { outlook: AuroraOutlook | null; error: string | null } {
+  const [outlook, setOutlook] = useState<AuroraOutlook | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!slots) {
+      setOutlook(null);
+      return;
+    }
+
+    let cancelled = false;
+    const clouds: CloudPoint[] | undefined = points?.map((p) => ({
+      timeIso: p.timeIso,
+      cloudCoverPct: p.cloudCoverPct,
+    }));
+    callAstroWorker({ type: 'aurora', slots, clouds, lat, lon, nowMs })
+      .then((res) => {
+        if (cancelled || !res.ok || res.type !== 'aurora') return;
+        setOutlook(res.outlook);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Nie udało się obliczyć szansy na zorzę.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slots, points, lat, lon, nowMs]);
+
+  return { outlook, error };
 }
 
 /**

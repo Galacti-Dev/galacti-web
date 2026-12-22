@@ -47,3 +47,16 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+---
+
+## NOAA Space Weather Prediction Center (Kp index, Kp forecast, solar wind)
+
+- **Source:** https://services.swpc.noaa.gov/ (fetched at runtime; samples saved in `tests/fixtures/noaa-*.json`)
+- **Auroral oval and G-scale thresholds:** https://www.spaceweather.gov/content/tips-viewing-aurora, https://www.spaceweather.gov/noaa-scales-explanation
+- **License:** U.S. Government work. SWPC is part of the National Weather Service, whose web content is in the public domain unless noted otherwise (https://www.weather.gov/disclaimer). NOAA does not endorse this project.
+
+## NOAA National Centers for Environmental Information (geomagnetic pole, WMM2025)
+
+- **Source:** https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles
+- **License:** U.S. Government work, public domain.

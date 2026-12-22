@@ -18,12 +18,14 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - Karta *Noc astronomiczna* (zachód, północ, wschód, okno ciemności, czasy zmierzchów na desktopie, przycisk **Planuj** → `/narzedzia?tool=planner`).
    - Karta *Księżyca* (faza rysowana na SVG, % oświetlenia, wschód i zachód po wschodzie).
    - Karta *Seeing (szac.)* (Open-Meteo: zachmurzenie, wiatr, szacunkowa ocena).
-   - Karta *Indeks Kp* (NOAA SWPC, ścisły parser obu formatów JSON, 6 kropek).
+   - Karta *Indeks Kp* (NOAA SWPC, ścisły parser obu formatów JSON, 6 kropek), prowadzi do prognozy zorzy.
+   - Karta-alert o zorzy, widoczna tylko przy silnej burzy geomagnetycznej lub realnej szansie (zasady w sekcji [Prognoza zorzy](#prognoza-zorzy-kosmoszorza)).
    - Karta *Najbliższy start* (Launch Library 2, live odliczanie).
    - Na desktopie (≥ 1024 px): podgląd *Najnowsze aktualności* (3) i *Najbliższe starty* (3) współdzielący cache TanStack Query.
 2. **Kosmos (`/kosmos/:tab`)**:
    - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
    - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia przez Service Worker `showNotification`),
+   - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**:
    - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
@@ -126,7 +128,7 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 ### Co jest cache'owane i jak długo
 - **App shell i zasoby statyczne (`galacti-static-<hash>`)**: `index.html`, manifest, ikony PWA, czcionki self-hosted `.woff2` (`Plus Jakarta Sans` i `JetBrains Mono`, subsety `latin` + `latin-ext` dla polskich znaków) oraz wszystkie hashowane pliki `/assets/*` w tym Web Worker (`astroWorker-*.js`). Lista jest generowana automatycznie w `dist/sw.js` podczas `npm run build` (`hash=d566a88296`, `36` plików, `4` czcionki `.woff2`). Strategia **cache-first**, stare wersje są usuwane po aktywacji nowego Service Workera.
 - **Nawigacja SPA**: żądania `navigate` bez sieci zwracają z cache `/index.html`, dzięki czemu wszystkie trasy (`/`, `/kosmos/*`, `/kalendarz`, `/katalogi`, `/narzedzia/*`) działają offline.
-- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie.
+- **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `noaa-kp-forecast`, `noaa-solar-wind`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie.
 - **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. CelesTrak TLE do **7 dni** (z ostrzeżeniem o wieku TLE), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
 - **Obrazy (`galacti-img-v1`)**: **stale-while-revalidate**, limit **60 obrazów** i **30 dni** (automatyczne przycinanie; ostrożna obsługa odpowiedzi `opaque`).
 
@@ -144,7 +146,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 15 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 16 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -203,3 +205,53 @@ Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą
 | `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`) i otwiera dolny panel szczegółów. |
 
 Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Trasa `/narzedzia/mapa-nieba` przekierowuje na `/narzedzia?tool=skymap` z zachowaniem wszystkich parametrów.
+
+## Prognoza zorzy (`/kosmos/zorza`)
+
+Odpowiada na pytanie, czy w ciągu najbliższych 3 dni jest szansa na zorzę w wybranej lokalizacji. Ocena to czyste funkcje (`src/lib/astro/aurora.ts`, noce w `auroraNights.ts` liczone w Web Workerze), działające lokalnie z zapisanej prognozy, więc działa też offline (z widocznym wiekiem danych). Nie ma powiadomień.
+
+### Źródła danych
+Formaty sprawdzone na prawdziwych odpowiedziach z 22.12.2026, próbki są w `tests/fixtures/`. Parser (`src/lib/api/noaaAurora.ts`) jest ścisły: nieznany format to błąd, nigdy zero.
+
+| Dane | Plik NOAA SWPC (przez `/api/proxy/noaa/...`) |
+| :--- | :--- |
+| Prognoza Kp co 3 h | `products/noaa-planetary-k-index-forecast.json` |
+| Ostatnie zmierzone Kp | `products/noaa-planetary-k-index.json` |
+| Prędkość wiatru słonecznego | `products/summary/solar-wind-speed.json` |
+| Bz | `products/summary/solar-wind-mag-field.json` |
+
+Zachmurzenie pochodzi z tej samej prognozy godzinowej Open-Meteo, której używa „Najlepsza noc”. Bz i prędkość wiatru są tylko informacją, nie wpływają na ocenę.
+
+### Poziomy szansy
+
+| Poziom | Warunek | Pewel Wielka (48,3° geomagn.) |
+| :--- | :--- | :--- |
+| Brak szans | dzień, chmury, owal zorzy dalej niż 1000 km albo Kp poniżej 4,67 | Kp poniżej 4,67 |
+| Mała | owal zorzy nie dalej niż 1000 km **i** Kp co najmniej 4,67 | Kp 4,67–7,67 |
+| Realna | lokalizacja w typowym zasięgu wg skali G | Kp 8–8,67 |
+| Duża | owal zorzy sięga nad lokalizację | Kp 9 |
+
+### Które progi są z NOAA, a które nasze
+
+**Z NOAA / NCEI:**
+- Krawędź owalu zorzy: ok. 66° szerokości geomagnetycznej przy Kp 0 i ok. 2° bliżej równika na każdy stopień Kp ([Tips on Viewing the Aurora](https://www.spaceweather.gov/content/tips-viewing-aurora)).
+- Typowy zasięg, w którym widywano zorzę: Kp 6 do 55°, Kp 7 do 50°, Kp 8 do 45°, Kp 9 do 40° szerokości geomagnetycznej ([NOAA Space Weather Scales](https://www.spaceweather.gov/noaa-scales-explanation)).
+- Biegun geomagnetyczny 80,79° N (geocentrycznie), 72,76° W, model WMM2025 ([NCEI](https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles)). Szerokość geomagnetyczną liczymy z niego jako dipol centralny.
+- Zorza jest zwykle najlepsza w ciągu godziny lub dwóch od północy, a pełnia osłabia jej widoczność (ta sama strona z poradami).
+
+**Nasze założenia:**
+- **1000 km jako granica „Małej” szansy.** NOAA pisze, że z dobrego miejsca zorzę można zobaczyć nawet z 1000 km. To, że dalej jest „Brak szans”, a bliżej „Mała”, to nasza decyzja.
+- **Kp co najmniej 4,67 dla „Małej” szansy.** NOAA nie podaje takiego progu. Bez niego sama reguła 1000 km dawałaby na północy Polski „Małą” szansę już przy spokojnym polu (Gdańsk od Kp 2,33). Próg dotyczy tylko poziomu „Mała”: „Realna” i „Duża” zależą wyłącznie od progów NOAA.
+- **60% chmur.** Godziny z większym zachmurzeniem odpadają. To ten sam limit co w „Najlepszej nocy”, NOAA go nie podaje.
+- **Próg alertu na ekranie Dzisiaj: Kp 7** w nocy, w godzinie, która nie odpada przez chmury, nawet gdy poziom to tylko „Mała”. Alert mówi wtedy wprost, że szansa jest mała. Pojawia się też zawsze przy poziomie „Realna” i „Duża”.
+- **Kp poniżej 6,67 przy „Małej” szansie** opisujemy jako zorzę co najwyżej nisko nad horyzontem, raczej tylko na zdjęciu.
+- **Skala G od pełnych wartości Kp.** NOAA przypisuje zasięg do Kp 6, 7, 8 i 9. Wartości pośrednie zaokrąglamy w dół (Kp 7,67 traktujemy jak 7).
+- **Ciemność** to noc astronomiczna, a gdy jej nie ma (lato), okres ze Słońcem ponad 12° pod horyzontem.
+- **Księżyc** nie zmienia poziomu, bo NOAA nie podaje liczb. Wpływa na wybór okna, a w uzasadnieniu pojawia się, gdy jest nad horyzontem i oświetlony w co najmniej 50%.
+- **Ekspozycja 5–15 s** to ogólna porada fotograficzna, nie dane NOAA.
+
+### Ograniczenia
+- NOAA zaznacza, że związek Kp z położeniem zorzy jest przybliżony i uśredniony.
+- Prognoza Kp kończy się po 3 dniach, więc ostatnia noc bywa niepełna (strona to oznacza).
+- Prognoza w JSON i prognoza tekstowa NOAA potrafią się różnić. 22.12.2026 dla 24.12, 03–06 UTC, JSON podawał Kp 5,00, a [`3-day-forecast.txt`](https://services.swpc.noaa.gov/text/3-day-forecast.txt) 2,33. Przyczyny nie znamy, używamy JSON.
+- Opis „nisko nad horyzontem, raczej na zdjęciu” (Kp poniżej 6,67) jest dopasowany do południa Polski. Na północy kraju zorza przy takim Kp może być wyżej.

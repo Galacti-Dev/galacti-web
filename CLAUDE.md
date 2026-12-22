@@ -18,7 +18,7 @@ npm run build:stars      # regeneracja katalogu gwiazd
 - `src/lib/astro/` obliczenia (czyste funkcje, testowalne), `src/workers/astroWorker.ts` ciężkie liczenie poza głównym wątkiem
 - `src/lib/api/`, `src/lib/queries.ts`, `queryPersistence.ts`, `cachePolicy.ts` dane z sieci i cache
 - `public/sw.js` service worker, `src/data/` katalog, opisy, gwiazdy, roje
-- `reference/` zrzuty i źródła Dart z aplikacji mobilnej. Tylko do odczytu, nie edytuj.
+- `reference/` zawiera zrzuty i źródła Dart z aplikacji mobilnej. Istniejących plików nie edytuj ani nie usuwaj; nowe zrzuty dodawaj w `reference/<nazwa-funkcji>/`.
 - `README.md` dokumentacja funkcji. `AGENT_BRIEF.md` to pierwotne założenia; przy sprzeczności wygrywa ten plik.
 
 ## Twarde reguły

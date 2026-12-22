@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { AstronomicalNightCard } from '../components/today/AstronomicalNightCard';
 import { AuroraAlertCard } from '../components/today/AuroraAlertCard';
+import { BeginnerCard } from '../components/today/BeginnerCard';
 import { BestNightCard } from '../components/today/BestNightCard';
 import { IssBanner } from '../components/today/IssBanner';
 import { KpIndexCard } from '../components/today/KpIndexCard';
@@ -54,6 +55,8 @@ export function TodayPage() {
       <NextEventsCard />
 
       <TodayFeedCards />
+
+      <BeginnerCard />
     </div>
   );
 }

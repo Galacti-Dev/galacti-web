@@ -29,6 +29,7 @@ import {
   QUERY_STALE_TIMES,
   solarWindQuery,
 } from '../../lib/queries';
+import { GlossaryLink } from '../knowledge/GlossaryLink';
 import { Card } from '../ui/Card';
 import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
@@ -331,6 +332,7 @@ export function AuroraTab() {
           <Card variant="card" className="order-2 p-5 sm:p-6">
             <h2 className="mb-3 text-[16px] font-bold text-[var(--g-on-surface)]">
               Prognoza Kp na 3 dni
+              <GlossaryLink id="indeks-kp" term="Indeks Kp" className="ml-1" />
             </h2>
             <KpForecastChart
               slots={upcoming}

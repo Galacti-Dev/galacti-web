@@ -1,10 +1,11 @@
 import { BookOpen, DraftingCompass, Globe2, Moon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useMemo, useState, type ReactNode } from 'react';
+import { NavLink, useLocation as useRoute } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
 import { LocationModal } from './LocationModal';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { SettingsModal } from './SettingsModal';
+import { ShellActionsContext } from './ShellActions';
 import { TopBar } from './TopBar';
 
 interface NavItem {
@@ -25,6 +26,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [locationOpen, setLocationOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { location } = useLocation();
+  const { pathname } = useRoute();
+  const shellActions = useMemo(() => ({ openLocation: () => setLocationOpen(true) }), []);
+  // The knowledge base is a tab of Katalogi with its own address.
+  const isKnowledge = /^\/wiedza(\/|$)/.test(pathname);
 
   return (
     <div className="flex min-h-dvh w-full bg-[var(--g-surface)] text-[var(--g-on-surface)]">
@@ -55,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   end={item.end}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-full px-4 py-3 text-[14px] transition-colors ${
-                      isActive
+                      isActive || (isKnowledge && item.to === '/katalogi')
                         ? 'bg-[var(--g-secondary-container)] font-bold text-[var(--g-on-secondary-container)]'
                         : 'font-medium text-[var(--g-on-surface-variant)] hover:bg-[var(--g-surface-container)] hover:text-[var(--g-on-surface)]'
                     }`
@@ -97,7 +102,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             onOpenLocation={() => setLocationOpen(true)}
             onOpenSettings={() => setSettingsOpen(true)}
           />
-          <main className="mt-1 flex-1">{children}</main>
+          <main className="mt-1 flex-1">
+            <ShellActionsContext value={shellActions}>{children}</ShellActionsContext>
+          </main>
         </div>
       </div>
 
@@ -115,32 +122,35 @@ export function AppShell({ children }: { children: ReactNode }) {
               end={item.end}
               className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
             >
-              {({ isActive }) => (
-                <>
-                  <span
-                    className={`flex h-8 w-16 items-center justify-center rounded-full transition-colors ${
-                      isActive ? 'bg-[var(--g-secondary-container)]' : 'bg-transparent'
-                    }`}
-                  >
-                    <Icon
-                      className={`h-5 w-5 ${
-                        isActive
-                          ? 'text-[var(--g-on-secondary-container)]'
-                          : 'text-[var(--g-on-surface-variant)]'
+              {({ isActive: isRouteActive }) => {
+                const isActive = isRouteActive || (isKnowledge && item.to === '/katalogi');
+                return (
+                  <>
+                    <span
+                      className={`flex h-8 w-16 items-center justify-center rounded-full transition-colors ${
+                        isActive ? 'bg-[var(--g-secondary-container)]' : 'bg-transparent'
                       }`}
-                    />
-                  </span>
-                  <span
-                    className={`text-[12px] leading-none ${
-                      isActive
-                        ? 'font-bold text-[var(--g-on-surface)]'
-                        : 'font-medium text-[var(--g-on-surface-variant)]'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </>
-              )}
+                    >
+                      <Icon
+                        className={`h-5 w-5 ${
+                          isActive
+                            ? 'text-[var(--g-on-secondary-container)]'
+                            : 'text-[var(--g-on-surface-variant)]'
+                        }`}
+                      />
+                    </span>
+                    <span
+                      className={`text-[12px] leading-none ${
+                        isActive
+                          ? 'font-bold text-[var(--g-on-surface)]'
+                          : 'font-medium text-[var(--g-on-surface-variant)]'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </>
+                );
+              }}
             </NavLink>
           );
         })}

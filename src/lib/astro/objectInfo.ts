@@ -1,8 +1,11 @@
 import { Body, Equator, GeoVector, Horizon, Illumination, Observer } from 'astronomy-engine';
 import type { CatalogItem, SolarPlanetId } from '../../types';
+import { normalizeSearchText } from '../text';
 import { angularSeparationDeg, getTargetEquatorial } from './catalog';
 import { computeMoonInfo } from './moon';
 import { computeAstronomicalNight } from './twilight';
+
+export { normalizeSearchText };
 
 export const MOON_DIAMETER_ARCMIN = 31;
 
@@ -39,19 +42,6 @@ export interface SolarSystemLiveDetails {
   magnitude: number;
   raHours: number;
   decDeg: number;
-}
-
-/**
- * Normalizes text for case- and Polish-diacritic-insensitive search.
- */
-export function normalizeSearchText(value: string): string {
-  return value
-    .replace(/ł/g, 'l')
-    .replace(/Ł/g, 'L')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 /**

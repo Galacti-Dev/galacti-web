@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation } from '../../hooks/useLocation';
 import { fetchOpenMeteoTimezone } from '../../lib/api/openMeteo';
 import { DEFAULT_LOCATION, PRESET_LOCATIONS } from '../../lib/constants';
+import { GlossaryLink } from '../knowledge/GlossaryLink';
 import { Modal } from '../ui/Modal';
 
 interface LocationModalProps {
@@ -208,12 +209,15 @@ export function LocationModal({ open, onClose }: LocationModalProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label
-                htmlFor="loc-bortle"
-                className="mb-1.5 block text-[12px] font-medium text-[var(--g-on-surface-variant)]"
-              >
-                Skala Bortle’a (1–9)
-              </label>
+              <div className="mb-1.5 flex items-center gap-0.5">
+                <label
+                  htmlFor="loc-bortle"
+                  className="text-[12px] font-medium text-[var(--g-on-surface-variant)]"
+                >
+                  Skala Bortle’a (1–9)
+                </label>
+                <GlossaryLink id="skala-bortlea" term="Skala Bortle’a" onClick={onClose} />
+              </div>
               <input
                 id="loc-bortle"
                 type="number"

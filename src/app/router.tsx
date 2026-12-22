@@ -19,6 +19,15 @@ const CatalogsPage = lazy(() =>
 const ObjectDetailPage = lazy(() =>
   import('../pages/ObjectDetailPage').then((m) => ({ default: m.ObjectDetailPage })),
 );
+const KnowledgePage = lazy(() =>
+  import('../pages/KnowledgePage').then((m) => ({ default: m.KnowledgePage })),
+);
+const GuidePage = lazy(() =>
+  import('../pages/GuidePage').then((m) => ({ default: m.GuidePage })),
+);
+const GlossaryPage = lazy(() =>
+  import('../pages/GlossaryPage').then((m) => ({ default: m.GlossaryPage })),
+);
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -28,8 +37,8 @@ function RouteTitleUpdater() {
 
   useEffect(() => {
     const params = new URLSearchParams(search);
-    // Detail page sets its own rich per-object title/meta/JSON-LD
-    if (/^\/katalogi\/[^/]+/.test(pathname)) {
+    // Object pages and the knowledge base set their own title and meta
+    if (/^\/katalogi\/[^/]+/.test(pathname) || /^\/wiedza(\/|$)/.test(pathname)) {
       return;
     }
 
@@ -102,6 +111,9 @@ export function AppRouter() {
           <Route path="/narzedzia/mapa-nieba" element={<SkyMapAliasRedirect />} />
           <Route path="/katalogi" element={<CatalogsPage />} />
           <Route path="/katalogi/:id" element={<ObjectDetailPage />} />
+          <Route path="/wiedza" element={<KnowledgePage />} />
+          <Route path="/wiedza/slowniczek" element={<GlossaryPage />} />
+          <Route path="/wiedza/:slug" element={<GuidePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

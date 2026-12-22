@@ -33,4 +33,5 @@ export const STORAGE_KEYS = {
   journal: 'galacti_journal',
   reminders: 'galacti_reminders',
   sessionPlan: 'galacti_session_plan',
+  beginnerCardDismissed: 'galacti_beginner_card_dismissed',
 } as const;

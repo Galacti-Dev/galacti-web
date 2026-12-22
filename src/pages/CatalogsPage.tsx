@@ -2,11 +2,11 @@ import { Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CatalogRow } from '../components/catalogs/CatalogRow';
+import { CatalogTabs } from '../components/catalogs/CatalogTabs';
 import { JournalTab } from '../components/catalogs/JournalTab';
 import { ObjectDetailModal } from '../components/catalogs/ObjectDetailModal';
 import { Card } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
-import { PillTabs } from '../components/ui/PillTabs';
 import aliasesRaw from '../data/aliases.json';
 import catalogRaw from '../data/catalog.json';
 import { useFavorites } from '../hooks/useFavorites';
@@ -118,15 +118,7 @@ export function CatalogsPage() {
 
   return (
     <div className="space-y-4">
-      <PillTabs
-        ariaLabel="Sekcje Katalogi"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'katalog', label: 'Katalog Obiektów' },
-          { value: 'dziennik', label: 'Dziennik Obserwacji' },
-        ]}
-      />
+      <CatalogTabs value={tab} onSelect={setTab} />
 
       {tab === 'katalog' ? (
         <>

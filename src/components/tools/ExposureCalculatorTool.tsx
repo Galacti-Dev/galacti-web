@@ -5,6 +5,7 @@ import {
   STAR_SHARPNESS_TOLERANCES,
   type StarSharpnessToleranceId,
 } from '../../lib/astro/exposure';
+import { GlossaryLink } from '../knowledge/GlossaryLink';
 import { Card } from '../ui/Card';
 import { FilterChip } from '../ui/FilterChip';
 import { PillTabs } from '../ui/PillTabs';
@@ -82,6 +83,7 @@ export function ExposureCalculatorTool() {
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-medium text-[var(--g-on-surface-variant)]">
             Precyzyjna reguła NPF
+            <GlossaryLink id="regula-npf" term="Reguła NPF" />
           </span>
           <span className="rounded-full bg-[var(--g-primary)] px-3 py-1 text-[11px] font-bold text-[var(--g-on-primary)]">
             {tol.labelPl}

@@ -21,15 +21,17 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - Karta *Indeks Kp* (NOAA SWPC, ścisły parser obu formatów JSON, 6 kropek), prowadzi do prognozy zorzy.
    - Karta-alert o zorzy, widoczna tylko przy silnej burzy geomagnetycznej lub realnej szansie (zasady w sekcji [Prognoza zorzy](#prognoza-zorzy-kosmoszorza)).
    - Karta *Najbliższy start* (Launch Library 2, live odliczanie).
+   - Mała karta *Zaczynasz?* na dole, prowadzi do poradnika o pierwszej nocy. Po zamknięciu nie wraca (`localStorage`, klucz `galacti_beginner_card_dismissed`).
    - Na desktopie (≥ 1024 px): podgląd *Najnowsze aktualności* (3) i *Najbliższe starty* (3) współdzielący cache TanStack Query.
 2. **Kosmos (`/kosmos/:tab`)**:
    - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
    - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia przez Service Worker `showNotification`),
    - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
-3. **Katalogi (`/katalogi`)**:
+3. **Katalogi (`/katalogi`)**, zakładki *Obiekty*, *Dziennik*, *Wiedza*:
    - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
    - *Dziennik Obserwacji* (pełny CRUD w `localStorage`, filtrowanie, eksport JSON).
+   - *Wiedza* (`/wiedza`, 10 poradników i słowniczek, sekcja [Baza wiedzy](#baza-wiedzy-wiedza)).
 4. **Narzędzia (`/narzedzia`)**:
    - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, preset *Własny sprzęt*, zapis zaznaczeń w `localStorage`, eksport do dziennika),
    - *Wykres wysokości* (`?tool=altitude&object=KOD`, interaktywny wykres SVG na całą noc z separacją od Księżyca),
@@ -56,17 +58,19 @@ galacti-web/
 │   │   ├── ui/                   # Card, PillTabs, FilterChip, Modal, Skeleton, ErrorState, ErrorBoundary
 │   │   ├── today/                # Karty ekranu Dzisiaj + TodayFeedCards (desktop)
 │   │   ├── space/                # NewsTab, LaunchesTab, ApodTab
-│   │   ├── catalogs/             # CatalogRow, AltitudeCharts, ObjectDetailModal, JournalTab
+│   │   ├── knowledge/            # GlossaryLink, RichText, SourceList
+│   │   ├── catalogs/             # CatalogTabs, CatalogRow, AltitudeCharts, ObjectDetailModal, JournalTab
 │   │   └── tools/                # ElevationTool, SatellitesTool, ExposureCalculatorTool, SessionPlannerTool
 │   ├── data/
-│   │   └── catalog.json          # 128 obiektów (Messier, Caldwell, Układ Słoneczny)
+│   │   ├── catalog.json          # 128 obiektów (Messier, Caldwell, Układ Słoneczny)
+│   │   └── knowledge/            # guides.ts, glossary.ts, sources.ts
 │   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useNow
 │   ├── lib/
 │   │   ├── api/                  # spaceflightNews, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
 │   │   ├── astro/                # twilight, moon, catalog, satellites, exposure, sessionPlanner
 │   │   ├── constants.ts
 │   │   └── format.ts
-│   ├── pages/                    # TodayPage, SpacePage, CatalogsPage, ToolsPage, NotFoundPage
+│   ├── pages/                    # TodayPage, SpacePage, CatalogsPage, ToolsPage, KnowledgePage, GuidePage, GlossaryPage, NotFoundPage
 │   ├── styles/index.css          # Tokeny obu motywów, typografia, reduced-motion
 │   └── types/index.ts
 ├── tests/
@@ -127,7 +131,7 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 
 ### Co jest cache'owane i jak długo
 - **App shell i zasoby statyczne (`galacti-static-<hash>`)**: `index.html`, manifest, ikony PWA, czcionki self-hosted `.woff2` (`Plus Jakarta Sans` i `JetBrains Mono`, subsety `latin` + `latin-ext` dla polskich znaków) oraz wszystkie hashowane pliki `/assets/*` w tym Web Worker (`astroWorker-*.js`). Lista jest generowana automatycznie w `dist/sw.js` podczas `npm run build` (`hash=d566a88296`, `36` plików, `4` czcionki `.woff2`). Strategia **cache-first**, stare wersje są usuwane po aktywacji nowego Service Workera.
-- **Nawigacja SPA**: żądania `navigate` bez sieci zwracają z cache `/index.html`, dzięki czemu wszystkie trasy (`/`, `/kosmos/*`, `/kalendarz`, `/katalogi`, `/narzedzia/*`) działają offline.
+- **Nawigacja SPA**: żądania `navigate` bez sieci zwracają z cache `/index.html`, dzięki czemu wszystkie trasy (`/`, `/kosmos/*`, `/kalendarz`, `/katalogi`, `/wiedza/*`, `/narzedzia/*`) działają offline.
 - **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `noaa-kp-forecast`, `noaa-solar-wind`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie.
 - **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. CelesTrak TLE do **7 dni** (z ostrzeżeniem o wieku TLE), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
 - **Obrazy (`galacti-img-v1`)**: **stale-while-revalidate**, limit **60 obrazów** i **30 dni** (automatyczne przycinanie; ostrożna obsługa odpowiedzi `opaque`).
@@ -146,7 +150,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 16 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 28 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -255,3 +259,28 @@ Zachmurzenie pochodzi z tej samej prognozy godzinowej Open-Meteo, której używa
 - Prognoza Kp kończy się po 3 dniach, więc ostatnia noc bywa niepełna (strona to oznacza).
 - Prognoza w JSON i prognoza tekstowa NOAA potrafią się różnić. 22.12.2026 dla 24.12, 03–06 UTC, JSON podawał Kp 5,00, a [`3-day-forecast.txt`](https://services.swpc.noaa.gov/text/3-day-forecast.txt) 2,33. Przyczyny nie znamy, używamy JSON.
 - Opis „nisko nad horyzontem, raczej na zdjęciu” (Kp poniżej 6,67) jest dopasowany do południa Polski. Na północy kraju zorza przy takim Kp może być wyżej.
+
+## Baza wiedzy (`/wiedza`)
+
+Poradniki i słowniczek dla początkujących, po polsku, w całości offline. Wejście: zakładka *Wiedza* w Katalogach i karta *Zaczynasz?* na Dzisiaj.
+
+| Adres | Co to |
+| :--- | :--- |
+| `/wiedza` | lista 10 poradników i wejście do słowniczka |
+| `/wiedza/:slug` | poradnik: skrót, treść, linki do narzędzi Galacti, źródła |
+| `/wiedza/slowniczek` | 78 pojęć w 5 działach, z wyszukiwarką |
+| `/wiedza/slowniczek#id` | konkretne pojęcie, np. `#seeing` |
+
+Wyszukiwarka pomija wielkość liter i polskie znaki, zna synonimy (np. „asteroida”) i radzi sobie z częścią odmian („lornetka” znajduje „lornetki”).
+
+Z aplikacji do słowniczka prowadzą tylko cztery ikony: Bortle (okno lokalizacji), jasność (strona obiektu), Kp (Zorza) i reguła NPF (kalkulator ekspozycji).
+
+### Jak dodać poradnik lub pojęcie
+1. Dodaj źródło w `src/data/knowledge/sources.ts`. Najpierw otwórz stronę i sprawdź, czy naprawdę potwierdza to, co piszesz.
+2. Dopisz poradnik w `guides.ts` albo pojęcie w `glossary.ts`, własnymi słowami. Link w treści poradnika: `[tekst](/adres)`.
+3. Trasę nowego poradnika dodaj do `scripts/offline-check.mjs`.
+4. Uruchom `npm test`. Testy pilnują źródeł, działających linków wewnętrznych, unikalnych adresów i ostrzeżenia w poradniku o Słońcu.
+
+Czego nie da się potwierdzić w otwartym źródle, tego nie piszemy. Reguła NPF jest opisana tylko na podstawie naszego kalkulatora, bo nie znaleźliśmy dostępnej strony potwierdzającej jej wzór.
+
+Treść ładuje się dopiero po wejściu do bazy wiedzy, w osobnych plikach, które Service Worker zapisuje z góry.

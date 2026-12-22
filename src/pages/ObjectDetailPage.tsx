@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AltitudeChart } from '../components/catalogs/AltitudeCharts';
+import { GlossaryLink } from '../components/knowledge/GlossaryLink';
 import { Card } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
 import aliasesRaw from '../data/aliases.json';
@@ -439,7 +440,10 @@ export function ObjectDetailPage() {
         {/* Key metrics grid */}
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-[16px] bg-[var(--g-surface-container-high)] p-3.5">
-            <p className="text-[11px] text-[var(--g-on-surface-variant)]">Jasność</p>
+            <p className="flex items-center gap-0.5 text-[11px] text-[var(--g-on-surface-variant)]">
+              Jasność
+              <GlossaryLink id="magnitudo" term="Magnitudo" />
+            </p>
             <p className="font-mono-tabular mt-1 text-[19px] font-bold text-[var(--g-on-surface)]">
               {equatorial.magnitude.toFixed(1)} mag
             </p>

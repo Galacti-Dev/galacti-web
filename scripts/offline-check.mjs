@@ -37,6 +37,18 @@ const ROUTES = [
   '/narzedzia?tool=satellites',
   '/narzedzia?tool=skymap',
   '/narzedzia/mapa-nieba',
+  '/wiedza',
+  '/wiedza/slowniczek',
+  '/wiedza/pierwsza-noc',
+  '/wiedza/lornetka-czy-teleskop',
+  '/wiedza/adaptacja-wzroku',
+  '/wiedza/skala-bortlea',
+  '/wiedza/magnitudo',
+  '/wiedza/seeing-i-przejrzystosc',
+  '/wiedza/fazy-ksiezyca',
+  '/wiedza/jak-znalezc-obiekt',
+  '/wiedza/pierwsze-zdjecie-nieba',
+  '/wiedza/obserwacja-slonca',
 ];
 
 async function main() {

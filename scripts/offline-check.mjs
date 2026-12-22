@@ -24,6 +24,8 @@ const BASE_URL = process.argv[2] || 'http://localhost:4173';
 const ROUTES = [
   '/',
   '/kosmos/aktualnosci',
+  '/kosmos/aktualnosci/zapisane',
+  '/kosmos/aktualnosci/1',
   '/kosmos/starty',
   '/kosmos/apod',
   '/kosmos/kalendarz',
@@ -60,6 +62,9 @@ const ROUTES = [
 
 /** Routes that must show this text, not only a non-empty page */
 const EXPECTED_TEXT = {
+  '/kosmos/aktualnosci/zapisane': 'Nie masz zapisanych artykułów',
+  // Neither on the list nor saved
+  '/kosmos/aktualnosci/1': 'Tego artykułu nie ma na urządzeniu',
   // The start of the app must not download the list of all satellites
   '/kosmos/orbita': 'Brak zapisanych orbit',
   '/katalogi?filter=NGC': 'Znalezione obiekty: 1666',
@@ -101,6 +106,59 @@ async function checkSavedOrbits(page) {
       throw new Error('brak policzonych satelitów');
     });
   await page.getByText('Orbity pobrano ponad 72 h temu').waitFor({ timeout: 2000 });
+}
+
+/** An article saved during an earlier visit: the full text has to come from the device. */
+async function checkSavedArticle(page) {
+  const entry = {
+    article: {
+      id: 41528,
+      title: 'NASA ‘Moon Joy’ Exhibit Shares Artemis II with Orlando Travelers',
+      url: 'https://www.nasa.gov/news-release/nasa-moon-joy-exhibit-shares-artemis-ii-with-orlando-travelers/',
+      imageUrl: null,
+      newsSite: 'NASA',
+      summary: 'Visitors to Orlando International Airport in Florida can experience the Moon.',
+      publishedAt: '2026-12-21T21:27:20Z',
+    },
+    content: {
+      status: 'full',
+      blocks: [{ type: 'paragraph', content: [{ text: 'Treść zapisana na urządzeniu' }] }],
+      lead: null,
+      omittedImages: true,
+      omittedMedia: false,
+    },
+    savedAt: Date.now(),
+  };
+  // The app has already created the database: this list was opened as one of the routes
+  await page.evaluate(
+    (value) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('galacti-saved-articles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('articles', 'readwrite');
+          transaction.objectStore('articles').put(value, value.article.id);
+          transaction.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+      }),
+    entry,
+  );
+  await page.goto(`${BASE_URL}/kosmos/aktualnosci/zapisane`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 15000,
+  });
+  await page.getByRole('link', { name: /Moon Joy/ }).click({ timeout: 6000 });
+  for (const text of [
+    'NASA • 21.12.2026, 22:27',
+    'Treść zapisana na urządzeniu',
+    'Część zdjęć pominięto, zobacz je w źródle',
+  ]) {
+    await page.locator('main').getByText(text).waitFor({ timeout: 6000 });
+  }
 }
 
 async function main() {
@@ -199,6 +257,14 @@ async function main() {
     console.log('  OK   /kosmos/orbita (zapisane orbity, data i ostrzeżenie o wieku)');
   } catch (err) {
     console.error(`  FAIL /kosmos/orbita (zapisane orbity) — ${err.message}`);
+    failed++;
+  }
+
+  try {
+    await checkSavedArticle(page);
+    console.log('  OK   /kosmos/aktualnosci/41528 (zapisany artykuł z pełną treścią)');
+  } catch (err) {
+    console.error(`  FAIL zapisany artykuł — ${err.message}`);
     failed++;
   }
 

@@ -2,31 +2,45 @@ import { defineConfig } from 'vitest/config';
 import { loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import nasaArticleHandler from './api/nasa-article.ts';
 import proxyHandler from './api/proxy.ts';
 
+interface NodeResponse {
+  statusCode: number;
+  setHeader: (name: string, value: string) => unknown;
+  end: (body: string) => unknown;
+}
+
+const vercelReply = (res: NodeResponse) => ({
+  setHeader: (name: string, value: string) => void res.setHeader(name, value),
+  status: (code: number) => {
+    res.statusCode = code;
+    return {
+      json: (body: unknown) => void res.end(JSON.stringify(body)),
+      send: (body: string) => void res.end(body),
+    };
+  },
+});
+
 /**
- * The dev server answers CelesTrak requests with the production function, so that reloading the
- * page does not download the lists again. The cache lives as long as the dev server.
+ * The dev server answers these requests with the production functions. For CelesTrak it also
+ * means that reloading the page does not download the lists again: the cache lives as long as
+ * the dev server.
  */
-function celestrakDevProxy(): Plugin {
+function productionFunctions(): Plugin {
   return {
-    name: 'galacti-celestrak-dev-proxy',
+    name: 'galacti-production-functions',
     configureServer(server) {
       for (const group of ['active', 'stations']) {
         server.middlewares.use(`/api/proxy/celestrak/${group}`, (_req, res) => {
-          const reply = {
-            setHeader: (name: string, value: string) => void res.setHeader(name, value),
-            status: (code: number) => {
-              res.statusCode = code;
-              return {
-                json: (body: unknown) => void res.end(JSON.stringify(body)),
-                send: (body: string) => void res.end(body),
-              };
-            },
-          };
-          void proxyHandler({ query: { service: `celestrak-${group}` } }, reply);
+          void proxyHandler({ query: { service: `celestrak-${group}` } }, vercelReply(res));
         });
       }
+      server.middlewares.use('/api/nasa-article', (req, res) => {
+        const { url: path = '' } = req as { url?: string };
+        const url = new URL(path, 'http://localhost').searchParams.get('url') ?? undefined;
+        void nasaArticleHandler({ query: { url } }, vercelReply(res));
+      });
     },
   };
 }
@@ -36,7 +50,7 @@ export default defineConfig(({ mode }) => {
   const nasaKey = env.NASA_API_KEY?.trim() || 'DEMO_KEY';
 
   return {
-    plugins: [react(), tailwindcss(), celestrakDevProxy()],
+    plugins: [react(), tailwindcss(), productionFunctions()],
     worker: {
       format: 'es',
     },

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useListPosition } from '../../hooks/useListPosition';
 import { useLocation } from '../../hooks/useLocation';
 import { formatDateShort, formatLaunchTitle, formatRelativeHoursAgo } from '../../lib/format';
 import { spaceflightNewsQuery, upcomingLaunchesQuery } from '../../lib/queries';
@@ -37,6 +38,8 @@ function TodayFeedCardsInner() {
 
   const { data: launches, isLoading: launchesLoading } = useQuery(upcomingLaunchesQuery);
 
+  const rememberPosition = useListPosition(Boolean(articles));
+
   const topNews = articles?.slice(0, 3) ?? [];
   const topLaunches = launches?.slice(0, 3) ?? [];
 
@@ -70,11 +73,11 @@ function TodayFeedCardsInner() {
         ) : (
           <div className="divide-y divide-[var(--g-outline-variant)]">
             {topNews.map((article) => (
-              <a
+              <Link
                 key={article.id}
-                href={article.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                to={`/kosmos/aktualnosci/${article.id}`}
+                data-article-id={article.id}
+                onClick={() => rememberPosition(article.id)}
                 className="block py-3 transition-opacity first:pt-0 last:pb-0 hover:opacity-80"
               >
                 <p className="font-mono-tabular text-[11.5px] text-[var(--g-on-surface-variant)]">
@@ -83,7 +86,7 @@ function TodayFeedCardsInner() {
                 <p className="mt-1 line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--g-on-surface)]">
                   {article.title}
                 </p>
-              </a>
+              </Link>
             ))}
           </div>
         )}

@@ -24,7 +24,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - Mała karta *Zaczynasz?* na dole, prowadzi do poradnika o pierwszej nocy. Po zamknięciu nie wraca (`localStorage`, klucz `galacti_beginner_card_dismissed`).
    - Na desktopie (≥ 1024 px): podgląd *Najnowsze aktualności* (3) i *Najbliższe starty* (3) współdzielący cache TanStack Query.
 2. **Kosmos (`/kosmos/:tab`)**:
-   - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
+   - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie; artykuły otwierają się w aplikacji, sekcja [Ekran artykułu](#ekran-artykułu-kosmosaktualnosciid)),
    - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia działające na każdym ekranie, sekcja [Przypomnienia o startach](#przypomnienia-o-startach)),
    - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
    - *Orbita* (`/kosmos/orbita`, aktywne satelity na żywo na globie 3D, sekcja [Orbita 3D](#orbita-3d-kosmosorbita)),
@@ -44,6 +44,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
 ```text
 galacti-web/
 ├── api/
+│   ├── nasa-article.ts           # Treść artykułów NASA (oczyszczona, tylko dozwolone)
 │   └── proxy.ts                  # Proxy Vercel (CelesTrak, LL2, NOAA, APOD, APOD RSS)
 ├── public/
 │   ├── favicon.svg
@@ -68,12 +69,12 @@ galacti-web/
 │   │   └── knowledge/            # guides.ts, glossary.ts, sources.ts
 │   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useReminderScheduler, useNow
 │   ├── lib/
-│   │   ├── api/                  # spaceflightNews, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
+│   │   ├── api/                  # spaceflightNews, nasaArticle, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
 │   │   ├── astro/                # twilight, moon, catalog, satellites, exposure, sessionPlanner
 │   │   ├── orbit/                # Orbita 3D: katalog, kamera, klatki pozycji, renderer WebGL
 │   │   ├── constants.ts
 │   │   └── format.ts
-│   ├── pages/                    # TodayPage, SpacePage, CatalogsPage, ToolsPage, KnowledgePage, GuidePage, GlossaryPage, NotFoundPage
+│   ├── pages/                    # TodayPage, SpacePage, ArticlePage, SavedArticlesPage, CatalogsPage, ToolsPage, KnowledgePage, GuidePage, GlossaryPage, NotFoundPage
 │   ├── styles/index.css          # Tokeny obu motywów, typografia, reduced-motion
 │   └── types/index.ts
 ├── tests/
@@ -138,6 +139,7 @@ Aplikacja działa pod gołym niebem bez zasięgu — jako instalowalna aplikacja
 - **Dane sieciowe w IndexedDB (`@tanstack/react-query-persist-client` + `idb-keyval`)**: wyłącznie klucze `spaceflight-news`, `nasa-apod`, `ll2-launches`, `noaa-kp`, `noaa-kp-forecast`, `noaa-solar-wind`, `open-meteo-seeing`, `open-meteo-hourly-7d` oraz `celestrak-tle` (maks. **7 dni**, `buster = galacti-0.1.0`, `networkMode: 'offlineFirst'`). Dodatkowo wynik 2-miesięcznego kalendarza zjawisk jest cache'owany per dzień i lokalizację (`galacti_events_v1:<lat>:<lon>:<YYYY-MM-DD>:<tz>:<months>`). Lokalizacja, ustawienia, ulubione i dziennik mają osobne przechowywanie. Nieudane odświeżenie nie usuwa zapisanych danych: zostają z datą ostatniego udanego pobrania.
 - **Proxy i API (`galacti-api-v1`)**: strategia **network-first** — timeout **4 s** stosowany jest wyłącznie wtedy, gdy w cache istnieje ważna kopia zapasowa (`shouldUseTimeout(hasCached)`). Bez kopii w cache wykonywany jest zwykły `fetch(request)` bez sztucznego ucinania wolnego łącza; offline zwracany jest JSON `504`. Zapisywane są wyłącznie odpowiedzi HTTP `200`, nigdy błędy ani żądania z nagłówkiem `Authorization` lub parametrami `api_key`/`token`. Orbity stacji z CelesTrak do **7 dni** (z ostrzeżeniem o wieku), lista aktywnych satelitów z pominięciem tego cache (sekcja [Orbita 3D](#orbita-3d-kosmosorbita)), NOAA Kp / Open-Meteo do **24 h** (w UI znacznik „ostatni odczyt, HH:MM”).
 - **Obrazy (`galacti-img-v1`)**: **stale-while-revalidate**, limit **60 obrazów** i **30 dni** (automatyczne przycinanie; ostrożna obsługa odpowiedzi `opaque`).
+- **Zapisane artykuły**: tekst w osobnej bazie IndexedDB `galacti-saved-articles`, zdjęcia w `galacti-saved-img-v1`. Nie wygasają, kasuje je usunięcie artykułu z zapisanych albo wyczyszczenie danych w Ustawieniach.
 
 ### Aktualizacje i czyszczenie cache
 - Nowy Service Worker czeka na zgodę użytkownika — aplikacja wyświetla dyskretny toast *„Dostępna nowa wersja — Odśwież”* (`SKIP_WAITING`).
@@ -153,7 +155,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 34 trasy aplikacji (w tym `/katalogi/M42`, `/katalogi/NGC457`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli. `/kosmos/orbita` jest sprawdzana dwa razy: bez zapisanych orbit i z zapisanymi.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 36 tras aplikacji (w tym `/katalogi/M42`, `/katalogi/NGC457`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli. `/kosmos/orbita` jest sprawdzana dwa razy: bez zapisanych orbit i z zapisanymi. Na końcu skrypt otwiera z listy zapisany artykuł i sprawdza jego pełną treść.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -266,6 +268,25 @@ Globus z aktywnymi satelitami na żywo, w prawdziwej skali odległości. Bez śm
 Testy porównują ISS z efemerydą NASA (do 15 km) i 50 satelitów ze Skyfield (do 1 km). Pozycje pogarszają się z wiekiem danych, a przy czasie dalszym niż 3 dni od teraz widok ostrzega, że są przybliżone.
 
 Kontury lądów (`src/data/land-outline.json`) generuje `npm run build:land`.
+
+## Ekran artykułu (`/kosmos/aktualnosci/:id`)
+
+Aktualność z Kosmosu i z karty na ekranie Dzisiaj otwiera się w aplikacji: zdjęcie, tytuł, serwis, data, opis z API i przycisk *Czytaj w serwisie*. Zapisane artykuły są pod `/kosmos/aktualnosci/zapisane`.
+
+- **Adres** działa po odświeżeniu. Artykułu szukamy na pobranej liście, potem w zapisanych, na końcu w API (`/v4/articles/{id}/`).
+- **Wstecz** wraca do tego samego artykułu na liście, także gdy na górze pojawiły się nowe.
+- **Podobne artykuły** pochodzą tylko z pobranej listy: wspólne słowa w tytule i opisie albo ten sam start rakiety. Gdy nic nie pasuje, sekcji nie ma.
+- **Zapisz na później** zapisuje tekst zawsze, a zdjęcia tylko wtedy, gdy ich serwer pozwala je odczytać (CORS). Odpowiedzi `opaque` nie zapisujemy. Usunięcie kasuje treść i zdjęcia, chyba że zdjęcia używa inny zapisany artykuł.
+
+### Pełna treść artykułów NASA
+
+Tylko `www.nasa.gov` i `science.nasa.gov`. Innych serwisów nie pobieramy ani nie osadzamy.
+
+- Źródłem jest kanał RSS pojedynczego artykułu (`<adres>/feed/?withoutcomments=1`), czytany przez [`api/nasa-article.ts`](api/nasa-article.ts). NASA nie wymienia go na liście swoich kanałów, więc może przestać działać. Wtedy zostaje opis i przycisk.
+- O tym, czy wolno pokazać treść, decyduje funkcja na serwerze. Dla wykluczonych zwraca samo `{"status":"excluded"}`, bez tekstu. Wykluczone są: autor spoza NASA lub nieznany, JPL, NIAC, APOD i zastrzeżenie praw.
+- Zdjęcia w treści zostają tylko z podpisem NASA, NASA z jej ośrodkiem albo JPL-Caltech. Pozostałe znikają razem z podpisem, a na końcu jest jedna informacja. Logo NASA zastępuje puste pole.
+- Limity: `https`, najwyżej 3 przekierowania (każde sprawdzane), 512 KB, 8 s, cache 6 h.
+- Przeglądarka dostaje JSON z blokami tekstu, nigdy HTML. Nieznane znaczniki, skrypty, style i ramki są odrzucane, a linki prowadzą tylko pod `https`. Testy: `tests/nasaArticle.test.ts`.
 
 ## Przypomnienia o startach
 

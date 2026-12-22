@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { STORAGE_KEYS } from '../lib/constants';
+import {
+  JOURNAL_IMPORT_MAX_BYTES,
+  JournalImportError,
+  mergeJournal,
+  parseJournalImport,
+  serializeJournal,
+  type JournalMergeResult,
+} from '../lib/journal';
 import type { JournalEntry } from '../types';
 
 function readInitialJournal(): JournalEntry[] {
@@ -15,8 +23,10 @@ function readInitialJournal(): JournalEntry[] {
 
 export function useJournal() {
   const [entries, setEntries] = useState<JournalEntry[]>(readInitialJournal);
+  const entriesRef = useRef(entries);
 
   useEffect(() => {
+    entriesRef.current = entries;
     try {
       localStorage.setItem(STORAGE_KEYS.journal, JSON.stringify(entries));
     } catch {
@@ -46,7 +56,7 @@ export function useJournal() {
   }, []);
 
   const exportJson = useCallback(() => {
-    const blob = new Blob([JSON.stringify(entries, null, 2)], {
+    const blob = new Blob([serializeJournal(entries)], {
       type: 'application/json;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
@@ -57,5 +67,32 @@ export function useJournal() {
     URL.revokeObjectURL(url);
   }, [entries]);
 
-  return { entries, addEntry, updateEntry, deleteEntry, exportJson };
+  /** Rzuca `JournalImportError` z komunikatem dla użytkownika; wtedy dziennik zostaje bez zmian. */
+  const importJson = useCallback(async (file: File): Promise<JournalMergeResult> => {
+    if (file.size > JOURNAL_IMPORT_MAX_BYTES) {
+      throw new JournalImportError('Ten plik jest za duży na dziennik obserwacji (limit 10 MB).');
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      throw new JournalImportError('Nie udało się odczytać pliku. Spróbuj wybrać go ponownie.');
+    }
+
+    const result = mergeJournal(entriesRef.current, parseJournalImport(text));
+    if (result.added > 0) {
+      // Zapis przed zmianą stanu: import nie może zgłosić sukcesu, jeśli dane się nie zmieściły.
+      try {
+        localStorage.setItem(STORAGE_KEYS.journal, JSON.stringify(result.entries));
+      } catch {
+        throw new JournalImportError(
+          'Przeglądarka nie pozwoliła zapisać wpisów (brak miejsca lub zablokowany zapis). Niczego nie zaimportowano.',
+        );
+      }
+      setEntries(result.entries);
+    }
+    return result;
+  }, []);
+
+  return { entries, addEntry, updateEntry, deleteEntry, exportJson, importJson };
 }

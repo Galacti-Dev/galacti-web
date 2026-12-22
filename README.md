@@ -30,7 +30,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**, zakładki *Obiekty*, *Dziennik*, *Wiedza*:
    - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
-   - *Dziennik Obserwacji* (pełny CRUD w `localStorage`, filtrowanie, eksport JSON).
+   - *Dziennik Obserwacji* (pełny CRUD w `localStorage`, filtrowanie, eksport i import JSON; import sprawdza cały plik przed zapisem, dokłada tylko brakujące wpisy po `id`, a przy różnicach zostawia wersję z przeglądarki).
    - *Wiedza* (`/wiedza`, 10 poradników i słowniczek, sekcja [Baza wiedzy](#baza-wiedzy-wiedza)).
 4. **Narzędzia (`/narzedzia`)**:
    - *Planer Sesji* (`?tool=planner`, dobór celów pod optykę, Bortle i Księżyc, preset *Własny sprzęt*, zapis zaznaczeń w `localStorage`, eksport do dziennika),

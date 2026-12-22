@@ -6,7 +6,9 @@ declare const process: { env: Record<string, string | undefined> };
 const USER_AGENT = 'GalactiWeb/1.0 (+https://github.com/Galacti-Dev/galacti-web)';
 
 interface ProxyTarget {
-  getUrl: () => string;
+  /** `date` arrives only at targets with `acceptsDate`, already checked. */
+  getUrl: (date?: string) => string;
+  acceptsDate?: boolean;
   cacheSeconds: number;
   contentType: string;
 }
@@ -38,10 +40,12 @@ const TARGETS: Record<string, ProxyTarget> = {
     contentType: 'application/json; charset=utf-8',
   },
   apod: {
-    getUrl: () => {
+    getUrl: (date) => {
       const apiKey = process.env.NASA_API_KEY?.trim() || 'DEMO_KEY';
-      return `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}`;
+      const url = `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}`;
+      return date ? `${url}&date=${date}` : url;
     },
+    acceptsDate: true,
     cacheSeconds: 3600, // 1 h
     contentType: 'application/json; charset=utf-8',
   },
@@ -51,6 +55,33 @@ const TARGETS: Record<string, ProxyTarget> = {
     contentType: 'application/xml; charset=utf-8',
   },
 };
+
+const FIRST_APOD = '1995-06-16';
+/** Pictures of past days no longer change. */
+const PAST_APOD_CACHE_SEC = 24 * 60 * 60;
+
+/** NASA publishes a new picture at midnight US Eastern time. */
+function latestApodDate(): string {
+  // The Swedish locale writes dates as YYYY-MM-DD
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
+}
+
+/** Returns the reason why `date` cannot be used, or null when it is fine. */
+function findApodDateError(date: string | string[]): string | null {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return 'Invalid date. Expected one date as YYYY-MM-DD.';
+  }
+  const parsed = new Date(`${date}T00:00:00Z`);
+  // 2026-02-30 is either invalid or moved to March, depending on the engine
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    return 'Invalid date. There is no such day.';
+  }
+  const latest = latestApodDate();
+  if (date < FIRST_APOD || date > latest) {
+    return `Date out of range. Allowed: ${FIRST_APOD} to ${latest}.`;
+  }
+  return null;
+}
 
 /*
  * CelesTrak. Its usage policy (https://celestrak.org/usage-policy.php) allows one download per
@@ -294,10 +325,20 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     return;
   }
 
+  const rawDate = target.acceptsDate ? req.query?.date : undefined;
+  if (rawDate !== undefined) {
+    const dateError = findApodDateError(rawDate);
+    if (dateError) {
+      res.status(400).json({ error: dateError });
+      return;
+    }
+  }
+  const date = rawDate as string | undefined;
+
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10_000);
-    const upstream = await fetch(target.getUrl(), {
+    const upstream = await fetch(target.getUrl(date), {
       signal: controller.signal,
       headers: {
         'User-Agent': USER_AGENT,
@@ -312,11 +353,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
 
     const body = await upstream.text();
-    const swr = target.cacheSeconds * 2;
+    const cacheSeconds =
+      date && date < latestApodDate() ? PAST_APOD_CACHE_SEC : target.cacheSeconds;
+    const swr = cacheSeconds * 2;
     res.setHeader('Content-Type', target.contentType);
     res.setHeader(
       'Cache-Control',
-      `public, s-maxage=${target.cacheSeconds}, stale-while-revalidate=${swr}`,
+      `public, s-maxage=${cacheSeconds}, stale-while-revalidate=${swr}`,
     );
     res.status(200).send(body);
   } catch (err) {

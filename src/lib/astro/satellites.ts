@@ -1,8 +1,10 @@
 import { Body, Equator, GeoVector, Horizon, Observer } from 'astronomy-engine';
 import * as satellite from 'satellite.js';
-import type { TleRecord } from './tle';
+import { findStation, ISS_NORAD_ID, TIANGONG_NORAD_ID } from './stations';
+import { getNoradId, type TleRecord } from './tle';
 
 export interface SatellitePass {
+  noradId: string;
   name: string;
   startTime: Date;
   maxTime: Date;
@@ -12,7 +14,8 @@ export interface SatellitePass {
   maxAzimuthDeg: number;
   endAzimuthDeg: number;
   durationSec: number;
-  approxMagnitude: number;
+  /** Null when the brightness of this satellite is not known */
+  approxMagnitude: number | null;
   /** Sun altitude at observer at maximum elevation (guaranteed < -6° for visible passes) */
   sunAltitudeDeg: number;
 }
@@ -61,9 +64,24 @@ export function isSatelliteSunlit(satPosKm: { x: number; y: number; z: number },
   return Math.sqrt(perpSq) > EARTH_RADIUS_KM;
 }
 
-function estimateIssMagnitude(rangeKm: number, elevationDeg: number): number {
-  // Approximate bright ISS visual magnitude based on slant range (~420–1600 km)
-  const baseMag = -3.9 + 5 * Math.log10(Math.max(400, rangeKm) / 420);
+/**
+ * Typical peak magnitude on a good overhead pass (~420 km away), as given by Heavens-Above and
+ * quoted at https://www.cloudynights.com/forums/topic/984245-tonights-tiangong-pass/
+ */
+const OVERHEAD_MAGNITUDE: Record<string, number> = {
+  [ISS_NORAD_ID]: -3.9,
+  [TIANGONG_NORAD_ID]: -2.2,
+};
+
+function estimateMagnitude(
+  noradId: string,
+  rangeKm: number,
+  elevationDeg: number,
+): number | null {
+  const overheadMag = OVERHEAD_MAGNITUDE[noradId];
+  if (overheadMag === undefined) return null;
+  // Approximate visual magnitude based on slant range (~420–1600 km)
+  const baseMag = overheadMag + 5 * Math.log10(Math.max(400, rangeKm) / 420);
   const extinction = elevationDeg < 20 ? 0.5 : elevationDeg < 35 ? 0.2 : 0;
   return Math.round((baseMag + extinction) * 10) / 10;
 }
@@ -93,6 +111,7 @@ export function predictSatellitePasses(
   maxSunAltitudeDeg = -6,
   requireSunlit = true,
 ): SatellitePass[] {
+  const noradId = getNoradId(tle.line1);
   const satrec = satellite.twoline2satrec(tle.line1, tle.line2);
   const observer = new Observer(lat, lon, 0);
   const observerGd = {
@@ -141,6 +160,7 @@ export function predictSatellitePasses(
         Math.round((lastVisibleTime.getTime() - passStart.getTime()) / 1000),
       );
       passes.push({
+        noradId,
         name: tle.name,
         startTime: passStart,
         maxTime: passMaxTime,
@@ -150,7 +170,7 @@ export function predictSatellitePasses(
         maxAzimuthDeg: Math.round(passMaxAz),
         endAzimuthDeg: Math.round(lastVisibleAz),
         durationSec,
-        approxMagnitude: estimateIssMagnitude(passMaxRange, passMaxEl),
+        approxMagnitude: estimateMagnitude(noradId, passMaxRange, passMaxEl),
         sunAltitudeDeg: Math.round(passMaxSunAlt * 10) / 10,
       });
     }
@@ -211,10 +231,10 @@ export function predictSatellitePasses(
 }
 
 /**
- * Shared ISS pass prediction parameters used by both IssBanner and SatellitesTool
+ * Shared pass prediction parameters used by both IssBanner and SatellitesTool
  * so the same pass always reports identical time, culmination, and magnitude.
  */
-export const ISS_PREDICTION_PARAMS = {
+export const PASS_PREDICTION_PARAMS = {
   hoursAhead: 48,
   minElevationDeg: 10,
   stepSec: 30,
@@ -222,7 +242,7 @@ export const ISS_PREDICTION_PARAMS = {
   requireSunlit: true,
 } as const;
 
-export function predictIssPasses(
+export function predictPasses(
   tle: TleRecord,
   lat: number,
   lon: number,
@@ -234,12 +254,64 @@ export function predictIssPasses(
     lat,
     lon,
     startFrom,
-    ISS_PREDICTION_PARAMS.hoursAhead,
-    ISS_PREDICTION_PARAMS.minElevationDeg,
-    ISS_PREDICTION_PARAMS.stepSec,
-    ISS_PREDICTION_PARAMS.maxSunAltitudeDeg,
-    ISS_PREDICTION_PARAMS.requireSunlit,
+    PASS_PREDICTION_PARAMS.hoursAhead,
+    PASS_PREDICTION_PARAMS.minElevationDeg,
+    PASS_PREDICTION_PARAMS.stepSec,
+    PASS_PREDICTION_PARAMS.maxSunAltitudeDeg,
+    PASS_PREDICTION_PARAMS.requireSunlit,
   );
+}
+
+/**
+ * Satellites this close to a station share its track within about 13 seconds, so they are its
+ * modules, docked ships, or ships just arriving or leaving.
+ */
+const SAME_TRACK_KM = 100;
+
+/**
+ * Drops modules and docked ships, which CelesTrak lists separately and which would repeat every
+ * pass of their station. Also drops satellites whose elements no longer propagate.
+ */
+export function selectSeparateStations(tles: TleRecord[], now: Date): TleRecord[] {
+  const positionOf = (tle: TleRecord) => {
+    const pv = satellite.propagate(satellite.twoline2satrec(tle.line1, tle.line2), now);
+    return pv && typeof pv.position !== 'boolean' ? pv.position : null;
+  };
+  const mainStations = [ISS_NORAD_ID, TIANGONG_NORAD_ID]
+    .map((id) => findStation(tles, id))
+    .filter((tle) => tle !== undefined);
+  const mainPositions = mainStations.map(positionOf).filter((pos) => pos !== null);
+
+  return tles.filter((tle) => {
+    if (mainStations.includes(tle)) return true;
+    const pos = positionOf(tle);
+    if (!pos) return false;
+    return mainPositions.every(
+      (main) => Math.hypot(pos.x - main.x, pos.y - main.y, pos.z - main.z) > SAME_TRACK_KM,
+    );
+  });
+}
+
+export interface StationPasses {
+  /** Separate objects that were checked, without modules and docked ships */
+  noradIds: string[];
+  /** Passes of all of them, earliest first */
+  passes: SatellitePass[];
+}
+
+export function predictStationPasses(
+  tles: TleRecord[],
+  lat: number,
+  lon: number,
+  now: Date,
+): StationPasses {
+  const stations = selectSeparateStations(tles, now);
+  return {
+    noradIds: stations.map((tle) => getNoradId(tle.line1)),
+    passes: stations
+      .flatMap((tle) => predictPasses(tle, lat, lon, now))
+      .sort((a, b) => a.startTime.getTime() - b.startTime.getTime()),
+  };
 }
 
 /**
@@ -264,13 +336,13 @@ export function selectBestIssPass(
   );
   if (candidates.length === 0) return null;
 
-  const issCandidates = candidates.filter((p) => p.name.toUpperCase().includes('ISS'));
+  const issCandidates = candidates.filter((p) => p.noradId === ISS_NORAD_ID);
   const pool = issCandidates.length > 0 ? issCandidates : candidates;
 
   return [...pool].sort((a, b) => {
-    if (a.approxMagnitude !== b.approxMagnitude) {
-      return a.approxMagnitude - b.approxMagnitude;
-    }
+    const magA = a.approxMagnitude ?? Number.POSITIVE_INFINITY;
+    const magB = b.approxMagnitude ?? Number.POSITIVE_INFINITY;
+    if (magA !== magB) return magA - magB;
     if (a.maxElevationDeg !== b.maxElevationDeg) {
       return b.maxElevationDeg - a.maxElevationDeg;
     }

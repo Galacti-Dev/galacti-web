@@ -39,6 +39,7 @@ const ROUTES = [
   '/narzedzia?tool=altitude&object=M42',
   '/narzedzia?tool=altitude&object=NGC457',
   '/narzedzia?tool=satellites',
+  '/narzedzia?tool=satellites&station=tiangong',
   '/narzedzia?tool=skymap',
   '/narzedzia/mapa-nieba',
   '/wiedza',

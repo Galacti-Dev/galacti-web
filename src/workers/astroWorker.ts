@@ -20,7 +20,8 @@ import {
   type RawNgcPayload,
 } from '../lib/astro/ngc';
 import {
-  predictIssPasses,
+  predictPasses,
+  predictStationPasses,
   selectBestIssPass,
   type SatellitePass,
 } from '../lib/astro/satellites';
@@ -74,6 +75,14 @@ export type AstroWorkerRequest =
     }
   | {
       id: number;
+      type: 'stationPasses';
+      tles: TleRecord[];
+      lat: number;
+      lon: number;
+      minuteMs: number;
+    }
+  | {
+      id: number;
       type: 'bestObservingNight';
       item: CatalogItem;
       refMs: number;
@@ -105,12 +114,28 @@ export type AstroWorkerResponse =
   | { id: number; ok: true; type: 'calendar'; events: SerializedAstroEvent[] }
   | { id: number; ok: true; type: 'bestNight'; nights: SerializedNightSummary[] }
   | { id: number; ok: true; type: 'issPass'; pass: SerializedSatellitePass | null }
+  | {
+      id: number;
+      ok: true;
+      type: 'stationPasses';
+      noradIds: string[];
+      passes: SerializedSatellitePass[];
+    }
   | { id: number; ok: true; type: 'bestObservingNight'; best: SerializedBestObservingNight }
   | { id: number; ok: true; type: 'aurora'; outlook: AuroraOutlook }
   | { id: number; ok: true; type: 'ngcQuery'; result: NgcQueryResult }
   | { id: number; ok: true; type: 'ngcLookup'; lookup: NgcLookup }
   | { id: number; ok: true; type: 'ngcSkyMap'; items: CatalogItem[] }
   | { id: number; ok: false; error: string };
+
+function serializePass(pass: SatellitePass): SerializedSatellitePass {
+  return {
+    ...pass,
+    startTime: pass.startTime.toISOString(),
+    maxTime: pass.maxTime.toISOString(),
+    endTime: pass.endTime.toISOString(),
+  };
+}
 
 let ngcCatalog: Promise<NgcCatalog> | null = null;
 
@@ -217,7 +242,7 @@ self.addEventListener('message', async (event: MessageEvent<AstroWorkerRequest>)
     }
 
     if (req.type === 'issPass') {
-      const passes = predictIssPasses(
+      const passes = predictPasses(
         req.tle,
         req.lat,
         req.lon,
@@ -228,14 +253,25 @@ self.addEventListener('message', async (event: MessageEvent<AstroWorkerRequest>)
         id: req.id,
         ok: true,
         type: 'issPass',
-        pass: best
-          ? {
-              ...best,
-              startTime: best.startTime.toISOString(),
-              maxTime: best.maxTime.toISOString(),
-              endTime: best.endTime.toISOString(),
-            }
-          : null,
+        pass: best ? serializePass(best) : null,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'stationPasses') {
+      const { noradIds, passes } = predictStationPasses(
+        req.tles,
+        req.lat,
+        req.lon,
+        new Date(req.minuteMs),
+      );
+      const response: AstroWorkerResponse = {
+        id: req.id,
+        ok: true,
+        type: 'stationPasses',
+        noradIds,
+        passes: passes.map(serializePass),
       };
       self.postMessage(response);
       return;

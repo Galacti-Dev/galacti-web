@@ -1,17 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Compass, RefreshCw, Satellite } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useStationPassesWorker } from '../../hooks/useEventsWorker';
 import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { predictIssPasses } from '../../lib/astro/satellites';
-import { getTleAgeDays } from '../../lib/astro/tle';
+import type { SatellitePass } from '../../lib/astro/satellites';
+import {
+  findStation,
+  ISS_NORAD_ID,
+  matchesStationFilter,
+  maxPossibleElevationDeg,
+  parseStationFilter,
+  STATION_FILTERS,
+  stationLabel,
+  TIANGONG_NORAD_ID,
+  type StationFilter,
+} from '../../lib/astro/stations';
+import { getNoradId, getTleAgeDays, type TleRecord } from '../../lib/astro/tle';
 import { azimuthToCompass, formatRelativePassDay, formatTime } from '../../lib/format';
-import { celestrakTleQuery, QUERY_STALE_TIMES } from '../../lib/queries';
+import { QUERY_STALE_TIMES, stationTlesQuery } from '../../lib/queries';
 import { Card } from '../ui/Card';
 import { DataAgeBadge } from '../ui/DataAgeBadge';
 import { ErrorState } from '../ui/ErrorState';
+import { FilterChip } from '../ui/FilterChip';
 import { OfflineEmptyState } from '../ui/OfflineEmptyState';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -29,33 +42,100 @@ function formatTleAge(ageDays: number | null): string {
   return `TLE sprzed ${rounded} dni`;
 }
 
+function formatObjectCount(count: number): string {
+  if (count === 1) return '1 obiekt';
+  const few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+  return `${count} ${few ? 'obiekty' : 'obiektów'}`;
+}
+
+/** Oldest elements among the filtered objects. "All" goes by the two stations people look for. */
+function getOldestTleAgeDays(tles: TleRecord[], filter: StationFilter, now: Date): number | null {
+  const relevant =
+    filter === 'all'
+      ? tles.filter((tle) => !matchesStationFilter(getNoradId(tle.line1), 'other'))
+      : tles;
+  const ages = relevant
+    .map((tle) => getTleAgeDays(tle.line1, now))
+    .filter((age) => age !== null);
+  return ages.length > 0 ? Math.max(...ages) : null;
+}
+
+const EMPTY_TITLES: Record<StationFilter, string> = {
+  all: 'Brak widocznych przelotów w ciągu najbliższych 48 h',
+  iss: 'Brak widocznych przelotów ISS w ciągu najbliższych 48 h',
+  tiangong: 'Brak widocznych przelotów Tiangong w ciągu najbliższych 48 h',
+  other: 'Brak widocznych przelotów innych stacji w ciągu najbliższych 48 h',
+};
+
+function skyMapLink(pass: SatellitePass): string {
+  const params = new URLSearchParams({
+    tool: 'skymap',
+    t: pass.maxTime.toISOString(),
+    pass: String(pass.maxTime.getTime()),
+  });
+  if (pass.noradId !== ISS_NORAD_ID) params.set('sat', pass.noradId);
+  return `/narzedzia?${params}`;
+}
+
 export function SatellitesTool() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = parseStationFilter(searchParams.get('station'));
   const { location } = useLocation();
   const isOnline = useOnlineStatus();
   const now = useNow(60_000);
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
-  const { data: tle, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery(
-    celestrakTleQuery,
+  const { data: tles, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery(
+    stationTlesQuery,
+  );
+  const { result, error: passesError } = useStationPassesWorker(
+    tles,
+    location.lat,
+    location.lon,
+    minuteMs,
   );
 
-  const passes = useMemo(() => {
-    if (!tle) return [];
-    return predictIssPasses(tle, location.lat, location.lon, new Date(minuteMs));
-  }, [tle, location.lat, location.lon, minuteMs]);
+  const filteredTles = useMemo(() => {
+    if (!tles || !result) return [];
+    return tles.filter((tle) => {
+      const noradId = getNoradId(tle.line1);
+      return result.noradIds.includes(noradId) && matchesStationFilter(noradId, filter);
+    });
+  }, [tles, result, filter]);
+  const passes = useMemo(
+    () => result?.passes.filter((pass) => matchesStationFilter(pass.noradId, filter)) ?? [],
+    [result, filter],
+  );
 
   const tleAgeDays = useMemo(
-    () => (tle ? getTleAgeDays(tle.line1, now) : null),
-    [tle, now],
+    () => getOldestTleAgeDays(filteredTles, filter, now),
+    [filteredTles, filter, now],
   );
   const isTleStale = tleAgeDays !== null && tleAgeDays > 7;
 
-  if (!tle && !isOnline) {
+  const tiangongMaxElevationDeg = useMemo(() => {
+    const tle = tles && findStation(tles, TIANGONG_NORAD_ID);
+    return tle ? maxPossibleElevationDeg(tle, location.lat) : null;
+  }, [tles, location.lat]);
+
+  const selectFilter = (next: StationFilter) => {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === 'all') params.delete('station');
+        else params.set('station', next);
+        return params;
+      },
+      { replace: true },
+    );
+  };
+
+  if (!tles && !isOnline) {
     return <OfflineEmptyState title="Brak zapisanych elementów TLE" />;
   }
 
-  if (isLoading && !tle) {
+  if ((isLoading && !tles) || (tles && !result && !passesError)) {
     return (
       <div className="space-y-3">
         <Skeleton className="h-32 w-full rounded-[28px]" />
@@ -66,7 +146,7 @@ export function SatellitesTool() {
     );
   }
 
-  if (!tle) {
+  if (!tles) {
     return (
       <ErrorState
         message={
@@ -79,6 +159,10 @@ export function SatellitesTool() {
     );
   }
 
+  if (!result) {
+    return <ErrorState message={passesError ?? 'Nie udało się obliczyć przelotów.'} />;
+  }
+
   return (
     <div className="space-y-4">
       <Card variant="hero" className="p-5 sm:p-6">
@@ -89,7 +173,7 @@ export function SatellitesTool() {
             </div>
             <div>
               <h2 className="text-[17px] font-bold text-[var(--g-on-surface)]">
-                Widoczne przeloty ISS (48 h)
+                Widoczne przeloty (48 h)
               </h2>
               <p className="text-[12px] text-[var(--g-on-surface-variant)]">
                 {location.name} • Tylko oświetlone przez Słońce, Słońce &lt; -6°
@@ -119,10 +203,12 @@ export function SatellitesTool() {
           </Card>
           <Card variant="small" tone="high" className="p-3">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--g-on-surface-variant)]">
-              Obiekt TLE
+              {filteredTles.length === 1 ? 'Obiekt TLE' : 'Obiekty TLE'}
             </p>
             <p className="font-mono-tabular mt-1 truncate text-[15px] font-bold text-[var(--g-on-surface)]">
-              {tle.name}
+              {filteredTles.length === 1
+                ? filteredTles[0].name
+                : formatObjectCount(filteredTles.length)}
             </p>
             <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--g-on-surface-variant)]">
               {formatTleAge(tleAgeDays)}
@@ -150,33 +236,86 @@ export function SatellitesTool() {
         )}
       </Card>
 
+      <div
+        role="group"
+        aria-label="Filtr stacji"
+        className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
+      >
+        {STATION_FILTERS.map(({ id, label }) => (
+          <FilterChip key={id} active={filter === id} onClick={() => selectFilter(id)}>
+            {id === 'all' ? `${label} (${result.passes.length})` : label}
+          </FilterChip>
+        ))}
+      </div>
+
+      {filter === 'tiangong' &&
+        tiangongMaxElevationDeg !== null &&
+        tiangongMaxElevationDeg < 90 && (
+          <p className="px-1 text-[12px] leading-relaxed text-[var(--g-on-surface-variant)]">
+            {tiangongMaxElevationDeg < 10
+              ? `${location.name}: Tiangong nigdy nie wznosi się powyżej 10° nad horyzontem.`
+              : `${location.name}: Tiangong wznosi się najwyżej na ok. ${Math.round(tiangongMaxElevationDeg)}° nad ${location.lat > 0 ? 'południowym' : 'północnym'} horyzontem.`}
+          </p>
+        )}
+      {filter === 'other' && (
+        <p className="px-1 text-[12px] leading-relaxed text-[var(--g-on-surface-variant)]">
+          Pozostałe obiekty z listy stacji CelesTrak, np. statki w drodze i małe satelity. Ich
+          jasność nie jest znana, więc mogą być niewidoczne gołym okiem.
+        </p>
+      )}
+
       {passes.length === 0 ? (
         <Card variant="card" className="p-6 text-center">
           <p className="text-[15px] font-semibold text-[var(--g-on-surface)]">
-            Brak widocznych przelotów ISS w ciągu najbliższych 48 h
+            {filteredTles.length === 0
+              ? 'Brak danych orbitalnych dla tego filtra'
+              : EMPTY_TITLES[filter]}
           </p>
           <p className="mt-1.5 text-[13px] text-[var(--g-on-surface-variant)]">
-            Przelot musi być oświetlony przez Słońce poza cieniem Ziemi przy Słońcu poniżej -6° pod horyzontem.
+            {filteredTles.length === 0
+              ? 'Lista stacji CelesTrak nie zawiera teraz takiego obiektu.'
+              : 'Przelot musi wznieść się co najmniej 10° nad horyzont i być oświetlony przez Słońce, które samo jest niżej niż 6° pod horyzontem.'}
           </p>
         </Card>
       ) : (
         <div className="space-y-3">
           {passes.map((pass) => (
-            <Card key={pass.startTime.toISOString()} variant="card" className="p-4 sm:p-5">
+            <Card
+              key={`${pass.noradId}-${pass.startTime.toISOString()}`}
+              variant="card"
+              className="p-4 sm:p-5"
+            >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono-tabular text-[15px] font-bold text-[var(--g-on-surface)]">
-                    {formatRelativePassDay(pass.maxTime, now, timeZone)}
-                  </p>
-                  <p className="font-mono-tabular mt-1 text-[12px] text-[var(--g-on-surface-variant)]">
-                    {formatTime(pass.startTime, timeZone)} – {formatTime(pass.endTime, timeZone)} •{' '}
-                    {formatPassDuration(pass.durationSec)}
-                  </p>
+                <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
+                  <span
+                    className={`font-mono-tabular rounded-[12px] px-2.5 py-1.5 text-[12px] font-bold ${
+                      pass.noradId === ISS_NORAD_ID
+                        ? 'bg-[var(--g-primary)] text-[var(--g-on-primary)]'
+                        : 'bg-[var(--g-surface-container-high)] text-[var(--g-on-surface)]'
+                    }`}
+                  >
+                    {stationLabel(pass.noradId, pass.name)}
+                  </span>
+                  <div>
+                    <p className="font-mono-tabular text-[15px] font-bold text-[var(--g-on-surface)]">
+                      {formatRelativePassDay(pass.maxTime, now, timeZone)}
+                    </p>
+                    <p className="font-mono-tabular mt-1 text-[12px] text-[var(--g-on-surface-variant)]">
+                      {formatTime(pass.startTime, timeZone)} – {formatTime(pass.endTime, timeZone)} •{' '}
+                      {formatPassDuration(pass.durationSec)}
+                    </p>
+                  </div>
                 </div>
 
-                <span className="font-mono-tabular rounded-full bg-[var(--g-primary)] px-3 py-1 text-[12px] font-bold text-[var(--g-on-primary)]">
-                  {pass.approxMagnitude.toFixed(1)} mag
-                </span>
+                {pass.approxMagnitude === null ? (
+                  <span className="shrink-0 text-[12px] text-[var(--g-on-surface-variant)]">
+                    jasność nieznana
+                  </span>
+                ) : (
+                  <span className="font-mono-tabular shrink-0 rounded-full bg-[var(--g-primary)] px-3 py-1 text-[12px] font-bold text-[var(--g-on-primary)]">
+                    {pass.approxMagnitude.toFixed(1)} mag
+                  </span>
+                )}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
@@ -194,7 +333,7 @@ export function SatellitesTool() {
 
               <div className="mt-3 flex justify-end border-t border-[var(--g-outline-variant)] pt-3">
                 <Link
-                  to={`/narzedzia?tool=skymap&t=${encodeURIComponent(pass.maxTime.toISOString())}&pass=${encodeURIComponent(String(pass.maxTime.getTime()))}`}
+                  to={skyMapLink(pass)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--g-surface-container-high)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-highest)]"
                 >
                   <Compass className="h-3.5 w-3.5" />

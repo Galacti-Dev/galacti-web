@@ -64,7 +64,7 @@ function RouteTitleUpdater() {
         title = 'Mapa Nieba • Narzędzia • Galacti';
       } else if (tool === 'planner') title = 'Planer Sesji • Narzędzia • Galacti';
       else if (tool === 'altitude') title = 'Wykres wysokości • Narzędzia • Galacti';
-      else if (tool === 'satellites') title = 'Przeloty ISS • Narzędzia • Galacti';
+      else if (tool === 'satellites') title = 'Przeloty ISS i satelitów • Narzędzia • Galacti';
       else if (tool === 'exposure') title = 'Kalkulator ekspozycji • Narzędzia • Galacti';
       else title = 'Narzędzia • Galacti';
     } else {

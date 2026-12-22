@@ -6,7 +6,7 @@ import { useLocation } from '../../hooks/useLocation';
 import { useNow } from '../../hooks/useNow';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { formatRelativePassDay } from '../../lib/format';
-import { celestrakTleQuery } from '../../lib/queries';
+import { issTleQuery } from '../../lib/queries';
 
 export function IssBanner() {
   const { location } = useLocation();
@@ -14,7 +14,7 @@ export function IssBanner() {
   const now = useNow(60_000);
   const minuteMs = Math.floor(now.getTime() / 60_000) * 60_000;
 
-  const { data: tle, isLoading, isError } = useQuery(celestrakTleQuery);
+  const { data: tle, isLoading, isError } = useQuery(issTleQuery);
   const { pass: bestPass } = useIssPassWorker(tle, location.lat, location.lon, minuteMs);
 
   let label = 'Brak przelotu ISS ≥15° (18h)';
@@ -30,7 +30,10 @@ export function IssBanner() {
       new Date(minuteMs),
       location.timezone ?? 'Europe/Warsaw',
     );
-    label = `Przelot ISS ${when} • ${bestPass.maxElevationDeg}° • ${bestPass.approxMagnitude.toFixed(1)} mag`;
+    label = `Przelot ISS ${when} • ${bestPass.maxElevationDeg}°`;
+    if (bestPass.approxMagnitude !== null) {
+      label += ` • ${bestPass.approxMagnitude.toFixed(1)} mag`;
+    }
   }
 
   return (

@@ -28,6 +28,33 @@ export function parseTleFromText(text: string, nameQuery = 'ISS'): TleRecord | n
   return null;
 }
 
+/** Catalog number from line 1 (columns 3-7), e.g. `25544`. */
+export function getNoradId(line1: string): string {
+  return line1.slice(2, 7).trim();
+}
+
+/** Parses every satellite in a 3-line or 2-line TLE text response. */
+export function parseTleList(text: string): TleRecord[] {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const isElementLine = (l: string) => l.startsWith('1 ') || l.startsWith('2 ');
+
+  const records: TleRecord[] = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (!lines[i].startsWith('1 ') || !lines[i + 1].startsWith('2 ')) continue;
+    const hasName = i > 0 && !isElementLine(lines[i - 1]);
+    records.push({
+      name: hasName ? lines[i - 1] : `NORAD ${getNoradId(lines[i])}`,
+      line1: lines[i],
+      line2: lines[i + 1],
+    });
+    i++;
+  }
+  return records;
+}
+
 /**
  * Parses the epoch timestamp from TLE line 1 columns 19–32 (0-indexed slice 18..32).
  * Years 57–99 map to 1957–1999; 00–56 map to 2000–2056.

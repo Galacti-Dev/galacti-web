@@ -24,7 +24,7 @@ import type { CatalogItem } from '../src/types';
 import {
   getSunAltitudeDeg,
   isSatelliteSunlit,
-  predictIssPasses,
+  predictPasses,
   predictSatellitePasses,
   selectBestIssPass,
   type SatellitePass,
@@ -211,11 +211,13 @@ describe('selectBestIssPass', () => {
   it('picks brightest ISS pass within 18h and >= 15 deg elevation', () => {
     const nowMs = Date.parse('2026-12-20T20:00:00Z');
     const makePass = (
+      noradId: string,
       name: string,
       offsetHours: number,
       maxElevationDeg: number,
       approxMagnitude: number,
     ): SatellitePass => ({
+      noradId,
       name,
       startTime: new Date(nowMs + offsetHours * 3600_000 - 120_000),
       maxTime: new Date(nowMs + offsetHours * 3600_000),
@@ -230,11 +232,11 @@ describe('selectBestIssPass', () => {
     });
 
     const passes: SatellitePass[] = [
-      makePass('TIANGONG', 2, 65, -4.0), // brighter but not ISS
-      makePass('ISS (ZARYA)', 3, 14, -3.5), // too low (< 15 deg)
-      makePass('ISS (ZARYA)', 4, 25, -1.2), // valid, dimmer
-      makePass('ISS (ZARYA)', 8, 59, -3.7), // valid, brightest ISS!
-      makePass('ISS (ZARYA)', 22, 80, -4.2), // beyond 18h window
+      makePass('48274', 'CSS (TIANHE)', 2, 65, -4.0), // brighter but not ISS
+      makePass('25544', 'ISS (ZARYA)', 3, 14, -3.5), // too low (< 15 deg)
+      makePass('25544', 'ISS (ZARYA)', 4, 25, -1.2), // valid, dimmer
+      makePass('25544', 'ISS (ZARYA)', 8, 59, -3.7), // valid, brightest ISS!
+      makePass('25544', 'ISS (ZARYA)', 22, 80, -4.2), // beyond 18h window
     ];
 
     const best = selectBestIssPass(passes, nowMs, 18, 15);
@@ -557,8 +559,8 @@ describe('final polish checks (A1, A3, A4, A5)', () => {
     const tle = parseTleFromText(SAMPLE_ISS_TLE, 'ISS')!;
     const tA = new Date('2026-12-20T20:46:12Z');
     const tB = new Date('2026-12-20T20:46:55Z');
-    const passesTool = predictIssPasses(tle, PEWEL_LAT, PEWEL_LON, tA);
-    const passesBanner = predictIssPasses(tle, PEWEL_LAT, PEWEL_LON, tB);
+    const passesTool = predictPasses(tle, PEWEL_LAT, PEWEL_LON, tA);
+    const passesBanner = predictPasses(tle, PEWEL_LAT, PEWEL_LON, tB);
     expect(passesBanner).toEqual(passesTool);
 
     const best = selectBestIssPass(

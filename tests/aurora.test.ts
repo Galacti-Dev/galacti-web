@@ -147,6 +147,23 @@ describe('geomagnetic thresholds', () => {
   });
 });
 
+describe('assessAurora for Gdańsk', () => {
+  const gdansk = geomagneticLatitudeDeg(54.35, 18.65);
+
+  it('needs both the oval within 1000 km and Kp 4.67 for a low chance', () => {
+    // The oval is already within 1000 km at Kp 2.33, but the Kp is too weak.
+    expect(distanceToOvalKm(gdansk, 2.33)).toBeCloseTo(934, 0);
+    expect(assessAurora(conditions({ geomagLatDeg: gdansk, kp: 2.33 }))).toEqual({
+      level: 'none',
+      reason: 'Kp 2,33 to za słaba aktywność, żeby liczyć tu na zorzę.',
+    });
+    expect(assessAurora(conditions({ geomagLatDeg: gdansk, kp: 4.33 })).level).toBe('none');
+    expect(assessAurora(conditions({ geomagLatDeg: gdansk, kp: 4.67 })).level).toBe('low');
+    expect(assessAurora(conditions({ geomagLatDeg: gdansk, kp: 5 })).level).toBe('low');
+    expect(minKpForLevel(gdansk, 'low')).toBe(4.67);
+  });
+});
+
 describe('assessAurora for 49.68 N', () => {
   it('rates Kp 3, 7 and 9 on a clear dark night', () => {
     expect(assessAurora(conditions({ kp: 3 }))).toEqual({

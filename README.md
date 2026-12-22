@@ -226,8 +226,8 @@ Zachmurzenie pochodzi z tej samej prognozy godzinowej Open-Meteo, której używa
 
 | Poziom | Warunek | Pewel Wielka (48,3° geomagn.) |
 | :--- | :--- | :--- |
-| Brak szans | dzień, chmury albo owal zorzy dalej niż 1000 km | Kp poniżej 4,67 |
-| Mała | owal zorzy nie dalej niż 1000 km | Kp 4,67–7,67 |
+| Brak szans | dzień, chmury, owal zorzy dalej niż 1000 km albo Kp poniżej 4,67 | Kp poniżej 4,67 |
+| Mała | owal zorzy nie dalej niż 1000 km **i** Kp co najmniej 4,67 | Kp 4,67–7,67 |
 | Realna | lokalizacja w typowym zasięgu wg skali G | Kp 8–8,67 |
 | Duża | owal zorzy sięga nad lokalizację | Kp 9 |
 
@@ -241,6 +241,7 @@ Zachmurzenie pochodzi z tej samej prognozy godzinowej Open-Meteo, której używa
 
 **Nasze założenia:**
 - **1000 km jako granica „Małej” szansy.** NOAA pisze, że z dobrego miejsca zorzę można zobaczyć nawet z 1000 km. To, że dalej jest „Brak szans”, a bliżej „Mała”, to nasza decyzja.
+- **Kp co najmniej 4,67 dla „Małej” szansy.** NOAA nie podaje takiego progu. Bez niego sama reguła 1000 km dawałaby na północy Polski „Małą” szansę już przy spokojnym polu (Gdańsk od Kp 2,33). Próg dotyczy tylko poziomu „Mała”: „Realna” i „Duża” zależą wyłącznie od progów NOAA.
 - **60% chmur.** Godziny z większym zachmurzeniem odpadają. To ten sam limit co w „Najlepszej nocy”, NOAA go nie podaje.
 - **Próg alertu na ekranie Dzisiaj: Kp 7** w nocy, w godzinie, która nie odpada przez chmury, nawet gdy poziom to tylko „Mała”. Alert mówi wtedy wprost, że szansa jest mała. Pojawia się też zawsze przy poziomie „Realna” i „Duża”.
 - **Kp poniżej 6,67 przy „Małej” szansie** opisujemy jako zorzę co najwyżej nisko nad horyzontem, raczej tylko na zdjęciu.
@@ -253,4 +254,4 @@ Zachmurzenie pochodzi z tej samej prognozy godzinowej Open-Meteo, której używa
 - NOAA zaznacza, że związek Kp z położeniem zorzy jest przybliżony i uśredniony.
 - Prognoza Kp kończy się po 3 dniach, więc ostatnia noc bywa niepełna (strona to oznacza).
 - Prognoza w JSON i prognoza tekstowa NOAA potrafią się różnić. 22.12.2026 dla 24.12, 03–06 UTC, JSON podawał Kp 5,00, a [`3-day-forecast.txt`](https://services.swpc.noaa.gov/text/3-day-forecast.txt) 2,33. Przyczyny nie znamy, używamy JSON.
-- Na północy Polski „Mała” szansa pojawia się już przy niskim Kp (Gdańsk od 2,33), bo reguła 1000 km jest optymistyczna.
+- Opis „nisko nad horyzontem, raczej na zdjęciu” (Kp poniżej 6,67) jest dopasowany do południa Polski. Na północy kraju zorza przy takim Kp może być wyżej.

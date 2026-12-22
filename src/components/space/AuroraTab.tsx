@@ -13,6 +13,7 @@ import {
   formatAuroraNight,
   formatKp,
   geomagneticLatitudeDeg,
+  geomagneticLevel,
   minKpForLevel,
   pickBestAuroraNight,
   type AuroraLevel,
@@ -215,9 +216,11 @@ export function AuroraTab() {
   );
   const thresholds = useMemo(() => {
     const geomagLat = geomagneticLatitudeDeg(lat, lon);
+    const low = minKpForLevel(geomagLat, 'low');
     return {
       geomagLat,
-      low: minKpForLevel(geomagLat, 'low'),
+      low,
+      lowestLevel: low === null ? ('none' as const) : geomagneticLevel(geomagLat, low),
       real: minKpForLevel(geomagLat, 'real'),
       high: minKpForLevel(geomagLat, 'high'),
     };
@@ -260,8 +263,9 @@ export function AuroraTab() {
   const time = (ms: number) => formatTime(new Date(ms), timeZone);
   const south = thresholds.geomagLat < 0;
   const scale = [
-    thresholds.low !== null && `mała od Kp ${formatKp(thresholds.low)}`,
-    thresholds.real !== null && `realna od Kp ${formatKp(thresholds.real)}`,
+    // Skip a level when a higher one starts at the same Kp.
+    thresholds.low !== null && thresholds.low !== thresholds.real && `mała od Kp ${formatKp(thresholds.low)}`,
+    thresholds.real !== null && thresholds.real !== thresholds.high && `realna od Kp ${formatKp(thresholds.real)}`,
     thresholds.high !== null && `duża od Kp ${formatKp(thresholds.high)}`,
   ].filter(Boolean);
 
@@ -332,6 +336,7 @@ export function AuroraTab() {
               slots={upcoming}
               nights={nights}
               thresholdKp={thresholds.low}
+              thresholdLevel={thresholds.lowestLevel}
               timeZone={timeZone}
             />
           </Card>

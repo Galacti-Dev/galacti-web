@@ -34,6 +34,8 @@ export function typicalReachLatitudeDeg(kp: number): number | null {
 
 /** NOAA: aurora can be seen even 1000 km away from a good vantage point. Using it as a cut-off is ours. */
 export const MAX_VIEW_DISTANCE_KM = 1000;
+/** A "Mała" chance also needs at least this Kp, however close the oval is. */
+export const LOW_MIN_KP = 4.67;
 /** Same cloud limit as `pickBestWindow` ("Najlepsza noc"). */
 export const MAX_CLOUD_PCT = 60;
 /** Alert on "Dzisiaj" from this Kp even when the level is still "Mała". */
@@ -70,7 +72,7 @@ export function geomagneticLevel(geomagLatDeg: number, kp: number): AuroraLevel 
   if (distanceKm === 0) return 'high';
   const reach = typicalReachLatitudeDeg(kp);
   if (reach !== null && Math.abs(geomagLatDeg) >= reach) return 'real';
-  return distanceKm <= MAX_VIEW_DISTANCE_KM ? 'low' : 'none';
+  return distanceKm <= MAX_VIEW_DISTANCE_KM && kp >= LOW_MIN_KP ? 'low' : 'none';
 }
 
 /** Lowest Kp (in NOAA's steps of 1/3) giving at least `level` at this latitude, or null. */
@@ -119,8 +121,12 @@ export function assessAurora(c: AuroraConditions): AuroraAssessment {
   const south = c.geomagLatDeg < 0;
   const level = geomagneticLevel(c.geomagLatDeg, c.kp);
   const kp = formatKp(c.kp);
-  const distance = roundKm(distanceToOvalKm(c.geomagLatDeg, c.kp));
+  const distanceKm = distanceToOvalKm(c.geomagLatDeg, c.kp);
+  const distance = roundKm(distanceKm);
 
+  if (level === 'none' && distanceKm <= MAX_VIEW_DISTANCE_KM) {
+    return { level, reason: `Kp ${kp} to za słaba aktywność, żeby liczyć tu na zorzę.` };
+  }
   if (level === 'none') {
     return {
       level,

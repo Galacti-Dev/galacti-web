@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { KP_SLOT_MS, type KpForecastSlot, type KpForecastStatus } from '../../lib/api/noaaAurora';
-import { formatKp } from '../../lib/astro/aurora';
+import { AURORA_LEVEL_LABEL, formatKp, type AuroraLevel } from '../../lib/astro/aurora';
 import { formatTime } from '../../lib/format';
 
 interface KpForecastChartProps {
@@ -10,6 +10,8 @@ interface KpForecastChartProps {
   nights: { startMs: number; endMs: number }[];
   /** Lowest Kp giving any chance at this location; null when there is none. */
   thresholdKp: number | null;
+  /** Level reached at `thresholdKp` (not always "Mała" far north). */
+  thresholdLevel: AuroraLevel;
   timeZone: string;
 }
 
@@ -31,7 +33,7 @@ function formatDay(ms: number, timeZone: string): string {
   }).format(new Date(ms));
 }
 
-export function KpForecastChart({ slots, nights, thresholdKp, timeZone }: KpForecastChartProps) {
+export function KpForecastChart({ slots, nights, thresholdKp, thresholdLevel, timeZone }: KpForecastChartProps) {
   const startMs = slots[0].startMs;
   const endMs = slots[slots.length - 1].startMs + KP_SLOT_MS;
   const xPct = (ms: number) =>
@@ -201,7 +203,7 @@ export function KpForecastChart({ slots, nights, thresholdKp, timeZone }: KpFore
         {thresholdKp !== null && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block w-4 border-t-[1.5px] border-dashed border-[var(--g-on-surface-variant)]" />
-            Mała szansa od Kp {formatKp(thresholdKp)}
+            {AURORA_LEVEL_LABEL[thresholdLevel]} szansa od Kp {formatKp(thresholdKp)}
           </span>
         )}
       </div>

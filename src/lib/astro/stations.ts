@@ -1,4 +1,9 @@
-import { getNoradId, type TleRecord } from './tle';
+import {
+  recordInclinationDeg,
+  recordNoradId,
+  recordRevsPerDay,
+  type OrbitRecord,
+} from './orbitRecord';
 
 /** NORAD catalog numbers, the same ones the mobile app filters by. */
 export const ISS_NORAD_ID = '25544';
@@ -38,8 +43,8 @@ export function stationLabel(noradId: string, name: string): string {
   return name;
 }
 
-export function findStation(tles: TleRecord[], noradId: string): TleRecord | undefined {
-  return tles.find((tle) => getNoradId(tle.line1) === noradId);
+export function findStation<T extends OrbitRecord>(records: T[], noradId: string): T | undefined {
+  return records.find((record) => recordNoradId(record) === noradId);
 }
 
 const EARTH_RADIUS_KM = 6371;
@@ -50,9 +55,9 @@ const EARTH_MU_KM3_S2 = 398600.4418;
  * 90 when the orbit passes overhead, negative when it never rises. Assumes a round Earth and
  * a circular orbit, which is accurate to about a degree for space stations.
  */
-export function maxPossibleElevationDeg(tle: TleRecord, latDeg: number): number | null {
-  const inclinationDeg = Number.parseFloat(tle.line2.slice(8, 16));
-  const revsPerDay = Number.parseFloat(tle.line2.slice(52, 63));
+export function maxPossibleElevationDeg(record: OrbitRecord, latDeg: number): number | null {
+  const inclinationDeg = recordInclinationDeg(record);
+  const revsPerDay = recordRevsPerDay(record);
   if (!Number.isFinite(inclinationDeg) || !(revsPerDay > 0)) return null;
 
   const maxGroundLat = Math.min(inclinationDeg, 180 - inclinationDeg);

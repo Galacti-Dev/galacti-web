@@ -16,7 +16,11 @@ const AuroraTab = lazy(() =>
   import('../components/space/AuroraTab').then((m) => ({ default: m.AuroraTab })),
 );
 
-type SpaceTab = 'aktualnosci' | 'starty' | 'apod' | 'kalendarz' | 'zorza';
+const OrbitTab = lazy(() =>
+  import('../components/space/orbit/OrbitTab').then((m) => ({ default: m.OrbitTab })),
+);
+
+type SpaceTab = 'aktualnosci' | 'starty' | 'apod' | 'kalendarz' | 'zorza' | 'orbita';
 
 const TABS: { value: SpaceTab; label: string }[] = [
   { value: 'aktualnosci', label: 'Aktualności' },
@@ -24,16 +28,14 @@ const TABS: { value: SpaceTab; label: string }[] = [
   { value: 'apod', label: 'APOD' },
   { value: 'kalendarz', label: 'Kalendarz' },
   { value: 'zorza', label: 'Zorza' },
+  { value: 'orbita', label: 'Orbita' },
 ];
 
 export function SpacePage() {
   const { tab } = useParams<{ tab?: string }>();
   const navigate = useNavigate();
 
-  const activeTab: SpaceTab =
-    tab === 'starty' || tab === 'apod' || tab === 'kalendarz' || tab === 'zorza'
-      ? tab
-      : 'aktualnosci';
+  const activeTab = TABS.find((t) => t.value === tab)?.value ?? 'aktualnosci';
 
   return (
     <div className="space-y-4">
@@ -67,6 +69,11 @@ export function SpacePage() {
       {activeTab === 'zorza' && (
         <Suspense fallback={<AuroraSkeleton />}>
           <AuroraTab />
+        </Suspense>
+      )}
+      {activeTab === 'orbita' && (
+        <Suspense fallback={<Skeleton className="h-[640px] w-full rounded-[24px]" />}>
+          <OrbitTab />
         </Suspense>
       )}
     </div>

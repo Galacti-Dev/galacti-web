@@ -45,7 +45,7 @@ import {
 } from '../../lib/astro/starsExtended';
 import { findStation, ISS_NORAD_ID, stationLabel } from '../../lib/astro/stations';
 import { formatDateShort, formatTime } from '../../lib/format';
-import { stationTlesQuery } from '../../lib/queries';
+import { stationOrbitsQuery } from '../../lib/queries';
 import { OpenNgcCredit } from '../catalogs/OpenNgcCredit';
 import { Card } from '../ui/Card';
 
@@ -326,18 +326,18 @@ export function SkyMapTool() {
     [activeRadiantId],
   );
 
-  // Lazy TLE fetch only when a pass overlay is explicitly requested via `?pass=`
-  const { data: tles } = useQuery({
-    ...stationTlesQuery,
+  // Lazy orbit fetch only when a pass overlay is explicitly requested via `?pass=`
+  const { data: orbits } = useQuery({
+    ...stationOrbitsQuery,
     enabled: Boolean(activePassId),
   });
   const passSatId = parsedParams.satId ?? ISS_NORAD_ID;
-  const tle = useMemo(() => tles && findStation(tles, passSatId), [tles, passSatId]);
-  const passLabel = stationLabel(passSatId, tle?.name ?? `NORAD ${passSatId}`);
+  const orbit = useMemo(() => orbits && findStation(orbits, passSatId), [orbits, passSatId]);
+  const passLabel = stationLabel(passSatId, orbit?.name ?? `NORAD ${passSatId}`);
 
   const [passOverlay, setPassOverlay] = useState<ActivePassOverlay | null>(null);
   useEffect(() => {
-    if (!activePassId || !tle) {
+    if (!activePassId || !orbit) {
       setPassOverlay(null);
       return;
     }
@@ -351,7 +351,7 @@ export function SkyMapTool() {
         // Search around targetMs (start 24h earlier or 1h earlier for accuracy)
         const searchStart = new Date(targetMs - 2 * 3600_000);
         const passes = mod.predictSatellitePasses(
-          tle,
+          orbit,
           location.lat,
           location.lon,
           searchStart,
@@ -376,7 +376,7 @@ export function SkyMapTool() {
             ? matched
             : {
                 noradId: passSatId,
-                name: tle.name,
+                name: orbit.name,
                 startTime: new Date(targetMs - 5 * 60_000),
                 maxTime: new Date(targetMs),
                 endTime: new Date(targetMs + 5 * 60_000),
@@ -393,7 +393,7 @@ export function SkyMapTool() {
         const trajStart = new Date(usePass.startTime.getTime() - 2 * 60_000);
         const trajEnd = new Date(usePass.endTime.getTime() + 3 * 60_000);
         const trajectory = mod.computePassTrajectory(
-          tle,
+          orbit,
           trajStart,
           trajEnd,
           location.lat,
@@ -427,7 +427,7 @@ export function SkyMapTool() {
     return () => {
       cancelled = true;
     };
-  }, [activePassId, tle, passSatId, parsedParams.timeMs, displayTimeMs, location.lat, location.lon]);
+  }, [activePassId, orbit, passSatId, parsedParams.timeMs, displayTimeMs, location.lat, location.lon]);
 
   // Lazily load extended star & 88-constellation catalog chunk (shows 61 built-in stars meanwhile)
   const [extendedCatalog, setExtendedCatalog] = useState<ExtendedStarCatalog | null>(null);
@@ -1207,7 +1207,7 @@ export function SkyMapTool() {
                       <span className="font-mono-tabular">
                         {passOverlay
                           ? `Tor ${passLabel} • MAX ${Math.round(passOverlay.pass.maxElevationDeg)}° (${formatTime(passOverlay.pass.maxTime, timeZone)})`
-                          : `Tor ${passLabel} • ${tles && !tle ? 'brak TLE' : 'ładowanie TLE…'}`}
+                          : `Tor ${passLabel} • ${orbits && !orbit ? 'brak orbity' : 'ładowanie orbity…'}`}
                       </span>
                       <button
                         type="button"

@@ -54,6 +54,8 @@ function RouteTitleUpdater() {
       title = 'Kalendarz zjawisk • Kosmos • Galacti';
     } else if (pathname.startsWith('/kosmos/zorza')) {
       title = 'Prognoza zorzy • Kosmos • Galacti';
+    } else if (pathname.startsWith('/kosmos/orbita')) {
+      title = 'Orbita • Kosmos • Galacti';
     } else if (pathname.startsWith('/kosmos')) {
       title = 'Aktualności • Kosmos • Galacti';
     } else if (pathname.startsWith('/katalogi')) {

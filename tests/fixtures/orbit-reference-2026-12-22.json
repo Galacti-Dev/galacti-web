@@ -1,0 +1,615 @@
+{
+ "time": "2026-12-22T12:00:00Z",
+ "observer": {
+  "lat": 49.68,
+  "lon": 19.44
+ },
+ "satellites": [
+  {
+   "noradId": "25544",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "36086",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "48274",
+   "temeKm": [
+    -527.701,
+    6531.988,
+    -1696.702
+   ],
+   "speedKmS": 7.67552,
+   "heightKm": 392.565,
+   "elevationDeg": -70.582
+  },
+  {
+   "noradId": "49044",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "53239",
+   "temeKm": [
+    -527.701,
+    6531.988,
+    -1696.702
+   ],
+   "speedKmS": 7.67552,
+   "heightKm": 392.565,
+   "elevationDeg": -70.582
+  },
+  {
+   "noradId": "54216",
+   "temeKm": [
+    -527.701,
+    6531.988,
+    -1696.702
+   ],
+   "speedKmS": 7.67552,
+   "heightKm": 392.565,
+   "elevationDeg": -70.582
+  },
+  {
+   "noradId": "66515",
+   "temeKm": [
+    -3970.393,
+    -4368.241,
+    2968.262
+   ],
+   "speedKmS": 7.77062,
+   "heightKm": 233.474,
+   "elevationDeg": -24.157
+  },
+  {
+   "noradId": "66906",
+   "temeKm": [
+    3871.227,
+    5336.992,
+    1159.426
+   ],
+   "speedKmS": 7.72093,
+   "heightKm": 316.845,
+   "elevationDeg": -50.156
+  },
+  {
+   "noradId": "67683",
+   "temeKm": [
+    4349.536,
+    5054.031,
+    -186.907
+   ],
+   "speedKmS": 7.7346,
+   "heightKm": 292.459,
+   "elevationDeg": -53.738
+  },
+  {
+   "noradId": "68837",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "69049",
+   "temeKm": [
+    -527.701,
+    6531.988,
+    -1696.702
+   ],
+   "speedKmS": 7.67552,
+   "heightKm": 392.565,
+   "elevationDeg": -70.582
+  },
+  {
+   "noradId": "100057",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "100712",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "100882",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "101457",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "101512",
+   "temeKm": [
+    -527.701,
+    6531.988,
+    -1696.702
+   ],
+   "speedKmS": 7.67552,
+   "heightKm": 392.565,
+   "elevationDeg": -70.582
+  },
+  {
+   "noradId": "101527",
+   "temeKm": [
+    -3821.313,
+    -3075.27,
+    4688.458
+   ],
+   "speedKmS": 7.66832,
+   "heightKm": 417.476,
+   "elevationDeg": -19.652
+  },
+  {
+   "noradId": "24876",
+   "temeKm": [
+    13503.83,
+    -12220.613,
+    -19727.804
+   ],
+   "speedKmS": 3.83194,
+   "heightKm": 20482.673,
+   "elevationDeg": -22.482
+  },
+  {
+   "noradId": "25933",
+   "temeKm": [
+    -5229.561,
+    25574.65,
+    3198.742
+   ],
+   "speedKmS": 3.91241,
+   "heightKm": 19921.285,
+   "elevationDeg": -42.97
+  },
+  {
+   "noradId": "26407",
+   "temeKm": [
+    24514.111,
+    10227.118,
+    3318.124
+   ],
+   "speedKmS": 3.84385,
+   "heightKm": 20390.56,
+   "elevationDeg": -9.523
+  },
+  {
+   "noradId": "26605",
+   "temeKm": [
+    -15199.98,
+    -3102.515,
+    22122.934
+   ],
+   "speedKmS": 3.80736,
+   "heightKm": 20656.361,
+   "elevationDeg": 21.855
+  },
+  {
+   "noradId": "37846",
+   "temeKm": [
+    -25017.559,
+    -428.075,
+    -15828.36
+   ],
+   "speedKmS": 3.66874,
+   "heightKm": 23235.38,
+   "elevationDeg": -44.938
+  },
+  {
+   "noradId": "37847",
+   "temeKm": [
+    -8554.256,
+    -13854.122,
+    -24716.681
+   ],
+   "speedKmS": 3.66982,
+   "heightKm": 23234.517,
+   "elevationDeg": -34.918
+  },
+  {
+   "noradId": "32275",
+   "temeKm": [
+    6070.147,
+    -18860.176,
+    -16064.689
+   ],
+   "speedKmS": 3.95309,
+   "heightKm": 19137.739,
+   "elevationDeg": -12.84
+  },
+  {
+   "noradId": "32393",
+   "temeKm": [
+    22558.085,
+    6907.951,
+    -9730.075
+   ],
+   "speedKmS": 3.95129,
+   "heightKm": 19144.794,
+   "elevationDeg": -27.528
+  },
+  {
+   "noradId": "36287",
+   "temeKm": [
+    26177.831,
+    33053.004,
+    -470.689
+   ],
+   "speedKmS": 3.07456,
+   "heightKm": 35788.22,
+   "elevationDeg": -27.729
+  },
+  {
+   "noradId": "36590",
+   "temeKm": [
+    41455.709,
+    -6781.969,
+    -3424.141
+   ],
+   "speedKmS": 3.07606,
+   "heightKm": 35768.126,
+   "elevationDeg": 6.347
+  },
+  {
+   "noradId": "41434",
+   "temeKm": [
+    35692.717,
+    13470.606,
+    -18053.665
+   ],
+   "speedKmS": 3.07173,
+   "heightKm": 35831.959,
+   "elevationDeg": -26.88
+  },
+  {
+   "noradId": "100001",
+   "temeKm": [
+    2172.271,
+    1012.734,
+    6414.311
+   ],
+   "speedKmS": 7.6267,
+   "heightKm": 488.103,
+   "elevationDeg": -17.939
+  },
+  {
+   "noradId": "100002",
+   "temeKm": [
+    -1331.827,
+    4613.612,
+    4884.572
+   ],
+   "speedKmS": 7.6282,
+   "heightKm": 482.45,
+   "elevationDeg": -39.992
+  },
+  {
+   "noradId": "100003",
+   "temeKm": [
+    1893.038,
+    -4974.592,
+    -4323.33
+   ],
+   "speedKmS": 7.621,
+   "heightKm": 487.598,
+   "elevationDeg": -42.296
+  },
+  {
+   "noradId": "100004",
+   "temeKm": [
+    141.165,
+    -3618.853,
+    -5823.102
+   ],
+   "speedKmS": 7.61727,
+   "heightKm": 494.747,
+   "elevationDeg": -52.985
+  },
+  {
+   "noradId": "44714",
+   "temeKm": [
+    -3216.171,
+    -5642.088,
+    1744.528
+   ],
+   "speedKmS": 7.70254,
+   "heightKm": 347.912,
+   "elevationDeg": -23.541
+  },
+  {
+   "noradId": "44718",
+   "temeKm": [
+    3510.778,
+    5568.254,
+    -1381.15
+   ],
+   "speedKmS": 7.70063,
+   "heightKm": 348.733,
+   "elevationDeg": -60.447
+  },
+  {
+   "noradId": "44723",
+   "temeKm": [
+    -3978.871,
+    990.347,
+    -5434.068
+   ],
+   "speedKmS": 7.64501,
+   "heightKm": 442.957,
+   "elevationDeg": -72.465
+  },
+  {
+   "noradId": "44725",
+   "temeKm": [
+    -4328.256,
+    -189.384,
+    -5123.361
+   ],
+   "speedKmS": 7.70059,
+   "heightKm": 343.938,
+   "elevationDeg": -67.094
+  },
+  {
+   "noradId": "25924",
+   "temeKm": [
+    14355.055,
+    39655.462,
+    23.923
+   ],
+   "speedKmS": 3.07402,
+   "heightKm": 35795.597,
+   "elevationDeg": -36.456
+  },
+  {
+   "noradId": "28358",
+   "temeKm": [
+    35.835,
+    -42164.092,
+    -27.24
+   ],
+   "speedKmS": 3.07474,
+   "heightKm": 35785.979,
+   "elevationDeg": 29.768
+  },
+  {
+   "noradId": "28446",
+   "temeKm": [
+    -40910.815,
+    10221.498,
+    -0.584
+   ],
+   "speedKmS": 3.07442,
+   "heightKm": 35790.261,
+   "elevationDeg": -29.09
+  },
+  {
+   "noradId": "28659",
+   "temeKm": [
+    -37226.796,
+    19816.864,
+    21.273
+   ],
+   "speedKmS": 3.0741,
+   "heightKm": 35794.638,
+   "elevationDeg": -35.98
+  },
+  {
+   "noradId": "29236",
+   "temeKm": [
+    -41760.591,
+    5848.806,
+    6.074
+   ],
+   "speedKmS": 3.07443,
+   "heightKm": 35790.045,
+   "elevationDeg": -25.769
+  },
+  {
+   "noradId": "29272",
+   "temeKm": [
+    32731.972,
+    26588.25,
+    21.181
+   ],
+   "speedKmS": 3.07431,
+   "heightKm": 35791.964,
+   "elevationDeg": -20.031
+  },
+  {
+   "noradId": "32258",
+   "temeKm": [
+    -27880.886,
+    -31626.012,
+    7.878
+   ],
+   "speedKmS": 3.07494,
+   "heightKm": 35782.847,
+   "elevationDeg": 9.184
+  },
+  {
+   "noradId": "32299",
+   "temeKm": [
+    4316.587,
+    -41931.663,
+    -25.491
+   ],
+   "speedKmS": 3.0755,
+   "heightKm": 35775.13,
+   "elevationDeg": 31.332
+  },
+  {
+   "noradId": "23802",
+   "temeKm": [
+    9105.866,
+    6125.936,
+    11790.659
+   ],
+   "speedKmS": 6.1855,
+   "heightKm": 9741.198,
+   "elevationDeg": 3.884
+  },
+  {
+   "noradId": "25867",
+   "temeKm": [
+    10793.803,
+    -103364.676,
+    46394.802
+   ],
+   "speedKmS": 1.43904,
+   "heightKm": 107437.714,
+   "elevationDeg": 60.4
+  },
+  {
+   "noradId": "44057",
+   "temeKm": [
+    -7274.912,
+    -1528.281,
+    1468.419
+   ],
+   "speedKmS": 7.25465,
+   "heightKm": 1200.02,
+   "elevationDeg": -38.246
+  },
+  {
+   "noradId": "44058",
+   "temeKm": [
+    2323.533,
+    738.085,
+    -7182.139
+   ],
+   "speedKmS": 7.2405,
+   "heightKm": 1225.682,
+   "elevationDeg": -65.702
+  },
+  {
+   "noradId": "44059",
+   "temeKm": [
+    4941.991,
+    790.003,
+    5680.802
+   ],
+   "speedKmS": 7.25642,
+   "heightKm": 1204.848,
+   "elevationDeg": -13.691
+  },
+  {
+   "noradId": "44060",
+   "temeKm": [
+    -5282.394,
+    -4565.933,
+    -2965.27
+   ],
+   "speedKmS": 7.24753,
+   "heightKm": 1210.935,
+   "elevationDeg": -43.087
+  }
+ ],
+ "issNasa": [
+  {
+   "time": "2026-12-22T00:00:00Z",
+   "eme2000Km": [
+    1905.214,
+    -6067.772,
+    -2393.376
+   ],
+   "temeKm": [
+    1948.089,
+    -6056.073,
+    -2388.487
+   ]
+  },
+  {
+   "time": "2026-12-22T06:00:00Z",
+   "eme2000Km": [
+    -1384.345,
+    -6449.792,
+    1605.643
+   ],
+   "temeKm": [
+    -1349.648,
+    -6458.09,
+    1601.826
+   ]
+  },
+  {
+   "time": "2026-12-22T12:00:00Z",
+   "eme2000Km": [
+    -3824.78,
+    -3060.633,
+    4695.042
+   ],
+   "temeKm": [
+    -3818.628,
+    -3083.838,
+    4684.854
+   ]
+  },
+  {
+   "time": "2026-12-22T16:00:00Z",
+   "eme2000Km": [
+    2496.006,
+    5689.551,
+    -2770.802
+   ],
+   "temeKm": [
+    2468.945,
+    5704.615,
+    -2764.065
+   ]
+  }
+ ],
+ "gmstDeg": 271.0588,
+ "source": "NASA: ISS.OEM_J2K_EPH.txt (created 2026-12-18), rotated from EME2000 to TEME with Skyfield. Satellites: Skyfield (Python) from celestrak-active-2026-12-22.csv."
+}

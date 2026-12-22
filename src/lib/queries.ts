@@ -1,13 +1,13 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { fetchStationTles } from './api/celestrak';
+import { fetchStationOrbits } from './api/celestrak';
 import { fetchUpcomingLaunches } from './api/launchLibrary';
 import { fetchNasaApod } from './api/nasaApod';
 import { fetchKpForecast, fetchSolarWind } from './api/noaaAurora';
 import { fetchNoaaKp } from './api/noaaKp';
 import { fetchOpenMeteoHourly7d, fetchOpenMeteoSeeing } from './api/openMeteo';
 import { fetchSpaceflightNews } from './api/spaceflightNews';
-import { findStation, ISS_NORAD_ID } from './astro/stations';
-import type { TleRecord } from './astro/tle';
+import { isOrbitRecord, type OrbitRecord } from './astro/orbitRecord';
+import { findStation, ISS_NORAD_ID, TIANGONG_NORAD_ID } from './astro/stations';
 
 export const QUERY_STALE_TIMES = {
   news: 10 * 60 * 1000,
@@ -16,7 +16,8 @@ export const QUERY_STALE_TIMES = {
   kp: 5 * 60 * 1000,
   kpForecast: 15 * 60 * 1000,
   solarWind: 5 * 60 * 1000,
-  tle: 15 * 60 * 1000,
+  /** CelesTrak updates every 2 hours and allows one download per update */
+  orbits: 2 * 60 * 60 * 1000,
   seeing: 10 * 60 * 1000,
   hourly: 15 * 60 * 1000,
 } as const;
@@ -72,23 +73,36 @@ export const solarWindQuery = queryOptions({
   networkMode: 'offlineFirst',
 });
 
-export const stationTlesQuery = queryOptions({
+/**
+ * Stations read from the browser storage may still be the TLE records of an older version. Those
+ * keep working until the next download. Anything else that is not orbital elements is dropped.
+ */
+function selectStationOrbits(saved: unknown): OrbitRecord[] {
+  const records = Array.isArray(saved) ? saved.filter(isOrbitRecord) : [];
+  if (!findStation(records, ISS_NORAD_ID) && !findStation(records, TIANGONG_NORAD_ID)) {
+    throw new Error('Zapisane orbity stacji są nieczytelne. Pobierz je ponownie.');
+  }
+  return records;
+}
+
+export const stationOrbitsQuery = queryOptions({
   // Not plain ['celestrak-tle']: browsers may still hold a single ISS record saved under it
   queryKey: ['celestrak-tle', 'stations'] as const,
-  queryFn: fetchStationTles,
-  staleTime: QUERY_STALE_TIMES.tle,
-  retry: 1,
+  queryFn: (): Promise<OrbitRecord[]> => fetchStationOrbits(),
+  select: selectStationOrbits,
+  staleTime: QUERY_STALE_TIMES.orbits,
+  retry: false,
   networkMode: 'offlineFirst',
 });
 
-function selectIssTle(tles: TleRecord[]): TleRecord {
-  const iss = findStation(tles, ISS_NORAD_ID);
-  if (!iss) throw new Error('Nie znaleziono elementów TLE dla ISS.');
+function selectIssOrbit(saved: unknown): OrbitRecord {
+  const iss = findStation(selectStationOrbits(saved), ISS_NORAD_ID);
+  if (!iss) throw new Error('Nie znaleziono elementów orbitalnych ISS.');
   return iss;
 }
 
-/** ISS only, from the same request and cache as `stationTlesQuery`. */
-export const issTleQuery = { ...stationTlesQuery, select: selectIssTle };
+/** ISS only, from the same request and cache as `stationOrbitsQuery`. */
+export const issOrbitQuery = { ...stationOrbitsQuery, select: selectIssOrbit };
 
 export function openMeteoSeeingQuery(lat: number, lon: number) {
   return queryOptions({

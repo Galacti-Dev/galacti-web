@@ -10,8 +10,12 @@
   ],
   "rewrites": [
     {
-      "source": "/api/proxy/celestrak/(.*)",
-      "destination": "/api/proxy?service=celestrak"
+      "source": "/api/proxy/celestrak/active",
+      "destination": "/api/proxy?service=celestrak-active"
+    },
+    {
+      "source": "/api/proxy/celestrak/stations",
+      "destination": "/api/proxy?service=celestrak-stations"
     },
     {
       "source": "/api/proxy/ll2/(.*)",

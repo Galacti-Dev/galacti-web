@@ -11,9 +11,11 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLocation } from '../../hooks/useLocation';
+import { useNgcForSkyMap } from '../../hooks/useNgcCatalog';
 import { useNow } from '../../hooks/useNow';
 import { useTheme } from '../../hooks/useTheme';
 import { computeDetailedCatalogItem } from '../../lib/astro/catalog';
+import { ngcMapMagnitudeLimit, normalizeNgcId } from '../../lib/astro/ngc';
 import type { SatellitePass, SatelliteTrajectoryPoint } from '../../lib/astro/satellites';
 import {
   clampSkyZoom,
@@ -43,6 +45,7 @@ import {
 } from '../../lib/astro/starsExtended';
 import { formatDateShort, formatTime } from '../../lib/format';
 import { celestrakTleQuery } from '../../lib/queries';
+import { OpenNgcCredit } from '../catalogs/OpenNgcCredit';
 import { Card } from '../ui/Card';
 
 interface ThemePalette {
@@ -437,14 +440,28 @@ export function SkyMapTool() {
     };
   }, []);
 
+  // NGC/IC objects appear in steps while zooming in; a selected one stays visible at any zoom
+  const ngcMagLimit = ngcMapMagnitudeLimit(zoom);
+  const selectedNgcId = normalizeNgcId(selectedId);
+  const ngcItems = useNgcForSkyMap(showDso && (ngcMagLimit !== null || selectedNgcId !== null));
+  const extraDso = useMemo(
+    () =>
+      ngcItems.filter(
+        (item) =>
+          item.id === selectedNgcId || (ngcMagLimit !== null && item.magnitude <= ngcMagLimit),
+      ),
+    [ngcItems, ngcMagLimit, selectedNgcId],
+  );
+
   // Compute star, constellation, ecliptic, and object positions ONLY when time/location/showDso/catalog changes
   const scene = useMemo(
     () =>
       computeSkyScene(displayTime, location.lat, location.lon, {
         showDso,
         starCatalog: extendedCatalog,
+        extraDso,
       }),
-    [displayTime, location.lat, location.lon, showDso, extendedCatalog],
+    [displayTime, location.lat, location.lon, showDso, extendedCatalog, extraDso],
   );
 
   const radiantCoords = useMemo(
@@ -799,7 +816,8 @@ export function SkyMapTool() {
           color: colorWithAlpha(palette.onSurface, 0.85),
           font: '600 9px "JetBrains Mono", ui-monospace, monospace',
           fontHeightPx: 11,
-          dotGap: 7,
+          // Zoomed in, the label has to clear the 8 px footprint reserved around the object
+          dotGap: zoom >= 2 ? 11 : 7,
           force: entry.obj.id === selectedId,
         });
       }
@@ -1226,6 +1244,7 @@ export function SkyMapTool() {
                 role="img"
                 data-star-count={scene.stars.length}
                 data-constellation-count={scene.constellations.length}
+                data-ngc-count={extraDso.length}
                 data-mag-limit={magnitudeLimit(zoom).toFixed(2)}
                 aria-label={`Interaktywna mapa nieba nad ${location.name} o godzinie ${formatTime(displayTime, timeZone)}`}
                 onPointerDown={onPointerDown}
@@ -1467,6 +1486,8 @@ export function SkyMapTool() {
           </ul>
         </Card>
       </div>
+
+      {extraDso.length > 0 && <OpenNgcCredit />}
     </div>
   );
 }

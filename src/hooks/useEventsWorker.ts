@@ -57,14 +57,9 @@ function getAstroWorker(): Worker | null {
   return sharedWorker;
 }
 
-function callAstroWorker(
-  payload:
-    | Omit<Extract<AstroWorkerRequest, { type: 'calendar' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'bestNight' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'issPass' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'bestObservingNight' }>, 'id'>
-    | Omit<Extract<AstroWorkerRequest, { type: 'aurora' }>, 'id'>,
-): Promise<AstroWorkerResponse> {
+type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
+
+export function callAstroWorker(payload: WithoutId<AstroWorkerRequest>): Promise<AstroWorkerResponse> {
   const worker = getAstroWorker();
   if (!worker) {
     return Promise.reject(new Error('Web Worker niedostępny.'));

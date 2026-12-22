@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This project includes astronomical star and constellation data generated from the open-source package **`d3-celestial`** (installed solely as a `devDependency` and processed offline by `scripts/build-stars.mjs`).
+This project includes star and constellation data generated from **`d3-celestial`** (a `devDependency` processed offline by `scripts/build-stars.mjs`) and NGC/IC data generated from **OpenNGC** (`scripts/build-ngc.mjs`).
 
 ---
 
@@ -49,6 +49,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ---
+
+## OpenNGC (NGC/IC catalog)
+
+- **Author:** Mattia Verga
+- **Source:** https://github.com/mattiaverga/OpenNGC, release `v20260501`, file `database_files/NGC.csv`
+- **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+- **Generated output in repository:** `src/data/ngc-ic.json`. It is adapted material and is licensed under **CC BY-SA 4.0** as well. The rest of the project is not under that license.
+- **Changes:** selected objects down to 12 mag and nebulae without a magnitude from 10′ up; selected columns; decimal coordinates; Polish constellation names; objects already present in the app replaced by redirects; one wrong common name (IC 434 "Flame Nebula") removed, a leading "the" dropped from names.
+- **Disclaimer:** the data is provided as is, without warranties (section 5 of the license).
+- **OpenNGC's own sources:** NASA/IPAC Extragalactic Database (NED), HyperLEDA, SIMBAD (CDS, Strasbourg), HEASARC, Harold Corwin's NGC/IC Positions and Notes.
 
 ## NOAA Space Weather Prediction Center (Kp index, Kp forecast, solar wind)
 

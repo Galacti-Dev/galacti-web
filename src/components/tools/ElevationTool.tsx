@@ -1,19 +1,24 @@
 import { Horizon, Observer } from 'astronomy-engine';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import catalogRaw from '../../data/catalog.json';
 import { useLocation } from '../../hooks/useLocation';
+import { useNgcLookup } from '../../hooks/useNgcCatalog';
 import { useNow } from '../../hooks/useNow';
 import {
   angularSeparationDeg,
   computeDetailedCatalogItem,
   getTargetEquatorial,
 } from '../../lib/astro/catalog';
+import { formatMagnitude, normalizeNgcId } from '../../lib/astro/ngc';
 import { azimuthToCompass, formatTime } from '../../lib/format';
+import { titleWithId } from '../../lib/text';
 import type { CatalogItem } from '../../types';
 import { AltitudeChart } from '../catalogs/AltitudeCharts';
+import { OpenNgcCredit } from '../catalogs/OpenNgcCredit';
 import { Card } from '../ui/Card';
 import { FilterChip } from '../ui/FilterChip';
+import { Skeleton } from '../ui/Skeleton';
 
 const catalogItems = catalogRaw as CatalogItem[];
 const QUICK_TARGETS = ['JUP', 'SAT', 'MAR', 'VEN', 'M42', 'M31', 'M45', 'M13', 'MOON'];
@@ -29,15 +34,22 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
   const [selectedId, setSelectedId] = useState<string>(
     initialObjectId && catalogItems.some((c) => c.id === initialObjectId)
       ? initialObjectId
-      : 'JUP',
+      : (normalizeNgcId(initialObjectId) ?? 'JUP'),
   );
+  // NGC/IC objects come from the worker; the select then lists the opened one too
+  const ngcLookup = useNgcLookup(normalizeNgcId(selectedId));
+  const ngcItem = ngcLookup.status === 'found' ? ngcLookup.item : null;
+  useEffect(() => {
+    if (ngcLookup.status === 'redirect') setSelectedId(ngcLookup.to);
+    else if (ngcLookup.status === 'missing' || ngcLookup.status === 'error') setSelectedId('JUP');
+  }, [ngcLookup]);
   const [cursorMs, setCursorMs] = useState<number | null>(null);
   const now = useNow(60_000);
   const timeZone = location.timezone ?? 'Europe/Warsaw';
 
   const target = useMemo(
-    () => catalogItems.find((c) => c.id === selectedId) ?? catalogItems[0],
-    [selectedId],
+    () => ngcItem ?? catalogItems.find((c) => c.id === selectedId) ?? catalogItems[0],
+    [ngcItem, selectedId],
   );
 
   const detailed = useMemo(
@@ -97,6 +109,15 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
       ? '—'
       : formatTime(detailed.setTime, timeZone);
 
+  if (ngcLookup.status === 'loading') {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-[180px] w-full rounded-[28px]" />
+        <Skeleton className="h-[320px] w-full rounded-[28px]" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
@@ -129,6 +150,11 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
           onChange={(e) => handleSelect(e.target.value)}
           className="w-full rounded-full border border-[var(--g-outline-variant)] bg-[var(--g-surface-container)] px-4 py-3 text-[14px] text-[var(--g-on-surface)] outline-none focus:border-[var(--g-primary)]"
         >
+          {ngcItem && (
+            <option value={ngcItem.id}>
+              {titleWithId(ngcItem, ' — ')} ({ngcItem.constellation})
+            </option>
+          )}
           {catalogItems.map((c) => (
             <option key={c.id} value={c.id}>
               {c.id} — {c.name} ({c.constellation})
@@ -153,8 +179,13 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
         </p>
 
         <p className="mt-1.5 text-[13px] text-[var(--g-on-surface-variant)]">
-          Przeciągnij lub kliknij wykres, aby sprawdzić pozycję w nocy • Mag{' '}
-          <span className="font-mono-tabular">{readout.magnitude.toFixed(1)}</span>
+          Przeciągnij lub kliknij wykres, aby sprawdzić pozycję w nocy •{' '}
+          {target.magnitudeBand ? 'Jasność' : 'Mag'}{' '}
+          <span className="font-mono-tabular">
+            {target.magnitudeBand
+              ? formatMagnitude(readout.magnitude, target.magnitudeBand)
+              : readout.magnitude.toFixed(1)}
+          </span>
           {!target.isMoon && (
             <>
               {' '}
@@ -216,6 +247,8 @@ export function ElevationTool({ initialObjectId, onObjectChange }: ElevationTool
           </p>
         </Card>
       </div>
+
+      {ngcItem && <OpenNgcCredit />}
     </div>
   );
 }

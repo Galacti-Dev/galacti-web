@@ -4,7 +4,9 @@ import meteorShowersRaw from '../../data/meteor-showers.json';
 import { BRIGHT_STARS, CONSTELLATIONS } from '../../data/stars';
 import type { CatalogItem } from '../../types';
 import { azimuthToCompass } from '../format';
+import { titleWithId } from '../text';
 import type { MeteorShowerEntry } from './events';
+import { normalizeNgcId } from './ngc';
 import { getSolarSystemLiveDetails } from './objectInfo';
 import type { ExtendedStarCatalog } from './starsExtended';
 
@@ -339,9 +341,8 @@ export function parseSkyMapParams(searchParams: URLSearchParams): ParsedSkyMapPa
   let selectId: string | null = null;
   if (rawSelect && rawSelect.length <= 24) {
     const upper = rawSelect.toUpperCase();
-    if (isObjectOnSkyMap(upper)) {
-      selectId = upper;
-    }
+    // An NGC/IC number the map does not know simply selects nothing
+    selectId = isObjectOnSkyMap(upper) ? upper : normalizeNgcId(upper);
   }
 
   return { timeMs, passId, radiantId, selectId };
@@ -408,7 +409,12 @@ export function computeSkyScene(
   displayTime: Date,
   lat: number,
   lon: number,
-  options?: { showDso?: boolean; starCatalog?: ExtendedStarCatalog | null },
+  options?: {
+    showDso?: boolean;
+    starCatalog?: ExtendedStarCatalog | null;
+    /** NGC/IC objects to draw next to the built-in ones */
+    extraDso?: readonly CatalogItem[];
+  },
 ): ComputedSkyScene {
   const showDso = options?.showDso ?? true;
   const ext = options?.starCatalog ?? null;
@@ -535,7 +541,8 @@ export function computeSkyScene(
   }
 
   // Moon & Planets from catalog
-  for (const item of CATALOG_ITEMS) {
+  const extraDso = options?.extraDso ?? [];
+  for (const item of [...CATALOG_ITEMS, ...extraDso]) {
     if (item.isMoon) {
       const details = getSolarSystemLiveDetails(item, displayTime, lat, lon);
       if (!details) continue;
@@ -588,13 +595,13 @@ export function computeSkyScene(
       continue;
     }
 
-    if (showDso && SKY_MAP_DSO_SET.has(item.id)) {
+    if (showDso && (SKY_MAP_DSO_SET.has(item.id) || item.catalog === 'NGC')) {
       const hor = Horizon(displayTime, observer, item.raHours, item.decDegrees, 'normal');
       if (hor.altitude >= 2) {
         const az = ((hor.azimuth % 360) + 360) % 360;
         objects.push({
           id: item.id,
-          label: `${item.id} ${item.name}`,
+          label: titleWithId(item),
           subtitle: `${item.objectType} • ${item.constellation}`,
           kind: 'dso',
           altitudeDeg: hor.altitude,

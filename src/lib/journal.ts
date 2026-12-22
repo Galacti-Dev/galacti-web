@@ -1,4 +1,5 @@
-import type { JournalEntry } from '../types';
+import type { CatalogItem, JournalEntry } from '../types';
+import { titleWithId } from './text';
 
 /** Limit chroni przed wczytaniem przypadkowego dużego pliku; localStorage i tak mieści ok. 5 MB. */
 export const JOURNAL_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
@@ -137,4 +138,39 @@ export function describeJournalMerge(result: JournalMergeResult): string {
     );
   }
   return parts.join(' ');
+}
+
+/** Obiekt wpisu: id i nazwa zapisane razem, także dla obiektów spoza `catalog.json` (NGC/IC). */
+export interface JournalObject {
+  id: string;
+  name: string;
+}
+
+/**
+ * Pozycje pola wyboru obiektu. Obiekt spoza katalogu (NGC/IC, import z pliku) trafia na początek,
+ * bo bez własnej pozycji pole pokazałoby inny obiekt niż ten zapisany we wpisie.
+ */
+export function journalObjectOptions(
+  catalog: readonly CatalogItem[],
+  extra: JournalObject | null,
+): { id: string; label: string }[] {
+  const options = catalog.map((c) => ({ id: c.id, label: `${c.id} — ${c.name} (${c.constellation})` }));
+  if (!extra || catalog.some((c) => c.id === extra.id)) return options;
+  return [{ id: extra.id, label: titleWithId(extra, ' — ') }, ...options];
+}
+
+/**
+ * Id i nazwa do zapisania. Niezmieniony obiekt (`original`) zachowuje zapisaną nazwę,
+ * a nowo wybrany dostaje ją z katalogu.
+ */
+export function resolveJournalObject(
+  catalog: readonly CatalogItem[],
+  selectedId: string,
+  original: JournalObject | null,
+): Pick<JournalEntry, 'objectId' | 'objectName'> {
+  const objectName =
+    original?.id === selectedId
+      ? original.name
+      : (catalog.find((c) => c.id === selectedId)?.name ?? selectedId);
+  return { objectId: selectedId, objectName };
 }

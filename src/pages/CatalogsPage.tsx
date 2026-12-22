@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CatalogRow } from '../components/catalogs/CatalogRow';
 import { CatalogTabs } from '../components/catalogs/CatalogTabs';
 import { JournalTab } from '../components/catalogs/JournalTab';
+import { NgcList } from '../components/catalogs/NgcList';
 import { ObjectDetailModal } from '../components/catalogs/ObjectDetailModal';
 import { Card } from '../components/ui/Card';
 import { FilterChip } from '../components/ui/FilterChip';
@@ -11,17 +12,19 @@ import aliasesRaw from '../data/aliases.json';
 import catalogRaw from '../data/catalog.json';
 import { useFavorites } from '../hooks/useFavorites';
 import { useLocation } from '../hooks/useLocation';
+import { useNgcLookup, useNgcQuery } from '../hooks/useNgcCatalog';
 import { useNow } from '../hooks/useNow';
 import {
   computeCatalogBatch,
   computeNightWindowBounds,
   type CatalogComputedItem,
 } from '../lib/astro/catalog';
+import { normalizeNgcId, type NgcFilters } from '../lib/astro/ngc';
 import { findCatalogItemById, matchesCatalogQuery } from '../lib/astro/objectInfo';
 import type { CatalogItem } from '../types';
 
 type CatalogTab = 'katalog' | 'dziennik';
-type CatalogFilter = 'visible' | 'Messier' | 'Caldwell' | 'SolarSystem' | 'favorites';
+type CatalogFilter = 'visible' | 'Messier' | 'Caldwell' | 'NGC' | 'SolarSystem' | 'favorites';
 
 const catalogItems = catalogRaw as CatalogItem[];
 const aliasesMap = aliasesRaw as Record<string, string[]>;
@@ -31,6 +34,7 @@ function isValidFilter(value: string | null): value is CatalogFilter {
     value === 'visible' ||
     value === 'Messier' ||
     value === 'Caldwell' ||
+    value === 'NGC' ||
     value === 'SolarSystem' ||
     value === 'favorites'
   );
@@ -39,7 +43,7 @@ function isValidFilter(value: string | null): value is CatalogFilter {
 export function CatalogsPage() {
   const [searchParams] = useSearchParams();
   const { location } = useLocation();
-  const { isFavorite, toggleFavorite } = useFavorites();
+  const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
 
   const initialTab = searchParams.get('tab') === 'dziennik' ? 'dziennik' : 'katalog';
   const rawFilter = searchParams.get('filter');
@@ -49,6 +53,7 @@ export function CatalogsPage() {
   const [filter, setFilter] = useState<CatalogFilter>(initialFilter);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedNgc, setSelectedNgc] = useState<CatalogComputedItem | null>(null);
   const [prefillObject, setPrefillObject] = useState<{ id: string; name: string } | null>(() => {
     const objParam = searchParams.get('object');
     const found = findCatalogItemById(catalogItems, objParam ?? undefined);
@@ -68,7 +73,31 @@ export function CatalogsPage() {
     }
   }, [searchParams]);
 
+  // "Dodaj do dziennika" on an NGC/IC page: the object comes from the worker
+  const objectParam = searchParams.get('object');
+  const ngcParam = findCatalogItemById(catalogItems, objectParam ?? undefined)
+    ? null
+    : normalizeNgcId(objectParam);
+  const ngcLookup = useNgcLookup(ngcParam);
+  const ngcPrefill = ngcLookup.status === 'found' ? ngcLookup.item : null;
+  useEffect(() => {
+    if (ngcPrefill) setPrefillObject({ id: ngcPrefill.id, name: ngcPrefill.name });
+  }, [ngcPrefill]);
+
   const minuteBucket = Math.floor(now.getTime() / 60_000);
+
+  const ngcFavoriteFilters = useMemo((): NgcFilters | null => {
+    const ids = favoriteIds.filter((id) => normalizeNgcId(id) !== null);
+    if (filter !== 'favorites' || ids.length === 0) return null;
+    return { query, group: null, constellation: null, maxMag: null, visibleNow: false, ids };
+  }, [favoriteIds, filter, query]);
+  const { result: ngcFavorites } = useNgcQuery(
+    ngcFavoriteFilters,
+    minuteBucket * 60_000,
+    location.lat,
+    location.lon,
+    favoriteIds.length,
+  );
 
   const computedCatalog = useMemo(() => {
     const refDate = new Date(minuteBucket * 60_000);
@@ -93,28 +122,35 @@ export function CatalogsPage() {
 
     // Sort "Widoczne teraz" descending by current altitude (matches 04-katalogi.png)
     if (filter === 'visible' || filter === 'favorites') {
-      return [...list].sort(
+      return [...list, ...(ngcFavorites?.entries ?? [])].sort(
         (a, b) => b.horizontal.altitudeDeg - a.horizontal.altitudeDeg,
       );
     }
 
     return list;
-  }, [computedCatalog, filter, query, isFavorite]);
+  }, [computedCatalog, filter, query, isFavorite, ngcFavorites]);
 
   const selectedEntry = useMemo(
-    () => (selectedId ? computedCatalog.find((e) => e.item.id === selectedId) ?? null : null),
-    [selectedId, computedCatalog],
+    () =>
+      (selectedId ? computedCatalog.find((e) => e.item.id === selectedId) : null) ?? selectedNgc,
+    [selectedId, computedCatalog, selectedNgc],
   );
 
   const handleSelect = useCallback((entry: CatalogComputedItem) => {
-    setSelectedId(entry.item.id);
+    if (entry.item.catalog === 'NGC') setSelectedNgc(entry);
+    else setSelectedId(entry.item.id);
+  }, []);
+
+  const closeDetails = useCallback(() => {
+    setSelectedId(null);
+    setSelectedNgc(null);
   }, []);
 
   const handleLogObservation = useCallback((objectId: string, objectName: string) => {
-    setSelectedId(null);
+    closeDetails();
     setPrefillObject({ id: objectId, name: objectName });
     setTab('dziennik');
-  }, []);
+  }, [closeDetails]);
 
   return (
     <div className="space-y-4">
@@ -153,6 +189,9 @@ export function CatalogsPage() {
             >
               Caldwell
             </FilterChip>
+            <FilterChip active={filter === 'NGC'} onClick={() => setFilter('NGC')}>
+              NGC/IC
+            </FilterChip>
             <FilterChip
               active={filter === 'SolarSystem'}
               onClick={() => setFilter('SolarSystem')}
@@ -167,7 +206,17 @@ export function CatalogsPage() {
             </FilterChip>
           </div>
 
-          {filtered.length === 0 ? (
+          {filter === 'NGC' ? (
+            <NgcList
+              query={query}
+              nowMs={minuteBucket * 60_000}
+              lat={location.lat}
+              lon={location.lon}
+              isFavorite={isFavorite}
+              onToggleFavorite={toggleFavorite}
+              onSelect={handleSelect}
+            />
+          ) : filtered.length === 0 ? (
             <Card variant="card" className="p-6 text-center">
               <p className="text-[15px] font-semibold text-[var(--g-on-surface)]">
                 Brak obiektów spełniających kryteria
@@ -175,6 +224,15 @@ export function CatalogsPage() {
               <p className="mt-1 text-[13px] text-[var(--g-on-surface-variant)]">
                 Spróbuj zmienić filtr lub wyszukiwaną frazę.
               </p>
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('NGC')}
+                  className="mt-4 cursor-pointer rounded-full bg-[var(--g-primary)] px-5 py-2.5 text-[13.5px] font-bold text-[var(--g-on-primary)] transition-opacity hover:opacity-90"
+                >
+                  Szukaj w NGC/IC
+                </button>
+              )}
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -197,7 +255,7 @@ export function CatalogsPage() {
             lon={location.lon}
             timeZone={location.timezone ?? 'Europe/Warsaw'}
             favorite={selectedEntry ? isFavorite(selectedEntry.item.id) : false}
-            onClose={() => setSelectedId(null)}
+            onClose={closeDetails}
             onToggleFavorite={toggleFavorite}
             onLogObservation={handleLogObservation}
           />

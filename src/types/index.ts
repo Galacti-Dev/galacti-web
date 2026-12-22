@@ -9,7 +9,7 @@ export interface ObserverLocation {
   timezone?: string;
 }
 
-export type CatalogCategory = 'Messier' | 'Caldwell' | 'SolarSystem';
+export type CatalogCategory = 'Messier' | 'Caldwell' | 'SolarSystem' | 'NGC';
 
 export type SolarPlanetId =
   | 'mercury'
@@ -28,7 +28,11 @@ export interface CatalogItem {
   catalog: CatalogCategory;
   raHours: number;
   decDegrees: number;
+  /** Visual magnitude, unless `magnitudeBand` says otherwise. NaN when unknown. */
   magnitude: number;
+  /** Set only when the magnitude is blue (B) or unknown. */
+  magnitudeBand?: 'B' | 'none';
+  /** 0 when unknown. */
   angularMajorArcmin: number;
   angularMinorArcmin: number;
   positionAngleDeg: number;

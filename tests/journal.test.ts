@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import catalogRaw from '../src/data/catalog.json';
 import {
   JournalImportError,
   describeJournalMerge,
+  journalObjectOptions,
   mergeJournal,
   parseJournalImport,
+  resolveJournalObject,
   serializeJournal,
 } from '../src/lib/journal';
-import type { JournalEntry } from '../src/types';
+import type { CatalogItem, JournalEntry } from '../src/types';
+
+const catalogItems = catalogRaw as CatalogItem[];
 
 const m31: JournalEntry = {
   id: '3f0c1c52-8a57-4d0e-9a55-0f6f6f1f7a01',
@@ -93,5 +98,52 @@ describe('ścisła walidacja pliku importu', () => {
   ])('odrzuca cały plik: %s', (_name, patch, message) => {
     expect(() => parseWith(patch)).toThrow(JournalImportError);
     expect(() => parseWith(patch)).toThrow(message);
+  });
+});
+
+describe('obiekt NGC/IC we wpisie dziennika', () => {
+  const owl: JournalEntry = {
+    ...m31,
+    id: '9d2b6a5e-0f4e-4a53-8a0b-1f2f0c7b4570',
+    objectId: 'NGC457',
+    objectName: 'Owl Cluster (ang.)',
+  };
+
+  /** To, co robi formularz: otwarcie wpisu, wybór w polu, zapis. */
+  const edit = (entry: JournalEntry, selectedId = entry.objectId): JournalEntry => {
+    const original = { id: entry.objectId, name: entry.objectName };
+    return { ...entry, ...resolveJournalObject(catalogItems, selectedId, original), rating: 5 };
+  };
+
+  it('edycja zachowuje objectId i objectName', () => {
+    expect(edit(owl)).toEqual({ ...owl, rating: 5 });
+  });
+
+  it('pole wyboru zawiera ten obiekt, a katalog zostaje bez zmian', () => {
+    const options = journalObjectOptions(catalogItems, { id: owl.objectId, name: owl.objectName });
+    expect(options).toHaveLength(129);
+    expect(options[0]).toEqual({ id: 'NGC457', label: 'NGC457 — Owl Cluster (ang.)' });
+    expect(options.filter((o) => o.id === 'NGC457')).toHaveLength(1);
+  });
+
+  it('po eksporcie i imporcie do pustego dziennika edycja nadal zachowuje obiekt', () => {
+    const { entries } = mergeJournal([], parseJournalImport(serializeJournal([owl, m31])));
+    const imported = entries.find((e) => e.id === owl.id)!;
+    expect(imported).toEqual(owl);
+    expect(
+      journalObjectOptions(catalogItems, { id: imported.objectId, name: imported.objectName })[0].id,
+    ).toBe('NGC457');
+    expect(edit(imported)).toEqual({ ...owl, rating: 5 });
+  });
+
+  it('zmiana na obiekt z katalogu bierze nazwę z katalogu', () => {
+    const m13 = catalogItems.find((c) => c.id === 'M13')!;
+    expect(edit(owl, 'M13')).toMatchObject({ objectId: 'M13', objectName: m13.name });
+  });
+
+  it('obiekt z katalogu nie dostaje drugiej pozycji w polu wyboru', () => {
+    const options = journalObjectOptions(catalogItems, { id: 'M31', name: m31.objectName });
+    expect(options).toHaveLength(128);
+    expect(journalObjectOptions(catalogItems, null)).toHaveLength(128);
   });
 });

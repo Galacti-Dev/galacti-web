@@ -63,6 +63,7 @@ galacti-web/
 │   │   └── tools/                # ElevationTool, SatellitesTool, ExposureCalculatorTool, SessionPlannerTool
 │   ├── data/
 │   │   ├── catalog.json          # 128 obiektów (Messier, Caldwell, Układ Słoneczny)
+│   │   ├── ngc-ic.json           # 1666 obiektów NGC/IC (OpenNGC, CC BY-SA 4.0)
 │   │   └── knowledge/            # guides.ts, glossary.ts, sources.ts
 │   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useReminderScheduler, useNow
 │   ├── lib/
@@ -150,7 +151,7 @@ npm run preview -- --port 4173 --strictPort
 # w drugim terminalu:
 node scripts/offline-check.mjs
 ```
-Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 28 tras aplikacji (w tym `/katalogi/M42`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
+Skrypt ładuje stronę online, czeka na kontrolę Service Workera, przełącza Chromium w `setOffline(true)` i sprawdza wszystkie 32 trasy aplikacji (w tym `/katalogi/M42`, `/katalogi/NGC457`, `/narzedzia?tool=skymap` i `/narzedzia/mapa-nieba`) bez błędów w konsoli.
 
 ### Wydajność — Lighthouse mobile (przed i po poprawkach)
 
@@ -185,6 +186,23 @@ Modal (`ObjectDetailModal.tsx`) służy jako szybki podgląd z przyciskiem **„
 - **`src/data/aliases.json`** — tablica potocznych nazw, nazw angielskich oraz oznaczeń NGC/IC używanych w wyszukiwarce (ignorowane są wielkość liter i polskie znaki).
 - Plik `descriptions.json` jest importowany wyłącznie w leniwym chunku `ObjectDetailPage` — nie powiększa głównego bundla ani listy `/katalogi`. Po edycji uruchom `npm test` (testy integralności w `tests/stage8.test.ts` sprawdzą kompletność wszystkich 128 wpisów, limity długości, brak podwójnych spacji i placeholderów).
 
+## Katalog NGC/IC
+
+Filtr **NGC/IC** w Katalogach (`/katalogi?filter=NGC`) i strony `/katalogi/NGC457`: `1666` obiektów do `12 mag` oraz mgławice bez podanej jasności o rozmiarze od `10′`.
+
+- **Dane**: `src/data/ngc-ic.json` z [OpenNGC](https://github.com/mattiaverga/OpenNGC) `v20260501`, licencja **CC BY-SA 4.0** (także dla wygenerowanego pliku). Nie łącz go z `catalog.json`. Podpis źródła (`OpenNgcCredit.tsx`) musi być widoczny wszędzie, gdzie są te dane.
+- **Bez duplikatów**: numery obiektów, które aplikacja już ma, przekierowują (`NGC224` → `M31`, `NGC7000` → `C20`), podwójne numery NGC/IC też.
+- **Jasność**: wizualna (V). Gdy OpenNGC jej nie podaje, używana jest niebieska z dopiskiem `(B)`, a przy braku obu widać „brak danych”.
+- **Nazwy**: tylko angielskie z OpenNGC, z dopiskiem `(ang.)`. Obiekty nie mają opisów.
+- **Wydajność**: dane mają własny chunk, ładowany wyłącznie przez `astroWorker.ts`, przy pierwszym użyciu katalogu. Filtrowanie i pozycje liczy worker, krzywe tylko dla pokazanych wierszy (po 50).
+- **Mapa nieba**: obiekty do `7 mag` od przybliżenia `2×`, do `8 mag` od `3×`.
+- **Planer sesji** nadal wybiera tylko z `catalog.json`.
+
+Ponowne wygenerowanie danych (skrypt sprawdza sumę kontrolną wydania):
+```bash
+npm run build:ngc
+```
+
 ## Mapa Nieba (`/narzedzia?tool=skymap`, alias `/narzedzia/mapa-nieba`)
 
 Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą `devicePixelRatio` i gestów Pointer Events: przeciąganie, pinch-zoom `0.8–6×`, obrót dwoma palcami, kółko myszy). Wszystkie obliczenia działają lokalnie i offline. Kolory są pobierane wyłącznie ze zmiennych motywu (`monochrome` i `red-light`).
@@ -206,7 +224,7 @@ Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą
 | `t` | `?t=2026-12-20T21:00:00Z` lub epoch `ms` | Ustawia czas mapy (w zakresie ±12 h przesuwa suwak czasu; dalej ustawia czas zakotwiczony z przyciskiem **„Teraz”**). |
 | `pass` | `?t=...&pass=1797800400000` | Rysuje tor przelotu ISS (linia ciągła w świetle Słońca, przerywana w cieniu Ziemi, znaczniki startu, `MAX` i `CIEŃ`) na podstawie zapisanego lub pobranego TLE z CelesTrak. |
 | `radiant` | `?radiant=per` | Kotwiczy czas na maksimum roju z `src/data/meteor-showers.json` (`qua`, `lyr`, `eta`, `sda`, `per`, `dra`, `ori`, `sta`, `nta`, `leo`, `gem`, `urs`) i rysuje znacznik radiantu z pigułką informacyjną. |
-| `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`) i otwiera dolny panel szczegółów. |
+| `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`, obiekty NGC/IC do `8 mag`) i otwiera dolny panel szczegółów. |
 
 Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Trasa `/narzedzia/mapa-nieba` przekierowuje na `/narzedzia?tool=skymap` z zachowaniem wszystkich parametrów.
 

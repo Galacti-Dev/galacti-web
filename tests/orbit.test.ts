@@ -1,6 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import sampleCsv from './fixtures/celestrak-active-2026-12-22.csv?raw';
 import reference from './fixtures/orbit-reference-2026-12-22.json';
+import { OrbitDataDate } from '../src/components/space/orbit/OrbitDataDate';
 import { parseOmmCsv } from '../src/lib/astro/orbitRecord';
 import { loadActiveOrbits, type OrbitStorage } from '../src/lib/orbit/activeOrbits';
 import {
@@ -328,6 +331,22 @@ describe('list of active satellites', () => {
     const result = await loadActiveOrbits(storage(saved(24 * 30)), NOW);
     expect(result).toEqual({ ...saved(24 * 30), refreshFailed: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is shown with its date, and with a note only when a refresh failed', async () => {
+    const shown = async (ageHours: number) => {
+      const { fetchedAt, refreshFailed } = await loadActiveOrbits(storage(saved(ageHours)), NOW);
+      return renderToStaticMarkup(
+        createElement(OrbitDataDate, { fetchedAt, refreshFailed, timeZone: 'Europe/Warsaw' }),
+      ).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    };
+    const fetchMock = respond(NOW, { status: 502 });
+    expect(await shown(5)).toBe('dane z: 22.12, 09:00 nie udało się odświeżyć');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Young enough, so nothing was downloaded and nothing failed
+    expect(await shown(1)).toBe('dane z: 22.12, 13:00');
+    respond(NOW);
+    expect(await shown(5)).toBe('dane z: 22.12, 14:00');
   });
 
   it('tells why CelesTrak refused and when the proxy asks again', async () => {

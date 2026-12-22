@@ -73,7 +73,8 @@ export function LaunchesTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-[var(--g-on-surface-variant)]">
-          Przypomnienie działa, gdy strona jest otwarta.
+          Przypomnienie działa na każdym ekranie, gdy Galacti jest otwarta, i uwzględnia zmianę
+          godziny startu.
         </p>
         <DataAgeBadge
           dataUpdatedAt={dataUpdatedAt}

@@ -10,7 +10,7 @@ export function UpdateToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-24 left-4 z-50 flex justify-center lg:bottom-6 lg:left-auto"
+      className="pointer-events-auto flex w-full max-w-sm justify-center"
     >
       <div className="flex w-full max-w-sm items-center justify-between gap-3 rounded-full border border-[var(--g-outline)] bg-[var(--g-surface-container-highest)] py-2 pr-2 pl-4 text-[13px] font-semibold text-[var(--g-on-surface)]">
         <span className="truncate">Dostępna nowa wersja</span>

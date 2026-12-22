@@ -1,6 +1,6 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { UpdateToast } from '../components/ui/UpdateToast';
@@ -12,6 +12,13 @@ import { PERSIST_MAX_AGE_MS, shouldPersistQueryKey } from '../lib/cachePolicy';
 import { prefetchStartupData } from '../lib/queries';
 import { persistOptions } from '../lib/queryPersistence';
 import { AppRouter } from './router';
+
+// Outside the main bundle. If the chunk cannot be loaded, the rest of the app must keep working.
+const LaunchReminderToast = lazy(() =>
+  import('../components/ui/LaunchReminderToast')
+    .then((m) => ({ default: m.LaunchReminderToast }))
+    .catch(() => ({ default: () => [] })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -77,7 +84,12 @@ export function App() {
             <SettingsProvider>
               <BrowserRouter>
                 <AppRouter />
-                <UpdateToast />
+                <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-50 flex flex-col items-center gap-2 lg:bottom-6 lg:left-auto lg:w-sm">
+                  <Suspense fallback={null}>
+                    <LaunchReminderToast />
+                  </Suspense>
+                  <UpdateToast />
+                </div>
               </BrowserRouter>
             </SettingsProvider>
           </LocationProvider>

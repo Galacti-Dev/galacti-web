@@ -1,84 +1,16 @@
-import { useEffect, useState } from 'react';
-import { STORAGE_KEYS } from '../lib/constants';
-import { formatLaunchTitle } from '../lib/format';
-import type { LaunchReminder } from '../types';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { getReminders, subscribeReminders, updateReminders } from '../lib/reminderStore';
 
-function readReminders(): LaunchReminder[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.reminders);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as LaunchReminder[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-async function showLaunchNotification(title: string, body: string): Promise<void> {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
-    return;
-  }
-  try {
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification(title, {
-        body,
-        icon: '/favicon.svg',
-        tag: `galacti-launch-${title}`,
-      });
-    }
-  } catch {
-    // Never let notification errors break the reminder interval
-  }
-}
-
+/** Saved launch reminders. `useReminderScheduler` announces them, on every screen. */
 export function useReminders() {
-  const [reminders, setReminders] = useState<LaunchReminder[]>(readReminders);
+  const reminders = useSyncExternalStore(subscribeReminders, getReminders);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [reminders]);
 
   useEffect(() => {
     if (!feedback) return;
     const t = window.setTimeout(() => setFeedback(null), 4500);
     return () => window.clearTimeout(t);
   }, [feedback]);
-
-  // Periodically check active reminders while the page is open
-  useEffect(() => {
-    if (reminders.length === 0) return;
-    const id = window.setInterval(() => {
-      try {
-        const nowMs = Date.now();
-        let changed = false;
-        const updated = reminders.map((r) => {
-          if (r.notified) return r;
-          const launchMs = Date.parse(r.net);
-          const triggerMs = launchMs - r.minutesBefore * 60_000;
-          if (Number.isFinite(launchMs) && nowMs >= triggerMs && nowMs < launchMs + 5 * 60_000) {
-            void showLaunchNotification(
-              'Galacti — zbliża się start!',
-              `${formatLaunchTitle(r.name)} za ok. ${r.minutesBefore} min`,
-            );
-            changed = true;
-            return { ...r, notified: true };
-          }
-          return r;
-        });
-        if (changed) setReminders(updated);
-      } catch {
-        // Keep interval alive
-      }
-    }, 30_000);
-
-    return () => window.clearInterval(id);
-  }, [reminders]);
 
   const hasReminder = (launchId: string) => reminders.some((r) => r.launchId === launchId);
 
@@ -88,7 +20,7 @@ export function useReminders() {
   ) => {
     setFeedback(null);
     if (hasReminder(launch.id)) {
-      setReminders((prev) => prev.filter((r) => r.launchId !== launch.id));
+      updateReminders((prev) => prev.filter((r) => r.launchId !== launch.id));
       setFeedback('Usunięto przypomnienie.');
       return;
     }
@@ -101,8 +33,8 @@ export function useReminders() {
       }
     }
 
-    setReminders((prev) => [
-      ...prev,
+    updateReminders((prev) => [
+      ...prev.filter((r) => r.launchId !== launch.id),
       {
         launchId: launch.id,
         name: launch.name,
@@ -112,15 +44,13 @@ export function useReminders() {
       },
     ]);
 
-    if (typeof Notification === 'undefined') {
-      setFeedback('Zapisano lokalnie. Przeglądarka nie obsługuje powiadomień.');
-    } else if (Notification.permission === 'denied') {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       setFeedback(
-        'Zapisano lokalnie (powiadomienia są zablokowane w ustawieniach przeglądarki).',
+        `Zapisano przypomnienie (${minutesBefore} min przed startem). Działa, gdy Galacti jest otwarta.`,
       );
     } else {
       setFeedback(
-        `Zapisano przypomnienie (${minutesBefore} min przed startem) — działa, gdy strona jest otwarta.`,
+        `Zapisano przypomnienie (${minutesBefore} min przed startem). Pokaże się w otwartej Galacti, bo powiadomienia przeglądarki są niedostępne lub zablokowane.`,
       );
     }
   };

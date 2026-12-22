@@ -25,7 +25,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - Na desktopie (≥ 1024 px): podgląd *Najnowsze aktualności* (3) i *Najbliższe starty* (3) współdzielący cache TanStack Query.
 2. **Kosmos (`/kosmos/:tab`)**:
    - *Aktualności* (Spaceflight News API v4, siatka 2–3 kolumn na desktopie),
-   - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia przez Service Worker `showNotification`),
+   - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia działające na każdym ekranie, sekcja [Przypomnienia o startach](#przypomnienia-o-startach)),
    - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
    - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**, zakładki *Obiekty*, *Dziennik*, *Wiedza*:
@@ -64,7 +64,7 @@ galacti-web/
 │   ├── data/
 │   │   ├── catalog.json          # 128 obiektów (Messier, Caldwell, Układ Słoneczny)
 │   │   └── knowledge/            # guides.ts, glossary.ts, sources.ts
-│   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useNow
+│   ├── hooks/                    # useTheme, useLocation, useSettings, useFavorites, useJournal, useReminders, useReminderScheduler, useNow
 │   ├── lib/
 │   │   ├── api/                  # spaceflightNews, launchLibrary, nasaApod, noaaKp, openMeteo, celestrak
 │   │   ├── astro/                # twilight, moon, catalog, satellites, exposure, sessionPlanner
@@ -81,7 +81,7 @@ galacti-web/
 
 ## Znane ograniczenia
 
-- **Przypomnienia o startach**: działają wyłącznie, gdy strona jest otwarta w przeglądarce (brak backendu Web Push z harmonogramem).
+- **Przypomnienia o startach**: działają wyłącznie, gdy Galacti jest otwarta w przeglądarce (dowolny ekran, także karta w tle). Nie używamy powiadomień push, więc po zamknięciu karty albo uśpieniu jej przez system przypomnienie nie przyjdzie.
 - **Seeing (szac.)**: Open-Meteo nie udostępnia bezpośrednio seeingu astronomicznego — wyświetlana wartość w sekundach łuku (`"`) jest szacunkiem heurystycznym z zachmurzenia, wiatru i porywów.
 - **Przeloty ISS (TLE)**: dokładność predykcji zależy od świeżości elementów orbitalnych TLE z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
 - **NASA APOD**: publiczne API `api.nasa.gov` bywa przeciążone lub zwraca timeout; w razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`.
@@ -209,6 +209,16 @@ Interaktywna kopuła nieba w projekcji stereograficznej (`canvas` 2D z obsługą
 | `select` | `?select=M42` | Zaznacza wskazany obiekt (wielkość liter bez znaczenia: `SUN`, `MOON`, planety, `M31`, `M42`, `M45`, `M13`, `M57`, `M81`, `M1`, `M27`, `M44`, `M51`, `C14`) i otwiera dolny panel szczegółów. |
 
 Nieprawidłowe lub nieznane wartości parametrów są bezpiecznie ignorowane. Trasa `/narzedzia/mapa-nieba` przekierowuje na `/narzedzia?tool=skymap` z zachowaniem wszystkich parametrów.
+
+## Przypomnienia o startach
+
+Przycisk **Przypomnij** w *Kosmos → Starty* zapisuje przypomnienie w `localStorage` (klucz `galacti_reminders`). Pilnuje go `useReminderScheduler`, uruchomiony raz dla całej aplikacji, więc działa na każdym ekranie. Reguły to czyste funkcje w `src/lib/launchReminders.ts`.
+
+- **Kiedy:** 30 minut przed startem, sprawdzane co 30 s i po powrocie do karty. Treść podaje rzeczywisty pozostały czas i godzinę startu.
+- **Zmiana godziny:** przypomnienie przejmuje aktualną godzinę z Launch Library 2 (po `id` startu). Gdy jest ustawione, lista odświeża się co 10 minut w ostatniej dobie przed startem i godzinę po planowanej godzinie, wcześniej co godzinę. Tuż przed przypomnieniem dane starsze niż 2 minuty są pobierane ponownie. Offline decyduje ostatnia zapisana godzina.
+- **Przesunięcie już po przypomnieniu:** przy zmianie o co najmniej 5 minut przypomnienie przychodzi jeszcze raz, dla nowej godziny.
+- **Start zniknął z listy:** lista obejmuje 15 najbliższych startów. Jeśli według zapisanej godziny start powinien na niej być, a go nie ma, zamiast „Zbliża się start!” pojawia się „Sprawdź termin startu”. Gdy wróci na listę, przypomnienie ustawia się od nowa.
+- **Gdzie:** lokalne powiadomienie przeglądarki, a bez zgody lub bez obsługi powiadomień komunikat w aplikacji. Przy kilku otwartych kartach przypomina tylko jedna.
 
 ## Prognoza zorzy (`/kosmos/zorza`)
 

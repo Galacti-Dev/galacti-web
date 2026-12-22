@@ -55,6 +55,10 @@ export interface LaunchReminder {
   net: string; // ISO string
   minutesBefore: number;
   notified?: boolean;
+  /** Launch time given in the last notification. */
+  notifiedNet?: string;
+  /** The user was told that the launch left the list of upcoming ones. */
+  delisted?: boolean;
 }
 
 export interface AppSettings {

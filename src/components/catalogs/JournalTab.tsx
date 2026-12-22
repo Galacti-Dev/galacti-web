@@ -1,8 +1,9 @@
-import { Download, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Download, Pencil, Plus, Search, Star, Trash2, Upload } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import catalogRaw from '../../data/catalog.json';
 import { useJournal } from '../../hooks/useJournal';
 import { useLocation } from '../../hooks/useLocation';
+import { JournalImportError, describeJournalMerge } from '../../lib/journal';
 import type { CatalogItem, JournalEntry } from '../../types';
 import { Card } from '../ui/Card';
 import { FilterChip } from '../ui/FilterChip';
@@ -24,7 +25,12 @@ function toLocalDatetimeInput(iso: string): string {
 
 export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
   const { location } = useLocation();
-  const { entries, addEntry, updateEntry, deleteEntry, exportJson } = useJournal();
+  const { entries, addEntry, updateEntry, deleteEntry, exportJson, importJson } = useJournal();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importNotice, setImportNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
+    null,
+  );
 
   const [query, setQuery] = useState('');
   const [minRating, setMinRating] = useState<number>(0);
@@ -95,6 +101,28 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
     setModalOpen(false);
   };
 
+  const handleImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportNotice(null);
+    try {
+      const result = await importJson(file);
+      setImportNotice({ kind: 'ok', text: describeJournalMerge(result) });
+    } catch (err) {
+      setImportNotice({
+        kind: 'error',
+        text:
+          err instanceof JournalImportError
+            ? err.message
+            : 'Import nie powiódł się. Niczego nie zaimportowano.',
+      });
+    } finally {
+      // Bez tego ponowny wybór tego samego pliku nie wywoła zdarzenia change.
+      input.value = '';
+    }
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter((entry) => {
@@ -123,16 +151,47 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
           Nowy wpis
         </button>
 
-        <button
-          type="button"
-          onClick={exportJson}
-          disabled={entries.length === 0}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--g-surface-container)] px-4 py-2.5 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-high)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Download className="h-4 w-4" />
-          Eksport JSON ({entries.length})
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleImport}
+            className="hidden"
+            aria-label="Plik JSON z dziennikiem obserwacji"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--g-surface-container)] px-4 py-2.5 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-high)]"
+          >
+            <Upload className="h-4 w-4" />
+            Import JSON
+          </button>
+          <button
+            type="button"
+            onClick={exportJson}
+            disabled={entries.length === 0}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--g-surface-container)] px-4 py-2.5 text-[13px] font-semibold text-[var(--g-on-surface)] transition-colors hover:bg-[var(--g-surface-container-high)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            Eksport JSON ({entries.length})
+          </button>
+        </div>
       </div>
+
+      {importNotice && (
+        <p
+          role={importNotice.kind === 'error' ? 'alert' : 'status'}
+          className={`rounded-[14px] px-3.5 py-2.5 text-[13px] break-words ${
+            importNotice.kind === 'error'
+              ? 'bg-[var(--g-error-container)] text-[var(--g-on-error-container)]'
+              : 'bg-[var(--g-surface-container)] text-[var(--g-on-surface)]'
+          }`}
+        >
+          {importNotice.text}
+        </p>
+      )}
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[var(--g-on-surface-variant)]" />
@@ -163,7 +222,7 @@ export function JournalTab({ prefillObject, onClearPrefill }: JournalTabProps) {
           </p>
           <p className="mt-1.5 text-[13px] text-[var(--g-on-surface-variant)]">
             {entries.length === 0
-              ? 'Dodaj pierwszą obserwację przyciskiem „Nowy wpis” lub z okna szczegółów obiektu.'
+              ? 'Dodaj pierwszą obserwację przyciskiem „Nowy wpis” lub z okna szczegółów obiektu. Masz kopię? Wczytaj ją przyciskiem „Import JSON”.'
               : 'Zmień wyszukiwaną frazę albo wyczyść filtr oceny warunków.'}
           </p>
         </Card>

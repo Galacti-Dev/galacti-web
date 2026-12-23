@@ -131,12 +131,12 @@
   filter: grayscale(100%) sepia(100%) hue-rotate(-50deg) saturate(550%) brightness(0.6);
 }
 
-/* The filter above turns bright areas yellow. Large news photos get a tint that can only be red. */
+/* The filter above turns bright areas yellow. Large news photos and the APOD player get a tint that can only be red. */
 [data-theme="red-light"] .news-photo {
   position: relative;
   isolation: isolate;
 }
-[data-theme="red-light"] .news-photo img {
+[data-theme="red-light"] .news-photo :is(img, video, iframe) {
   filter: grayscale(100%) brightness(0.8);
 }
 [data-theme="red-light"] .news-photo::after {

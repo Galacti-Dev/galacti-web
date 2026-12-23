@@ -21,6 +21,7 @@ vi.mock('@vercel/functions', () => ({
 }));
 
 import handler, { reduceOrbitCsv, resetInstanceMemory } from '../api/proxy';
+import { parseApodJson } from '../src/lib/api/nasaApod';
 import { parseOmmCsv } from '../src/lib/astro/orbitRecord';
 
 const START = Date.parse('2026-12-22T13:00:00Z');
@@ -190,29 +191,132 @@ describe('CelesTrak proxy', () => {
 describe('APOD proxy', () => {
   // The same stub of fetch as above, under a fitting name
   const nasa = () => celestrak;
-  const LATEST = 'https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY';
+  const NASA_API = 'https://science.nasa.gov/wp-json/wp/v2/apod-basic';
+  const FILES = 'https://assets.science.nasa.gov/content/dam/science';
+  const PLACEHOLDER = `${FILES}/astro/programs/cosmic-origins/images/misc/news-thumbnail.png`;
+
+  // Shortened answers of NASA from 2026-12-23
+  const SUNSETS = {
+    date: '2026-12-20',
+    post_id: 1539706,
+    title: 'Solstice: A Year of California Sunsets',
+    permalink:
+      'https://science.nasa.gov/image-article/apod-2026-december-20-solstice-a-year-of-california-sunsets/',
+    media_type: 'image',
+    explanation:
+      '<strong>Explanation:</strong> Does the Sun always set in the same direction? No. As the months change, the <a href="https://science.nasa.gov/earth/earth-observatory/an-epic-view-of-the-seasons/">direction toward</a> the setting Sun changes, too.',
+    credit: '<a href="https://www.instagram.com/siderevs_nuncivs">Aaron Wilhelm</a>',
+    copyright: '<a href="https://www.instagram.com/siderevs_nuncivs">Aaron Wilhelm</a>',
+    url: 'https://science.nasa.gov/image-article/apod-2026-december-20-solstice-a-year-of-california-sunsets/',
+    hdurl: `${FILES}/cds/apod/apod/2026/december/SunsetsCal_Wilhelm_2211.jpg`,
+    basic_html: '<!doctype html><html><body></body></html>',
+  };
+  const GAIA = {
+    ...SUNSETS,
+    date: '2026-12-22',
+    title: 'Stars Dance and Sing with Gaia',
+    media_type: 'video',
+    explanation:
+      "<strong>Explanation:</strong> How do stars move across the sky?<br><br><strong>Tomorrow's picture:</strong> a big bubble",
+    hdurl: `${FILES}/cds/apod/apod/2026/december/gaia-frame.png`,
+    basic_html:
+      '<center><iframe width="960" height="540" src="//www.youtube.com/embed/_3pqiS2mtrI?rel=0" allowfullscreen></iframe></center>',
+  };
+
+  const answerWith = (entry: unknown) =>
+    nasa().mockImplementation(async () => new Response(JSON.stringify(entry)));
+  const convert = async (entry: unknown) => {
+    answerWith(entry);
+    const { status, body } = await request('apod');
+    return { status, apod: status === 200 ? JSON.parse(body as string) : body };
+  };
 
   beforeEach(() => {
-    vi.stubEnv('NASA_API_KEY', '');
-    nasa().mockImplementation(async () => new Response('{"title":"APOD"}'));
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
+    answerWith(SUNSETS);
   });
 
-  it('works as before without a date', async () => {
+  it('without a date takes the newest entry of the list and returns the old format', async () => {
+    answerWith([SUNSETS]);
     const { status, body, headers } = await request('apod');
     expect(status).toBe(200);
-    expect(body).toBe('{"title":"APOD"}');
-    expect(nasa().mock.calls[0][0]).toBe(LATEST);
+    expect(JSON.parse(body as string)).toEqual({
+      date: '2026-12-20',
+      title: 'Solstice: A Year of California Sunsets',
+      explanation:
+        'Does the Sun always set in the same direction? No. As the months change, the direction toward the setting Sun changes, too.',
+      media_type: 'image',
+      url: SUNSETS.hdurl,
+      hdurl: SUNSETS.hdurl,
+      copyright: 'Aaron Wilhelm',
+    });
+    expect(nasa().mock.calls[0][0]).toBe(`${NASA_API}?per_page=1`);
     expect(headers['Cache-Control']).toBe('public, s-maxage=3600, stale-while-revalidate=7200');
+    expect(headers['Content-Type']).toBe('application/json; charset=utf-8');
+  });
+
+  it('gives the website something it can read', async () => {
+    const { apod } = await convert([SUNSETS]);
+    expect(parseApodJson(apod)).toMatchObject({ date: '2026-12-20', url: SUNSETS.hdurl });
   });
 
   it('passes a past date on and keeps the answer for a day', async () => {
     const { status, headers } = await request('apod', { date: '2026-07-20' });
     expect(status).toBe(200);
-    expect(nasa().mock.calls[0][0]).toBe(`${LATEST}&date=2026-07-20`);
+    expect(nasa().mock.calls[0][0]).toBe(`${NASA_API}/260720`);
     expect(headers['Cache-Control']).toBe('public, s-maxage=86400, stale-while-revalidate=172800');
+  });
+
+  it('takes the address of a player from the page and skips the hint about tomorrow', async () => {
+    const { apod } = await convert([GAIA]);
+    expect(apod).toMatchObject({
+      media_type: 'video',
+      url: 'https://www.youtube.com/embed/_3pqiS2mtrI?rel=0',
+      hdurl: GAIA.hdurl,
+      explanation: 'How do stars move across the sky?',
+    });
+  });
+
+  it('takes the address of a video file', async () => {
+    const file = `${FILES}/cds/apod/apod/2026/december/SolarWindSounds_Parker.mp4`;
+    const { apod } = await convert({
+      ...GAIA,
+      basic_html: `<video controls><source src="${file}" type="video/mp4"></video>`,
+    });
+    expect(apod.url).toBe(file);
+  });
+
+  it('does not present the placeholder of NASA as the picture of the day', async () => {
+    const image = await convert({ ...SUNSETS, date: '1995-06-16', hdurl: PLACEHOLDER });
+    expect(image).toEqual({ status: 502, apod: { error: 'APOD: no picture for 1995-06-16' } });
+
+    const video = await convert({ ...GAIA, hdurl: PLACEHOLDER });
+    expect(video.status).toBe(200);
+    expect(video.apod).not.toHaveProperty('hdurl');
+  });
+
+  it.each([
+    ['<b> Image Credit &amp; <a href="x">Copyright</a>: </b> <a href="y">John Kraus</a>', 'John Kraus'],
+    ['<b> Image Credit: </b> <a href="x">Mars Pathfinder</a> , JPL , <a href="y">NASA</a>', 'Mars Pathfinder, JPL, NASA'],
+    ['<b> Credit: </b> X-ray - NASA , R.Kraft ( <a href="x">CfA</a> )', 'X-ray - NASA, R.Kraft (CfA)'],
+    ['', undefined],
+  ])('reads the author from %s', async (copyright, expected) => {
+    expect((await convert({ ...SUNSETS, copyright })).apod.copyright).toBe(expected);
+  });
+
+  it.each([
+    ['an empty list', []],
+    ['a video without an address', { ...GAIA, basic_html: '' }],
+    ['a script in place of an address', { ...GAIA, basic_html: '<iframe src="javascript:alert(1)">' }],
+    ['a page in place of an entry', '<html>'],
+  ])('answers 502 for %s', async (_, entry) => {
+    const { status, headers } = await (answerWith(entry), request('apod'));
+    expect(status).toBe(502);
+    expect(headers).not.toHaveProperty('Cache-Control');
+  });
+
+  it('answers 502 when NASA does not send JSON', async () => {
+    nasa().mockImplementation(async () => new Response('<html>503</html>'));
+    expect((await request('apod')).status).toBe(502);
   });
 
   it.each(['1995-06-16', '2024-02-29', '2026-12-22'])('accepts %s', async (date) => {

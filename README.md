@@ -28,7 +28,7 @@ Responsywna aplikacja webowa (język polski) będąca odpowiednikiem mobilnej ap
    - *Starty* (Launch Library 2, siatka 2 kolumn na desktopie, live odliczanie `T-hh:mm:ss`, przypomnienia działające na każdym ekranie, sekcja [Przypomnienia o startach](#przypomnienia-o-startach)),
    - *Zorza* (`/kosmos/zorza`, szansa na zorzę w ciągu 3 dni, wykres Kp, najlepsze okno nocne),
    - *Orbita* (`/kosmos/orbita`, aktywne satelity na żywo na globie 3D, sekcja [Orbita 3D](#orbita-3d-kosmosorbita)),
-   - *APOD* (proxy `/api/proxy/apod` z serwerowym `NASA_API_KEY`, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
+   - *APOD* (proxy `/api/proxy/apod` do `science.nasa.gov`, bez klucza, fallback na RSS `science.nasa.gov/feed/apod-basic/`).
 3. **Katalogi (`/katalogi`)**, zakładki *Obiekty*, *Dziennik*, *Wiedza*:
    - 128 obiektów (`110` Messier, `10` Caldwell, `8` Układ Słoneczny), domyślny filtr *Widoczne teraz* (sort malejący po wysokości), wyszukiwarka, chipy, gwiazdki ulubionych (`localStorage`), mini wykresy SVG, siatka 2 kolumn na desktopie i modal szczegółów (gęste próbkowanie co ~5 min, okno zachód → wschód Słońca, pozycja Księżyca i planet liczona per próbka czasu).
    - *Dziennik Obserwacji* (pełny CRUD w `localStorage`, filtrowanie, eksport i import JSON; import sprawdza cały plik przed zapisem, dokłada tylko brakujące wpisy po `id`, a przy różnicach zostawia wersję z przeglądarki).
@@ -88,7 +88,7 @@ galacti-web/
 - **Przypomnienia o startach**: działają wyłącznie, gdy Galacti jest otwarta w przeglądarce (dowolny ekran, także karta w tle). Nie używamy powiadomień push, więc po zamknięciu karty albo uśpieniu jej przez system przypomnienie nie przyjdzie.
 - **Seeing (szac.)**: Open-Meteo nie udostępnia bezpośrednio seeingu astronomicznego — wyświetlana wartość w sekundach łuku (`"`) jest szacunkiem heurystycznym z zachmurzenia, wiatru i porywów.
 - **Przeloty stacji**: dokładność predykcji zależy od świeżości elementów orbitalnych z CelesTrak; gdy dane mają ponad 7 dni, narzędzie wyświetla ostrzeżenie. Model jasności (magnitudo) i granica cienia Ziemi mają charakter przybliżony.
-- **NASA APOD**: publiczne API `api.nasa.gov` bywa przeciążone lub zwraca timeout; w razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`. Proxy przyjmuje też `/api/proxy/apod?date=RRRR-MM-DD` (od 1995-06-16 do dziś według czasu wschodniego USA, inne daty: HTTP 400). Korzysta z tego aplikacja mobilna.
+- **NASA APOD**: NASA przeniosła APOD z `api.nasa.gov` na `science.nasa.gov/wp-json/wp/v2/apod-basic` (bez klucza). Proxy zwraca odpowiedź w dawnym formacie, bo czytają go strona i aplikacja mobilna. Część starych wpisów NASA ma obrazek zastępczy zamiast zdjęcia: proxy odpowiada wtedy HTTP 502, żeby nie pokazać go jako zdjęcia dnia. W razie błędu aplikacja automatycznie pobiera dane z oficjalnego kanału RSS `science.nasa.gov/feed/apod-basic/`. Proxy przyjmuje też `/api/proxy/apod?date=RRRR-MM-DD` (od 1995-06-16 do dziś według czasu wschodniego USA, inne daty: HTTP 400). Korzysta z tego aplikacja mobilna.
 
 ## Uruchomienie lokalne
 
@@ -106,8 +106,7 @@ Pozostałe komendy:
 ## Zmienne środowiskowe i deploy na Vercel
 
 1. Podłącz repozytorium do Vercel (framework preset: **Vite**, output directory: `dist`).
-2. W ustawieniach projektu (*Environment Variables*) dodaj zmienną **serwerową** (bez prefiksu `VITE_`, aby klucz nie trafił do kodu w przeglądarce):
-   - `NASA_API_KEY` — klucz z [api.nasa.gov](https://api.nasa.gov/) używany przez funkcję [`api/proxy.ts`](api/proxy.ts) na trasie `/api/proxy/apod` (cache 1 h). W razie braku ustawienia proxy używa `DEMO_KEY`, a w razie awarii `api.nasa.gov` aplikacja automatycznie przełącza się na kanał RSS `/api/proxy/apod-rss`.
+2. Zmienne środowiskowe nie są potrzebne. Klucz do przyszłego źródła danych dodaj jako zmienną **serwerową** (bez prefiksu `VITE_`, aby nie trafił do kodu w przeglądarce).
 3. Plik [`vercel.json`](vercel.json) konfiguruje nagłówki bezpieczeństwa (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`), rewrites dla `/api/proxy/*` oraz fallback SPA na `/index.html`.
 
 ## Wdrożenie krok po kroku (Vercel)
@@ -118,16 +117,12 @@ Pozostałe komendy:
    - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-4. W sekcji **Environment Variables** dodaj zmienną serwerową (bez prefiksu `VITE_`):
-   - **Name**: `NASA_API_KEY`
-   - **Value**: Twój klucz API z [api.nasa.gov](https://api.nasa.gov/) (opcjonalny — bez niego używany jest `DEMO_KEY` z automatycznym fallbackiem na RSS).
-   - Zaznacz środowiska `Production` i `Preview`.
-5. Kliknij **Deploy** i poczekaj na zakończenie buildu. Vercel automatycznie wdroży aplikację statyczną oraz funkcję [`api/proxy.ts`](api/proxy.ts) obsługującą `/api/proxy/*`.
-6. Po wdrożeniu sprawdź działanie:
+4. Kliknij **Deploy** i poczekaj na zakończenie buildu. Vercel automatycznie wdroży aplikację statyczną oraz funkcję [`api/proxy.ts`](api/proxy.ts) obsługującą `/api/proxy/*`.
+5. Po wdrożeniu sprawdź działanie:
    - `/` (ekran *Dzisiaj*, dane Open-Meteo, Kp, ISS, start),
    - `/kosmos/apod` (czy proxy `/api/proxy/apod` lub fallback RSS zwraca zdjęcie dnia),
    - `/katalogi` oraz bezpośrednie odświeżenie podstrony (fallback SPA z [`vercel.json`](vercel.json)).
-7. Każdy kolejny `git push` na gałąź `main` automatycznie uruchomi weryfikację CI (`.github/workflows/ci.yml`) oraz nowy deploy na Vercel.
+6. Każdy kolejny `git push` na gałąź `main` automatycznie uruchomi weryfikację CI (`.github/workflows/ci.yml`) oraz nowy deploy na Vercel.
 
 ## Tryb offline
 

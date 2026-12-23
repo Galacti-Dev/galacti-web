@@ -1,7 +1,5 @@
 import { getCache } from '@vercel/functions';
-
-// Only what this function needs, so tests can import it without Node typings.
-declare const process: { env: Record<string, string | undefined> };
+import { DomUtils, parseDocument } from 'htmlparser2';
 
 const USER_AGENT = 'GalactiWeb/1.0 (+https://github.com/Galacti-Dev/galacti-web)';
 
@@ -9,6 +7,8 @@ interface ProxyTarget {
   /** `date` arrives only at targets with `acceptsDate`, already checked. */
   getUrl: (date?: string) => string;
   acceptsDate?: boolean;
+  /** Rewrites the answer. Throws when there is nothing to show, which ends in a 502. */
+  transform?: (body: string) => string;
   cacheSeconds: number;
   contentType: string;
 }
@@ -41,11 +41,12 @@ const TARGETS: Record<string, ProxyTarget> = {
   },
   apod: {
     getUrl: (date) => {
-      const apiKey = process.env.NASA_API_KEY?.trim() || 'DEMO_KEY';
-      const url = `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}`;
-      return date ? `${url}&date=${date}` : url;
+      const url = 'https://science.nasa.gov/wp-json/wp/v2/apod-basic';
+      // One day is addressed as YYMMDD. Without a date it is a list, newest first
+      return date ? `${url}/${date.slice(2).replaceAll('-', '')}` : `${url}?per_page=1`;
     },
     acceptsDate: true,
+    transform: convertApod,
     cacheSeconds: 3600, // 1 h
     contentType: 'application/json; charset=utf-8',
   },
@@ -81,6 +82,74 @@ function findApodDateError(date: string | string[]): string | null {
     return `Date out of range. Allowed: ${FIRST_APOD} to ${latest}.`;
   }
   return null;
+}
+
+/** NASA fills in this picture when it has moved the text of an old entry, but not the picture. */
+const APOD_PLACEHOLDER = '/news-thumbnail.png';
+
+function htmlToText(html: unknown): string {
+  if (typeof html !== 'string') return '';
+  return DomUtils.textContent(parseDocument(html.replace(/<br\s*\/?>/gi, ' ')))
+    .replace(/\s+/g, ' ')
+    .replace(/ ([,.;:!?)])/g, '$1')
+    .replace(/\( /g, '(')
+    .trim();
+}
+
+function httpsUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || !raw) return undefined;
+  try {
+    // Embedded players are given as //www.youtube.com/...
+    const url = new URL(raw, 'https://science.nasa.gov');
+    return url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The entry itself names only a still frame. The video is in the page NASA adds to it. */
+function findVideoUrl(html: unknown): string | undefined {
+  if (typeof html !== 'string') return undefined;
+  const player = DomUtils.findOne(
+    ({ name, attribs }) => ['iframe', 'video', 'source'].includes(name) && Boolean(attribs.src),
+    parseDocument(html).children,
+  );
+  return httpsUrl(player?.attribs.src);
+}
+
+/**
+ * NASA moved APOD from api.nasa.gov to science.nasa.gov in 2026 and changed the answer: `url` is now
+ * a web page and the texts are HTML. The mobile app and the website read the old format, so this
+ * returns it.
+ */
+export function convertApod(body: string): string {
+  const parsed = JSON.parse(body) as unknown;
+  const entry = (Array.isArray(parsed) ? parsed[0] : parsed) as Record<string, unknown> | undefined;
+  const title = htmlToText(entry?.title);
+  if (!entry || !title || typeof entry.date !== 'string') throw new Error('APOD: unexpected answer');
+
+  const isVideo = entry.media_type === 'video';
+  const picture = httpsUrl(entry.hdurl);
+  const hdurl = picture?.endsWith(APOD_PLACEHOLDER) ? undefined : picture;
+  const url = isVideo ? findVideoUrl(entry.basic_html) : hdurl;
+  if (!url) throw new Error(`APOD: no ${isVideo ? 'video' : 'picture'} for ${entry.date}`);
+
+  const explanation = htmlToText(entry.explanation)
+    .replace(/^Explanation: /, '')
+    .replace(/ ?Tomorrow['’]s picture:.*$/, '');
+  const copyright = htmlToText(entry.copyright).replace(
+    /^(?:(?:Images?|Video) )?Credits?(?: (?:&|and) (?:Copyright|License))?: /i,
+    '',
+  );
+  return JSON.stringify({
+    date: entry.date,
+    title,
+    explanation,
+    media_type: isVideo ? 'video' : 'image',
+    url,
+    ...(hdurl && { hdurl }),
+    ...(copyright && { copyright }),
+  });
 }
 
 /*
@@ -352,7 +421,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       return;
     }
 
-    const body = await upstream.text();
+    const text = await upstream.text();
+    const body = target.transform ? target.transform(text) : text;
     const cacheSeconds =
       date && date < latestApodDate() ? PAST_APOD_CACHE_SEC : target.cacheSeconds;
     const swr = cacheSeconds * 2;

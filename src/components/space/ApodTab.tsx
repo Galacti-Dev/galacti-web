@@ -54,13 +54,25 @@ export function ApodTab() {
   return (
     <Card variant="hero" className="overflow-hidden">
       {apod.mediaType === 'video' ? (
-        <div className="aspect-[16/9] w-full bg-[var(--g-surface-container-high)]">
-          <iframe
-            src={apod.url}
-            title={apod.title}
-            allowFullScreen
-            className="h-full w-full border-0"
-          />
+        <div className="news-photo aspect-[16/9] w-full bg-[var(--g-surface-container-high)]">
+          {/\.(mp4|webm)$/i.test(apod.url) ? (
+            <video
+              src={apod.url}
+              poster={apod.hdurl}
+              aria-label={apod.title}
+              controls
+              playsInline
+              preload="none"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <iframe
+              src={apod.url}
+              title={apod.title}
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          )}
         </div>
       ) : imgFailed ? (
         <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 bg-[var(--g-surface-container-high)] px-4 text-center text-[13px] text-[var(--g-on-surface-variant)]">

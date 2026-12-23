@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { loadEnv, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import nasaArticleHandler from './api/nasa-article.ts';
@@ -36,6 +36,14 @@ function productionFunctions(): Plugin {
           void proxyHandler({ query: { service: `celestrak-${group}` } }, vercelReply(res));
         });
       }
+      server.middlewares.use('/api/proxy/apod', (req, res, next) => {
+        const { url: path = '' } = req as { url?: string };
+        const { pathname, searchParams } = new URL(path, 'http://localhost');
+        // Also matches paths below /api/proxy/apod
+        if (pathname !== '/') return next();
+        const date = searchParams.get('date') ?? undefined;
+        void proxyHandler({ query: { service: 'apod', date } }, vercelReply(res));
+      });
       server.middlewares.use('/api/nasa-article', (req, res) => {
         const { url: path = '' } = req as { url?: string };
         const url = new URL(path, 'http://localhost').searchParams.get('url') ?? undefined;
@@ -45,10 +53,7 @@ function productionFunctions(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
-  const nasaKey = env.NASA_API_KEY?.trim() || 'DEMO_KEY';
-
+export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), productionFunctions()],
     worker: {
@@ -93,16 +98,6 @@ export default defineConfig(({ mode }) => {
         target: 'https://science.nasa.gov',
         changeOrigin: true,
         rewrite: () => '/feed/apod-basic/',
-      },
-      '/api/proxy/apod': {
-        target: 'https://api.nasa.gov',
-        changeOrigin: true,
-        // Unlike api/proxy.ts, does not check the date
-        rewrite: (path) => {
-          const date = new URL(path, 'http://localhost').searchParams.get('date');
-          const query = new URLSearchParams({ api_key: nasaKey, ...(date && { date }) });
-          return `/planetary/apod?${query}`;
-        },
       },
     },
   },

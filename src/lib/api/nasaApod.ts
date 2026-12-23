@@ -127,7 +127,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 8_000): Promise<Respons
 }
 
 export async function fetchNasaApod(): Promise<ApodData> {
-  // 1) Try server-side proxy (uses NASA_API_KEY env var on Vercel, cached 1h)
+  // 1) Try server-side proxy (converts NASA's answer, cached 1h)
   try {
     const res = await fetchWithTimeout('/api/proxy/apod', 8_000);
     if (res.ok) {
